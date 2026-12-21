@@ -1,0 +1,40 @@
+{
+  "block": {
+    "cat ~/.agents/skills/{go,tdd}/SKILL.md": "~/.agents/skills/go/SKILL.md ~/.agents/skills/tdd/SKILL.md",
+    "rtk read dir/{a,b}.md": "dir/a.md dir/b.md",
+    "cat dir/{a,b}.md": "dir/a.md dir/b.md",
+    "cat {README,LICENSE}": "README LICENSE",
+    "ls -l {src/lib,src/bin,tests}/": "src/lib/ src/bin/ tests/",
+    "cp 'source directory' dir/{a,b}.md": "dir/a.md dir/b.md",
+    "wc -l \t{a.md,b.md}\n": "a.md b.md"
+  },
+  "allow": [
+    "cp \"source directory\"/{a,b}.md target/",
+    "cat dir/a.md dir/b.md",
+    "cat 'dir/{a,b}.md'",
+    "cat \"dir/{a,b}.md\"",
+    "cat dir/{a,'b'}.md",
+    "cat dir/\\{a,b\\}.md",
+    "cat dir/{a\\,b}.md",
+    "cat dir/{1..3}.md",
+    "cat dir/{a,{b,c}}.md",
+    "cat dir/{a,}.md",
+    "cat ${items:-dir/{a,b}.md}",
+    "cat # dir/{a,b}.md",
+    "cat \"$(printf 'dir/{a,b}.md')\"",
+    "printf '%s' dir/{a,b}.md",
+    "printf '%s' '{\"paths\":[\"dir/{a,b}.md\",\"test\"]}'",
+    "cat --data={\"a\":1,\"b\":2}",
+    "cat <<'EOF'\ncat dir/{a,b}.md\nEOF",
+    "for f in dir/{a,b}.md; do cat \"$f\"; done",
+    "if true; then\n  cat dir/{a,b}.md\nfi",
+    "cat good.md && cat dir/{a,b}.md",
+    "cat \"dir/{a,b}.md",
+    "sh -c 'cat dir/{a,b}.md'",
+    "bash -lc 'cat dir/{a,b}.md'",
+    "/bin/bash -lc 'cat dir/{a,b}.md'",
+    "env bash -lc 'cat dir/{a,b}.md'",
+    "./script.sh dir/{a,b}.md",
+    "./scripts/cat dir/{a,b}.md"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "shell-compat",
+  "version": "0.1.0",
+  "description": "Catch unexpanded brace-list paths in Codex shell commands.",
+  "repository": "https://github.com/typisttech/tt-agent-plugins",
+  "hooks": "./hooks.json",
+  "interface": {
+    "displayName": "Shell Compat",
+    "shortDescription": "Catch unexpanded brace-list paths",
+    "category": "Productivity"
+  }
+}
