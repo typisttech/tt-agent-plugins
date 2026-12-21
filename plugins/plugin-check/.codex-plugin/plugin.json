@@ -1,0 +1,12 @@
+{
+  "name": "plugin-check",
+  "version": "0.1.0",
+  "description": "Validate local Codex plugin packages and smoke-test the RTK plugin.",
+  "repository": "https://github.com/typisttech/tt-agent-plugins",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Plugin Check",
+    "shortDescription": "Validate local Codex plugins",
+    "category": "Productivity"
+  }
+}
