@@ -9,7 +9,7 @@ codex plugin marketplace add typisttech/tt-agent-plugins
 | Plugin | Purpose |
 | --- | --- |
 | [RTK](plugins/rtk/) | Condense shell output to save context tokens. |
-| [Go Checks](plugins/go-checks/) | Check Go test names and test staged changes. |
+| [Go Checks](plugins/go-checks/) | Check Go test names. |
 
 Each plugin lives in its own directory under `plugins/` and has an entry in
 [the marketplace catalog](.agents/plugins/marketplace.json).
