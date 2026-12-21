@@ -1,0 +1,12 @@
+{
+  "name": "go-checks",
+  "version": "0.1.0",
+  "description": "Check Go test names and test staged changes.",
+  "repository": "https://github.com/typisttech/tt-agent-plugins",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Go Checks",
+    "shortDescription": "Check Go test names and staged changes",
+    "category": "Productivity"
+  }
+}
