@@ -2,7 +2,6 @@
   "name": "rtk",
   "version": "0.1.0",
   "description": "Use RTK to condense shell output and reduce token usage in Codex.",
-  "homepage": "https://github.com/rtk-ai/rtk",
   "repository": "https://github.com/typisttech/tt-agent-plugins",
   "skills": "./skills/",
   "hooks": "./hooks.json",

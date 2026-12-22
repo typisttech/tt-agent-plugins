@@ -1,4 +1,5 @@
 {
+  "description": "Condense shell output with RTK",
   "hooks": {
     "PreToolUse": [
       {
