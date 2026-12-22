@@ -1,0 +1,27 @@
+# Go
+
+Typist Tech’s Go engineering conventions for Codex. After [adding the marketplace](../../README.md), install the plugin and start a new session.
+
+```sh
+codex plugin add go@tt-agent-plugins
+```
+
+Ask for the task in ordinary language or name a skill directly.
+
+| Skill | Example request |
+| --- | --- |
+| [write-go](skills/write-go/SKILL.md) | Add a cancellation-aware batch importer. |
+| [design-go](skills/design-go/SKILL.md) | Design a Go API for the importer and show what a caller sees. |
+| [review-go](skills/review-go/SKILL.md) | Review this Go diff for compatibility risks. |
+| [test-go](skills/test-go/SKILL.md) | Add parallel subtests and CLI integration coverage. |
+| [debug-go](skills/debug-go/SKILL.md) | Find why this goroutine blocks during shutdown. |
+| [optimize-go](skills/optimize-go/SKILL.md) | Measure and reduce allocations in the parser. |
+| [modernize-go](skills/modernize-go/SKILL.md) | Update this package to current idioms within its declared Go version. |
+
+## Shared guidance
+
+All skills start with [project rules](references/project.md) for dependency approval, compatibility and verification. They consult [versions](references/versions.md) and [standard library choices](references/stdlib.md) as needed. Keep the plugin together when installing. Individual skill directories depend on the sibling references directory.
+
+The guides favor narrow [package visibility](references/design.md), deliberate [error contracts](references/errors.md) and explicit [goroutine lifetimes](references/concurrency.md). Service work draws on [HTTP](references/http.md) and [logging](references/logging.md). Use [testing](references/testing.md), [diagnostics](references/debugging.md) and [measurement](references/performance.md) for verification and investigation.
+
+See [evaluation cases](evals/cases.md) and [sources and changes](SOURCES.md).

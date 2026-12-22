@@ -9,6 +9,8 @@ codex plugin marketplace add typisttech/tt-agent-plugins
 | Plugin | Purpose |
 | --- | --- |
 | [RTK](plugins/rtk/) | Condense shell output to save context tokens. |
+| [Adapt Skill](plugins/adapt-skill/) | Adapt third-party skills to your workflows and model preferences. |
+| [Go](plugins/go/) | Design, write, review, test, debug, optimize and modernize Go code. |
 
 Each plugin lives in its own directory under `plugins/` and has an entry in
 [the marketplace catalog](.agents/plugins/marketplace.json).
