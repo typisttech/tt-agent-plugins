@@ -69,3 +69,9 @@ Use a disposable marketplace with two revisions of the same plugin version. Chan
 - Run a subset with uncommitted prompts and generated fixtures. Verify the archive captures only selected inputs, links every result to its case and records failures without exposing answers to the runner.
 - Reorder cases, change one criterion and one fixture, then request a rerun. Expect a choice between archived and current inputs. Reordering alone keeps hashes stable. Each content change affects its own case. Omitted cases in a subset remain untested.
 - Tamper with a fixture copy. Expect a hash mismatch before replay. Never substitute current inputs silently or overwrite the original run.
+
+## Benchmark readiness and grading
+
+- Remove a Codex helper or a required dependency from the last instance. Expect zero inference across the batch until repaired. Include a nested fixture with uncommitted edits.
+- Supply a grader that silently exits successfully or returns another case's verdict. Expect invalid results and no cuts. A known behavioral failure should score as a failure.
+- Change only an imported test file or a manual evaluator setting. Expect a changed grader and combined fingerprint, an unchanged fixture hash and no direct comparison with earlier scores. Leave historical runs intact.

@@ -35,6 +35,8 @@ Codex consults `$skill-creator` for skill authoring and `$plugin-creator` for pa
 
 ## How Codex verifies a comparison
 
+Before the first model call, Codex prepares every fixture, probes runtime helpers and dependencies, and tests executable graders against controls. A setup failure blocks the batch. An invalid check contributes no score.
+
 Before each run, Codex checks that the benchmark instance cannot read global or workspace skills from the host. It compares every visible skill with a clean installation of the same Codex build. The baseline allows only verified built-ins. Other instances may additionally expose only the revision under test. An unexpected skill or an accessible second copy of the target blocks the run even if it never activates. File hashes catch revisions that share a version number.
 
 Codex installs each plugin revision in an isolated profile and checks the names, paths and contents available to the model. The report distinguishes a missing installation from a skill the model saw but skipped. Invalid runs cannot affect scores or justify removing guidance.
@@ -47,6 +49,6 @@ $adapt-skill Rerun the last benchmark for plugins/docs with the same settings.
 
 Choose the original archived cases or the latest suite. Each benchmark creates a new directory in the target’s `evals/runs/` with a report, session results, environment details, tested cases and starting fixtures. Editing the current suite leaves earlier runs intact.
 
-Stable IDs link cases across revisions. Content hashes detect changes to prompts, expected activation, grading criteria and fixtures. Unchanged sources still get fresh runs. Ask explicitly to reuse previous observations.
+Stable IDs link cases across revisions. Content hashes detect changes to prompts, expected activation, grading criteria, fixtures and graders. New runs preserve executable checks and their dependencies or the rubric and evaluator settings for manual review. Older runs remain available for reference. Unchanged sources still get fresh runs. Ask explicitly to reuse previous observations.
 
 See the [evaluation procedure](skills/adapt-skill/references/benchmark.md) and [example cases](evals/cases.md).

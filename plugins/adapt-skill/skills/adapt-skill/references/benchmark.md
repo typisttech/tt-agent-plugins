@@ -20,11 +20,17 @@ If a helper or its tooling is unavailable or incompatible, check frontmatter, li
 
 List runtime model IDs and supported efforts. Offer the adaptation targets and dated previous settings as options. Require explicit confirmation of every pair before each batch, including reruns. Never substitute defaults.
 
-For reruns, offer the archived inputs or the current suite if the choice is unclear. Verify archived hashes before replay. Disclose missing or reconstructed inputs. Never silently substitute current cases.
+For reruns, offer the archived inputs or the current suite if the choice is unclear. Treat history as reference material. For replay, check the selected inputs against their recorded hashes. Disclose missing or reconstructed inputs, including unpinned graders. Leave older runs intact. Never silently substitute current cases.
 
-Run fresh unless explicitly asked to reuse verified results matching configurations, inputs, fixtures and criteria. Cite reused evidence and original timestamps.
+Run fresh unless explicitly asked to reuse verified results matching configurations, inputs, fixtures, criteria and graders. Cite reused evidence and original timestamps.
 
 Pin revisions or content hashes before editing. Review third-party code. Use fresh sessions and identical disposable fixtures without secrets or external side effects.
+
+## Prepare the whole batch before inference
+
+Use the [benchmark helper](runner.md) to freeze selected inputs, prepare private workspaces, test graders and check every instance below. Probe the complete Codex runtime, including command helpers, and exercise required tools and dependencies in the isolated environment. Use non-mutating probes or disposable copies. Repair failures and repeat preflight before launching any session.
+
+For executable checks, require an explicit verdict for the requested ID. Exercise a known passing control, an unknown ID and a known failing control where available. Record coverage gaps. A silent success, missing tool, timeout, crash or mismatched ID is invalid. Only verified passes and behavioral failures count. For judgment calls, freeze the rubric and evaluator configuration and record evidence for each criterion.
 
 ## Isolate and verify every instance
 
@@ -49,8 +55,9 @@ Before launching, reserve a new directory under the target’s `evals/runs/` nam
 
 - `cases.md` — Snapshot only selected cases with stable IDs, exact user prompts, expected activation, all grading criteria and fixture links. Keep IDs across edits and reordering. Give new cases new IDs.
 - `fixtures/` — Save each clean starting workspace as data, including local instructions, build inputs and pending changes. Use relative paths and preserve file modes when relevant. Include setup steps and seeds. Exclude credentials, private traces and unrelated files. Mark unavailable inputs and replay limitations explicitly.
+- `checks/<id>/` — Freeze the case's grader, dependencies, configuration and rubric. Keep answers and checks outside the model's filesystem during inference.
 - `environment.json` — Record scope, pinned revisions or content hashes, Codex and tool versions, requested and actual model/effort pairs, UTC times, installation and isolation evidence, and per-case hashes.
 - `results.csv` — Append every attempt including failures. Link session and case IDs, variant, actual configuration, ISO 8601 UTC start and finish, verification status, load evidence, outcomes, observed usage and any replacement ID.
 - `report.md` — Link the snapshots and results. Summarize by configuration, explain gaps, skips and cuts. Link this report in the response.
 
-For each ID hash the fixture file bytes with SHA-256. Hash the UTF-8 JSON object containing `prompt`, `expected`, `criteria` and `fixture_sha256` with SHA-256 using sorted keys, literal Unicode and no extra whitespace. Include fixture-specific setup in the hashed input. Compare IDs and hashes to distinguish unchanged, modified, added and removed cases. Treat cases outside a partial run as untested. Compare scores directly only for matching inputs and criteria.
+Use the helper’s per-case fingerprints. Compare stable IDs, prompt, expected activation, criteria, fixture and grader hashes separately. A changed grader changes the measurement even if the written criteria match. Compare scores directly only for matching inputs and grading. Mark missing fingerprints as unknown. Treat cases outside a partial run as untested.

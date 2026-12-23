@@ -31,4 +31,4 @@ Audit skills and references including new prose. Cut generic advice, repetition 
 
 Save stable case IDs, prompts and pass criteria under evals/ for uncertain cuts, implicit selection, near misses, exclusions and retained expertise.
 
-Offer [evaluation choices](references/benchmark.md). Before every live batch, including reruns, ask for model and effort confirmation and wait. Before launching any case, verify the instance exposes only clean runtime built-ins and the intended variant. Snapshot the tested cases and fixtures before execution.
+Offer [evaluation choices](references/benchmark.md). Before every live batch, including reruns, ask for model and effort confirmation and wait. Freeze cases, fixtures and graders. Use the [benchmark helper](references/runner.md) to preflight the entire batch before inference. Each instance may expose only clean runtime built-ins and its pinned variant.
