@@ -1,13 +1,26 @@
 {
   "name": "go",
   "version": "0.1.0",
-  "description": "Apply Typist Tech’s Go engineering conventions to design, implementation, review, testing, debugging, optimization and modernization.",
+  "description": "Apply Go engineering conventions",
+  "author": {
+    "name": "Typist Tech Limited",
+    "url": "https://typist.tech"
+  },
   "repository": "https://github.com/typisttech/tt-agent-plugins",
+  "keywords": [
+    "go",
+    "golang"
+  ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Go",
-    "shortDescription": "Apply Typist Tech’s Go engineering conventions",
+    "shortDescription": "Apply Go engineering conventions",
+    "longDescription": "Apply Go engineering conventions to design, implementation, review, testing, debugging, optimization and modernization.",
     "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
     "developerName": "Typist Tech Limited",
     "defaultPrompt": [
       "Review the Go changes in this branch for defects and compatibility risks.",

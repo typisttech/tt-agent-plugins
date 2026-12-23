@@ -1,25 +1,35 @@
 {
   "name": "adapt-skill",
   "version": "0.2.0",
-  "description": "Adapt third-party skills to your workflows and evaluate what each instruction contributes.",
+  "description": "Adapt third-party skills to your workflows",
+  "author": {
+    "name": "Typist Tech Limited",
+    "url": "https://typist.tech"
+  },
   "repository": "https://github.com/typisttech/tt-agent-plugins",
+  "keywords": [
+    "codex",
+    "plugin",
+    "skill",
+    "evaluation",
+    "quality",
+    "budget"
+  ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Adapt Skill",
     "shortDescription": "Adapt third-party skills to your workflows",
-    "category": "Productivity",
     "longDescription": "Adapt third-party skills to your workflows and evaluate what each instruction contributes.",
     "developerName": "Typist Tech Limited",
+    "category": "Productivity",
     "capabilities": [
       "Interactive",
       "Write"
     ],
     "websiteURL": "https://github.com/typisttech/tt-agent-plugins",
     "defaultPrompt": [
-      "Adapt these upstream skills to my workflow and generate evaluation cases."
+      "Adapt these upstream skills to my workflow and generate evaluation cases.",
+      "Adapt these skills against current generation models."
     ]
-  },
-  "author": {
-    "name": "Typist Tech Limited"
   }
 }

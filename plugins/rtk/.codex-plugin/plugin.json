@@ -1,13 +1,31 @@
 {
   "name": "rtk",
   "version": "0.1.0",
-  "description": "Use RTK to condense shell output and reduce token usage in Codex.",
+  "description": "Condense shell output with RTK",
+    "author": {
+    "name": "Typist Tech Limited",
+    "url": "https://typist.tech"
+  },
   "repository": "https://github.com/typisttech/tt-agent-plugins",
+  "keywords": [
+    "rtk",
+    "budget",
+    "console",
+    "shell",
+    "token"
+  ],
   "skills": "./skills/",
   "hooks": "./hooks.json",
   "interface": {
-    "displayName": "RTK",
+    "displayName": "Rust Token Killer (rtk)",
     "shortDescription": "Condense shell output with RTK",
-    "category": "Productivity"
+    "longDescription": "Use RTK to condense shell output and reduce token usage in Codex.",
+    "developerName": "Typist Tech Limited",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/typisttech/tt-agent-plugins"
   }
 }
