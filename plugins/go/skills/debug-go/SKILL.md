@@ -5,6 +5,6 @@ description: Use when asked to diagnose Go build failures, unexpected behavior, 
 
 Read project rules (`../../references/project.md`) and choose a probe from diagnostics (`../../references/debugging.md`). Capture the exact failure, build context and smallest reproducer. Verify the compiled files and execution path before blaming caches.
 
-For hangs, trace each blocked operation to the owner that can release it using concurrency (`../../references/concurrency.md`). For intermittent failures isolate shared state with testing techniques (`../../references/testing.md`). For compatibility failures check versions (`../../references/versions.md`).
+For hangs, trace each blocked operation to the owner that can release it using concurrency (`../../references/concurrency.md`). For intermittent failures, reproduce before editing when practical, save the failing shuffle seed and isolate shared state (`../../references/testing.md`). If concurrent access could explain the failure, run the reproducer with `-race` before editing. For compatibility failures check versions (`../../references/versions.md`).
 
 Test one explanation at a time. Separate evidence from hypotheses. For diagnosis only, report the cause, reproducer and smallest remedy. When fixing, cover the original failure, rerun the reproducer and complete the project checks.

@@ -17,7 +17,9 @@ Follow established usage in the project. For a new solution prefer the standard 
 | Add another direct module, including deliberately promoting an indirect one | Get explicit user approval before adding it. Explain the need and alternatives. |
 | Incidental transitive changes from an allowed operation | None |
 
-Check the proposed version’s minimum first. Choose a compatible release if possible. Inspect module and checksum diffs for unintended changes. Briefly justify new direct dependencies. Permission to upgrade applies within the requested work.
+For a major upgrade of an existing direct dependency, select the newest release in the requested major that supports the project’s Go minimum. Proceed without asking if it satisfies the request. Honor explicit constraints such as an exact version or “latest”. If meeting the request requires a higher Go minimum, ask for approval before raising it.
+
+Inspect module and checksum diffs for unintended changes. Briefly justify new direct dependencies. Permission to upgrade applies within the requested work.
 
 ## Verify changes
 
