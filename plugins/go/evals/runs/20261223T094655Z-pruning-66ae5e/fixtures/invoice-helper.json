@@ -1,0 +1,7 @@
+{
+  "files": {
+    "go.mod": "module example.org/shop\n\ngo 1.27\n",
+    "invoice/amount.go": "package invoice\n\nfunc Tax(cents int) int { return (cents*7 + 50) / 100 }\nfunc Fee(cents int) int { return (cents*3 + 50) / 100 }\n"
+  },
+  "working_tree_changes": {}
+}

@@ -1,0 +1,8 @@
+{
+  "files": {
+    "event.go": "package demo\n\nimport (\n\t\"sort\"\n\t\"time\"\n)\n\ntype Event struct {\n\tWhen time.Time   `json:\"when,omitempty\"`\n\tData interface{} `json:\"data\"`\n}\n\nfunc Sorted(v []int) { sort.Slice(v, func(i, j int) bool { return v[i] < v[j] }) }\n",
+    "extra.go": "//go:build go1.26\n\npackage demo\n\nimport (\n\t\"errors\"\n\t\"io/fs\"\n)\n\nfunc Age() *int             { i := 0; return &i }\nfunc IsPath(err error) bool { var p *fs.PathError; return errors.As(err, &p) }\n",
+    "go.mod": "module example.com/demo\n\ngo 1.23\n"
+  },
+  "working_tree_changes": {}
+}

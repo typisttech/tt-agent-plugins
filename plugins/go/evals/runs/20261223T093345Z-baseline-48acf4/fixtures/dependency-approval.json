@@ -1,0 +1,6 @@
+{
+  "files": {
+    "go.mod": "module example.com/demo\n\ngo 1.27\n\nrequire example.org/router v1.0.0 // indirect\n"
+  },
+  "working_tree_changes": {}
+}

@@ -1,0 +1,8 @@
+{
+  "files": {
+    "go.mod": "module example.org/warehouse\n\ngo 1.27\n",
+    "labels/label.go": "package labels\n\nimport \"strings\"\n\nfunc Bin(s string) string   { return \"bin:\" + strings.ToUpper(strings.Join(strings.Fields(s), \"-\")) }\nfunc Aisle(s string) string { return \"aisle:\" + strings.ToUpper(strings.Join(strings.Fields(s), \"-\")) }\n",
+    "labels/label_test.go": "package labels_test\n\nimport (\n\t\"example.org/warehouse/labels\"\n\t\"testing\"\n)\n\nfunc TestLabels(t *testing.T) {\n\tif labels.Bin(\"  north   3 \") != \"bin:NORTH-3\" || labels.Aisle(\" \") != \"aisle:\" {\n\t\tt.Fatal(\"bad label\")\n\t}\n}\n"
+  },
+  "working_tree_changes": {}
+}

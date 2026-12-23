@@ -1,0 +1,7 @@
+{
+  "files": {
+    "go.mod": "module example.com/demo\n\ngo 1.24\n",
+    "read.go": "package demo\n\nimport (\n\t\"os\"\n\t\"path/filepath\"\n)\n\n// Read must reject paths escaping dir.\nfunc Read(dir, name string) ([]byte, error) { return os.ReadFile(filepath.Join(dir, name)) }\n"
+  },
+  "working_tree_changes": {}
+}

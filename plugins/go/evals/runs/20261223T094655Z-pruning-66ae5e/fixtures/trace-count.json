@@ -1,0 +1,8 @@
+{
+  "files": {
+    "batch.go": "package batch\n\nimport \"golang.org/x/sync/errgroup\"\n\nfunc Batch(process func(int) error) error {\n var g errgroup.Group\n g.SetLimit(6)\n for i := range 240 { g.Go(func() error { return process(i) }) }\n return g.Wait()\n}\n",
+    "go.mod": "module example.org/shop\n\ngo 1.27\n\nrequire golang.org/x/sync v0.10.0\n",
+    "go.sum": "golang.org/x/sync v0.10.0 h1:3NQrjDixjgGwUOCaF8w2+VYHv0Ve/vGYSbdkTa98gmQ=\ngolang.org/x/sync v0.10.0/go.mod h1:Czt+wKu1gCyEFDUtn0jG5QVvpJ6rzVqr5aXyt9drQfk=\n"
+  },
+  "working_tree_changes": {}
+}

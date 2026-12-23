@@ -1,0 +1,7 @@
+{
+  "files": {
+    "change.diff": "--- a/parse.go\n+++ b/parse.go\n@@ -5,1 +5,1 @@\n- out := []string{}\n+ out := make([]string, 0, len(input))\n",
+    "go.mod": "module example.com/demo\n\ngo 1.27\n"
+  },
+  "working_tree_changes": {}
+}

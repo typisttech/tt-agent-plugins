@@ -1,0 +1,7 @@
+{
+  "files": {
+    "go.mod": "module example.org/shop\n\ngo 1.27\n",
+    "search.go": "package search\n\nimport \"sync\"\n\nfunc First() int {\n results := make(chan int)\n var wg sync.WaitGroup\n for i := range 2 {\n  wg.Go(func() { results <- i })\n }\n first := <-results\n wg.Wait()\n return first\n}\n"
+  },
+  "working_tree_changes": {}
+}

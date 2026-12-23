@@ -15,7 +15,7 @@ Avoid copying synchronization values after use or holding locks through slow I/O
 
 ## Bounded work
 
-Configure the limit before launching work. `g.Go` blocks the submitting goroutine when full. A limit of ten allows ten active group functions, with a new goroutine per accepted task over time. Nested submissions can deadlock if every slot waits for another slot. Zero blocks all submissions. Cancellation alone cannot interrupt admission.
+Configure the limit before launching work. `g.Go` blocks the submitting goroutine when full. Nested submissions can deadlock if every slot waits for another slot. Zero blocks all submissions. Cancellation alone cannot interrupt admission.
 
 Stop scheduling on cancellation, check the derived context inside admitted tasks and pass it to blocking operations. Always join started tasks. `g.Wait()` returns the first worker error and cancels the derived context even on success. If the caller canceled and no worker returned an error, check the original context as required by the contract.
 

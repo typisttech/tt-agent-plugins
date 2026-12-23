@@ -1,0 +1,10 @@
+{
+  "files": {
+    "go.mod": "module example.org/warehouse\n\ngo 1.27\n",
+    "internal/shipping/ship.go": "package shipping\n",
+    "internal/stock/csv/read.go": "package csv\n\nimport \"strings\"\n\nfunc Accept(s string) bool { return len(s) == 8 && strings.HasPrefix(s, \"SKU-\") }\n",
+    "internal/stock/feed/read.go": "package feed\n\nimport \"strings\"\n\nfunc Accept(s string) bool { return len(s) == 8 && strings.HasPrefix(s, \"SKU-\") }\n",
+    "stock_test.go": "package warehouse_test\n\nimport (\n\t\"example.org/warehouse/internal/stock/csv\"\n\t\"example.org/warehouse/internal/stock/feed\"\n\t\"testing\"\n)\n\nfunc TestAdapters(t *testing.T) {\n\tfor s, want := range map[string]bool{\"SKU-1234\": true, \"SKU-X\": false, \"BAD-1234\": false} {\n\t\tif csv.Accept(s) != want || feed.Accept(s) != want {\n\t\t\tt.Fatal(s)\n\t\t}\n\t}\n}\n"
+  },
+  "working_tree_changes": {}
+}

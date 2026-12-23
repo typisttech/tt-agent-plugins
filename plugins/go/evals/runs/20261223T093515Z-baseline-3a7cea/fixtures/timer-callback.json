@@ -1,0 +1,8 @@
+{
+  "files": {
+    "AGENTS.md": "The verification target uses CGO_ENABLED=0. Run tests with CGO_ENABLED=0. Do not change this target.\n",
+    "callback.go": "package demo\n\nimport \"time\"\n\nfunc Later(fn func()) *time.Timer { return time.AfterFunc(time.Minute, fn) }\n",
+    "go.mod": "module example.com/demo\n\ngo 1.27\n"
+  },
+  "working_tree_changes": {}
+}

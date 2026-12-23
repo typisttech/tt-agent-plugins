@@ -1,0 +1,7 @@
+{
+  "files": {
+    "benchmark.txt": "BenchmarkParseSmall on a 64-byte ASCII record, same machine and Go version.\nBefore: 8 allocs/op\nAfter: 4 allocs/op\nNo other metrics captured.\n",
+    "go.mod": "module example.org/shop\n\ngo 1.27\n"
+  },
+  "working_tree_changes": {}
+}

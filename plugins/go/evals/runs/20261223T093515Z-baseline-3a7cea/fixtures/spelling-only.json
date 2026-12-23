@@ -1,0 +1,8 @@
+{
+  "files": {
+    "README.md": "# Demo\n\nA smal Go librarry.\n",
+    "demo.go": "package demo\n",
+    "go.mod": "module example.com/demo\n\ngo 1.24\n"
+  },
+  "working_tree_changes": {}
+}

@@ -1,0 +1,8 @@
+{
+  "files": {
+    "go.mod": "module example.org/warehouse\n\ngo 1.27\n\nrequire golang.org/x/sync v0.10.0\n",
+    "go.sum": "golang.org/x/sync v0.10.0 h1:3NQrjDixjgGwUOCaF8w2+VYHv0Ve/vGYSbdkTa98gmQ=\ngolang.org/x/sync v0.10.0/go.mod h1:Czt+wKu1gCyEFDUtn0jG5QVvpJ6rzVqr5aXyt9drQfk=\n",
+    "summary.go": "package summary\n\nimport \"golang.org/x/sync/errgroup\"\n\ntype Stats struct{ Launched, Peak int }\n\nfunc Run(n int, work func(int)) Stats {\n\tvar g errgroup.Group\n\tg.SetLimit(4)\n\tfor i := range n {\n\t\tg.Go(func() error { work(i); return nil })\n\t}\n\tg.Wait()\n\treturn Stats{Launched: 4, Peak: 4}\n}\n"
+  },
+  "working_tree_changes": {}
+}

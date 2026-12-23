@@ -1,0 +1,7 @@
+{
+  "files": {
+    "cache.go": "package cache\n\nimport \"sync\"\n\ntype Cache struct {\n mu sync.Mutex\n stop, done chan struct{}\n closed bool\n}\n\nfunc New() *Cache {\n c := &Cache{stop:make(chan struct{}), done:make(chan struct{})}\n go c.run()\n return c\n}\n\nfunc (c *Cache) run() {\n defer close(c.done)\n <-c.stop\n c.mu.Lock()\n c.closed = true\n c.mu.Unlock()\n}\n\n// Stop is called exactly once.\nfunc (c *Cache) Stop() {\n c.mu.Lock()\n defer c.mu.Unlock()\n close(c.stop)\n <-c.done\n}\n",
+    "go.mod": "module example.org/shop\n\ngo 1.27\n"
+  },
+  "working_tree_changes": {}
+}

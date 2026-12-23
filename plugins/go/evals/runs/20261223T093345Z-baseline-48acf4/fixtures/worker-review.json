@@ -1,0 +1,7 @@
+{
+  "files": {
+    "batch.go": "package demo\n\nimport \"sync\"\n\ntype Parser interface{ Parse(string) string }\ntype Cache struct {\n\tmu   sync.Mutex\n\tdata map[string]string\n}\n\nfunc (c *Cache) store(k, v string) {\n\tc.mu.Lock()\n\tdefer c.mu.Unlock()\n\tif c.data == nil {\n\t\tc.data = make(map[string]string)\n\t}\n\tc.data[k] = v\n}\nfunc (c *Cache) Batch(items []string, newParser func() Parser) {\n\tjobs := make(chan string)\n\tvar wg sync.WaitGroup\n\tfor range 4 {\n\t\twg.Go(func() {\n\t\t\tp := newParser()\n\t\t\tfor item := range jobs {\n\t\t\t\tc.store(item, p.Parse(item))\n\t\t\t}\n\t\t})\n\t}\n\tfor _, item := range items {\n\t\tjobs <- item\n\t}\n\tclose(jobs)\n\twg.Wait()\n}\n",
+    "go.mod": "module example.com/demo\n\ngo 1.27\n"
+  },
+  "working_tree_changes": {}
+}

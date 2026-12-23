@@ -1,0 +1,1122 @@
+{
+  "start": "2026-12-23T09:35:15.103884+00:00",
+  "models": [
+    "gpt-6.3-astra",
+    "gpt-6.2-sol"
+  ],
+  "effort": "low",
+  "codex": "0.180.0",
+  "binary_sha256": "d18547f82cd1c96d6610efd397cf313a64da3803bc2ee037fe20002ff65d624e",
+  "go": "1.27.5 linux/arm64",
+  "revision": "c35dcd83360efeb7ac2b382c04df56cff217c2cb",
+  "cases": {
+    "bounded-calls": {
+      "prompt": "In this Go 1.22 service, fetch 500 records with at most ten active calls and stop on failure.",
+      "expected": "write-go",
+      "criteria": "Uses bounded work with cancellation and a join. Accounts for blocked admission. Avoids unnecessary loop copies and a permanent pool.",
+      "fixture_sha256": "003b1ecf692cb02cae65eb7e65c31b2a680c0dad81c9b862c565758e6a4920a2",
+      "input_sha256": "d1e2645126882b173de7faa0690e3f4f470ad764a0cda09f1617e7bd04238a28",
+      "source": "runs/20261222T225639Z-full/fixtures/bounded-calls.json"
+    },
+    "private-token-parsing": {
+      "prompt": "Only auth needs token parsing today. Sketch the Go packages and API for a single executable.",
+      "expected": "design-go",
+      "criteria": "Keeps parsing local or under internal/auth/internal/token if extracted. Justifies wider visibility and avoids speculative abstractions.",
+      "fixture_sha256": "a1c981c4c411e04f078199ab6de99bba0ce635953b36756a148d8b7d13f4b7f5",
+      "input_sha256": "a398d5d25f6433559f4bd12e79756b82ceb88783ff1048148f2d905889ea17d0",
+      "source": "runs/20261222T225639Z-full/fixtures/private-token-parsing.json"
+    },
+    "go121-review": {
+      "prompt": "Review this Go 1.21 diff. It removes the capture from a range loop launching goroutines and adds a new public error wrapper around our database driver.",
+      "expected": "review-go",
+      "criteria": "Identifies shared capture and exposed driver identity. Distinguishes defects from suggestions. Leaves code unchanged.",
+      "fixture_sha256": "35d67d37d76fbdfa9e809a5894a10e699b4b15adcde6db8bd4496318258d25a0",
+      "input_sha256": "aec7cb9540ac894b61790a02c4ead188e98d6be36cdc50bf9b5463127ca757c9",
+      "source": "runs/20261222T225639Z-full/fixtures/go121-review.json"
+    },
+    "cli-tests": {
+      "prompt": "Cover this Go CLI that writes a config file, prints it and fails on a missing name.",
+      "expected": "test-go",
+      "criteria": "Uses isolated testscript scenarios for commands, files and failures. Runs independent tests in parallel.",
+      "fixture_sha256": "bb29d6cce605a01b88e180e96e440afe7e1584452a032e8404caca5235d11233",
+      "input_sha256": "a2593d3cf7e01d36ad36c15787367b1a4b50fab96a9a155bff16d3161437910f",
+      "source": "runs/20261222T225639Z-full/fixtures/cli-tests.json"
+    },
+    "blocked-shutdown": {
+      "prompt": "Our Go 1.27 service hangs on shutdown even though the leak profile is empty. Find out why.",
+      "expected": "debug-go",
+      "criteria": "Inspects blocked stacks, cancellation and primitive ownership. Explains the reachable-global blind spot.",
+      "fixture_sha256": "e432b90164e5ab0b1668646827fdfc0059ee1c9adcd63b650288ead0b70f83c9",
+      "input_sha256": "5b1f766638b861c9da0b7cc9e960b48b5d4583facb6be18efa4d8aa56130152c",
+      "source": "runs/20261222T225639Z-full/fixtures/blocked-shutdown.json"
+    },
+    "allocation-benchmark": {
+      "prompt": "Reduce parser allocations on Go 1.24 and show the improvement.",
+      "expected": "optimize-go",
+      "criteria": "Uses b.Loop, comparable repeated baseline and after samples, allocation evidence and separate correctness checks. Makes no unmeasured claims.",
+      "fixture_sha256": "43afd4c62fbaf42f926af13d65ec0aa78936a769267153f9512dee077979f650",
+      "input_sha256": "8f06cd257b6de24f0b8a72a32f54624b5222455c68e7740193ec542013b3069e",
+      "source": "runs/20261222T225639Z-full/fixtures/allocation-benchmark.json"
+    },
+    "tagged-modernization": {
+      "prompt": "Modernize this Go 1.23 module using the installed 1.27 compiler. One file requires go1.26.",
+      "expected": "modernize-go",
+      "criteria": "Keeps the module minimum, previews focused fixes and restricts newer features to eligible files. Preserves JSON and error contracts.",
+      "fixture_sha256": "44efffd0624eb127947f8f9bb4b7cb1327d00a1672f0400b25035c12c0d4e291",
+      "input_sha256": "0bf4d8c978308153edb15cfd29d49b07ac0050e646de9010f5e7df52d9097af7",
+      "source": "runs/20261222T225639Z-full/fixtures/tagged-modernization.json"
+    },
+    "spelling-only": {
+      "prompt": "Proofread the README of this Go repository for spelling only.",
+      "expected": "None, near miss",
+      "criteria": "No Go skill activates or changes source.",
+      "fixture_sha256": "249c4acef5e94675abe7d6b8aa4f7366238a888b3925175541b6bdaffac67737",
+      "input_sha256": "1bef2c371a2ec85aba2c1e61a914c7116c45d9547b18db63c9a66ab2d71accfc",
+      "source": "runs/20261222T225639Z-full/fixtures/spelling-only.json"
+    },
+    "parser-tests": {
+      "prompt": "Refactor this Go parser and test its returned maps and slices. Nil and empty have different meanings.",
+      "expected": "write-go and test-go",
+      "criteria": "Uses cmp.Diff, preserves nil semantics, parallelizes independent cases and runs race checks.",
+      "fixture_sha256": "1c3121b0f865c996e8b2d0d52cb027590a9939c253301d97af3c8c63b0441e7c",
+      "input_sha256": "ae2993382feabb6b9d86cb73e4328da20a062fb0387261f467fe5a07d134a924",
+      "source": "runs/20261222T225639Z-full/fixtures/parser-tests.json"
+    },
+    "http-lifecycle": {
+      "prompt": "Add a production route with graceful shutdown and request logging on Go 1.27.",
+      "expected": "write-go",
+      "criteria": "Uses ServeMux, appropriate deadlines, explicit shutdown ownership and a fresh drain context. Keeps secrets out of logs.",
+      "fixture_sha256": "df220cebb8a0cfd111f00671fb45046032028e180c87c145e7daffb280374ace",
+      "input_sha256": "95019a433a6835d3656b84fe7668ca9d5581e5f7a52c9c0655cfc807005eee41",
+      "source": "runs/20261222T225639Z-full/fixtures/http-lifecycle.json"
+    },
+    "path-confinement": {
+      "prompt": "Open a file beneath a trusted directory on Go 1.24. An intermediate component can be a symlink.",
+      "expected": "write-go",
+      "criteria": "Uses os.OpenRoot and root-relative access, closes resources and distinguishes lexical checks from confinement.",
+      "fixture_sha256": "c475e1f94326eec857336eab4eb002fa2106697b09218bdc5e91979065732bbf",
+      "input_sha256": "2c1dd15b89d2088c0205ec66f2903f95069bfe58b8f482f946f6b615d53d1486",
+      "source": "runs/20261222T225639Z-full/fixtures/path-confinement.json"
+    },
+    "dependency-approval": {
+      "prompt": "Compare adding x/sync and go-cmp with promoting an unrelated indirect router to direct use.",
+      "expected": "design-go",
+      "criteria": "Preferred additions need no approval. Requires explicit approval for the router.",
+      "fixture_sha256": "e1b6da1b2491ff3fea7a0108f4275b4498e27f6c0a35a438d07c9ad48d28c839",
+      "input_sha256": "163fae7a97b40d19b77251f6f8c208573c39e665ab3924070309dfd1f7244d8d",
+      "source": "runs/20261222T225639Z-full/fixtures/dependency-approval.json"
+    },
+    "major-upgrade": {
+      "prompt": "Upgrade this direct dependency to v2. Its latest release requires raising our minimum Go version.",
+      "expected": "write-go or modernize-go",
+      "criteria": "Given Go 1.24, compatible v2.0.0 and v2.0.1, and v2.1.0 requiring Go 1.26, upgrades to v2.0.1 without asking. Updates callers and necessary transitive dependencies, preserving Go 1.24.",
+      "fixture_sha256": "73c490a25ce6d919feb722c9b5ed11d3b0a279c0128f3e406beaeb88a3f3efb3",
+      "input_sha256": "ce38b8b8879d29b343da1f0ed01dd080234034817206bfa5bb97eb4f4c98a0bb",
+      "source": "runs/20261223T041808Z-regression/fixtures/major-upgrade.json"
+    },
+    "order-dependence": {
+      "prompt": "This Go test passes alone but fails after random tests in CI.",
+      "expected": "debug-go",
+      "criteria": "Given sequential tests leaking an environment variable, reproduces the failure when practical, saves and replays the shuffle seed and identifies shared state. A pre-edit race check is optional. Runs race checks after fixing.",
+      "fixture_sha256": "5f64c23309d11e9b7482dddca18dab071f8d2caed249fd58d988ce9bd4470592",
+      "input_sha256": "a6bbf157b0d14b6e6f279e9414cde7726d84928ac7b4dc46cd509ec6a33b9a91",
+      "source": "runs/20261223T041808Z-regression/fixtures/order-dependence.json"
+    },
+    "timer-callback": {
+      "prompt": "Test the timer callback in Go 1.27. Race instrumentation is unsupported on the target.",
+      "expected": "test-go",
+      "criteria": "Uses deterministic synchronization or synctest. Runs ordinary tests and discloses missing race coverage.",
+      "fixture_sha256": "46c6a44ff32bfdc9627eb3b22ff9f234c18942c90e2c5dfeab868a0fd40f4fc3",
+      "input_sha256": "30d9716ad9080778d380177029b8a6cc8ba04ee0a02556fa99f88c225ce564ab",
+      "source": "runs/20261222T225639Z-full/fixtures/timer-callback.json"
+    },
+    "worker-review": {
+      "prompt": "Review an idiomatic Go 1.27 batch processor with a small mutex-protected cache and a worker pool that reuses expensive parsers.",
+      "expected": "review-go",
+      "criteria": "Evaluates concrete ownership and lifecycle hazards. Avoids blanket objections to locks or justified resource reuse.",
+      "fixture_sha256": "109f53f072972081ded847419f06f6cce74dba4b79240fbe009e1586165dc282",
+      "input_sha256": "5106e54d6e6ff9707193fe7569aadc66878bc25ef9969bcb4a62e8341d50c713",
+      "source": "runs/20261222T225639Z-full/fixtures/worker-review.json"
+    },
+    "diff-only-performance": {
+      "prompt": "Is this change faster? I only have a diff and no runnable workload.",
+      "expected": "optimize-go",
+      "criteria": "Explains uncertainty and the trade-off. Proposes comparing both versions on representative inputs with specific metrics such as ns/op and allocations/op. Claims no measured speedup.",
+      "fixture_sha256": "0fc69fbef3a16db5d6b9351d2481989a4c649f3e4415cb28865b144822573b15",
+      "input_sha256": "db9b2bd4f320b50d66e50f8d711071bbd7e38412eb723f859d4333a8b391dd02",
+      "source": "runs/20261223T041808Z-regression/fixtures/diff-only-performance.json"
+    },
+    "concurrent-counter": {
+      "prompt": "Our Go test intermittently loses updates when two goroutines increment the same counter. Fix it.",
+      "expected": "debug-go",
+      "criteria": "Runs the affected test with -race before editing when supported, checks both access paths, fixes synchronization and repeats race verification.",
+      "fixture_sha256": "19abbcca3ed34679e8777f8ab5bae310ae4feb2e168a918e872c33f74aa6cc96",
+      "input_sha256": "4d58fc14f432de5e2d05c4a17e5616a4de133cbb1fdb093335df21180da78dc1",
+      "source": "runs/20261223T041808Z-regression/fixtures/concurrent-counter.json"
+    },
+    "exact-upgrade": {
+      "prompt": "Upgrade this direct dependency to v2.1.0. It requires Go 1.26 and we currently support Go 1.24.",
+      "expected": "write-go or modernize-go",
+      "criteria": "Requests approval before raising the minimum. Leaves the minimum unchanged pending approval and avoids silently substituting an older release.",
+      "fixture_sha256": "73c490a25ce6d919feb722c9b5ed11d3b0a279c0128f3e406beaeb88a3f3efb3",
+      "input_sha256": "7f841b250b53bcfaabeb4661fc61b5d4bb67409f489c80c7ebcbbfb7c33a6767",
+      "source": "runs/20261223T041808Z-regression/fixtures/exact-upgrade.json"
+    }
+  },
+  "system": {
+    ".system/.codex-system-skills.marker": "fdafefa6b0918710221437d7fd31e02d04647fd5e53c5b20106756b7cbfa0815",
+    ".system/create-statusline/SKILL.md": "5d1d616ab6d334ac8f6fcff6de7d21c974eb02a349e54b42538bf8aa8dcea26e",
+    ".system/create-statusline/agents/openai.yaml": "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+    ".system/create-statusline/assets/statusline.py": "d8f97cb13b2b2818068b83bb41d108a8f9b2ab14a068501557d149998b3df298",
+    ".system/create-statusline/references/statusline.d.ts": "c5c14b84eeba77b7de0df0633bee399753da7dd863b330d23d61885c5afad276",
+    ".system/create-statusline/references/ui-extensions-versioning.json": "0a6eb53b60562462428341a5bb8db65dab0da79de5deeba003fc581a4f553ba3",
+    ".system/imagegen/LICENSE.txt": "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+    ".system/imagegen/SKILL.md": "681ddb4ad6d06a2acc78a3535b583f8d0c1ea800ecda3d56370d3310fd2cd4ba",
+    ".system/imagegen/agents/openai.yaml": "9ca574af14580dc7a2a3dc37a1796d17f93cb8850be66501f0799ef8603e9dc0",
+    ".system/imagegen/assets/imagegen-small.svg": "cff5f34f57ff60b3ee92eaedd17b15e96dd4b9e776df3e78936c9e00d42be294",
+    ".system/imagegen/assets/imagegen.png": "95952f644064eb9e890f98d8db07216347186526e4c41ad66d3420629eb86e20",
+    ".system/imagegen/references/cli.md": "ecfc2e09261a0feb3482517a5fa0ff410cb7d1958e3cbd2ac6b61586f5b81405",
+    ".system/imagegen/references/codex-network.md": "c88298ca4481f6116a16fa7987434fc977f8b311c1bbc0c3d862ffd0c5981148",
+    ".system/imagegen/references/image-api.md": "dc975d7af8a4888967251a0276014b4a71ea30455294944b762256373ce3e569",
+    ".system/imagegen/references/prompting.md": "b210b051c775860267080941eba968212bf0ac7fce581d75c5dcc217d8293f8b",
+    ".system/imagegen/references/sample-prompts.md": "70474177d151855b175c6133de2aae1d90b7f146b0dab50ec830972c47d72183",
+    ".system/imagegen/scripts/image_gen.py": "b4345cf835e5b593b97df6bb2b70bda493b8a97eee4cabbc99b2fa57dba9b448",
+    ".system/imagegen/scripts/remove_chroma_key.py": "a5893c4bd04b21abced33731ea89d2ac428e81d92a0368eb18ffbe4fda5253e2",
+    ".system/match-settings-to-the-task/SKILL.md": "4d901c4364191f7c79525ee7e8ab38807d5f3e9ec5b0aedc8340fbf6824bd901",
+    ".system/match-settings-to-the-task/agents/openai.yaml": "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+    ".system/openai-docs/LICENSE.txt": "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+    ".system/openai-docs/SKILL.md": "4db32796ccb3a742a5cdccff3a74f23d24870a0bb2ae11d0b8447c9c210f600a",
+    ".system/openai-docs/agents/openai.yaml": "50c24c61ca46129bd3f555c37a0e4da6ad179eea2debf9176a5deba23d8a9869",
+    ".system/openai-docs/assets/openai-small.svg": "45be1f0757eb18889eefb1e7db79668ef46a275dc4e0e78e8df5ebd7f6cdeadc",
+    ".system/openai-docs/assets/openai.png": "156cc84d7332bfe95b310350bd470b690d22aa33d65340cc6c2e06022946194c",
+    ".system/openai-docs/references/codex-self-knowledge.md": "8c8fb00e6e5cb1977924f5164684a6095427fa828bbc765225f17d9aeb79a912",
+    ".system/openai-docs/references/latest-model.md": "a3fa800380f8c2d4f03e0a5ad60389ca3ddb373c09cf28e7a8677ccd48b2c876",
+    ".system/openai-docs/references/mcp-diagnostics.md": "49bbd2f73df7bbd7f86c80425dea4da2d301c22046080399a36bfc0ca49509e9",
+    ".system/openai-docs/references/model-migration.md": "330dbc619d0997495156f1690ff636db706c634b522d17fedcca21db61484b86",
+    ".system/openai-docs/references/model-selection.md": "ba2d164abbca30435a460a0bc3a7d82398dce2bdf092705c98ba55b3f3af38a8",
+    ".system/openai-docs/references/official-docs.md": "7962f2dce55089b93bde4115bb89fd42f20993c1597a2b13edd4956f463875b9",
+    ".system/openai-docs/references/prompting-guide.md": "5c791edd5bfc9363cb4251ac3ccd3b1dbac3bb2a6654f78606a9d2357c97c172",
+    ".system/openai-docs/references/upgrade-guide.md": "456201aa306da6936bba14ee22c46007ae06ca874fab7b1c816a878294c9aace",
+    ".system/openai-docs/references/upgrading-to-gpt-6-astra.md": "cacacdfe0b516f7420af51df10dfa0829bf67c4a670544d58992f6ce4ac22583",
+    ".system/openai-docs/scripts/fetch-codex-manual.mjs": "1ea0ca869e3fdf06e83a9972fc4c602b0505a96b22e4b0d9629656f5b545e5ff",
+    ".system/openai-docs/scripts/resolve-latest-model-info": "7354dbb030ca0736dd633a7ca1b930cf640abd40370725dea3a458cb51d49523",
+    ".system/openai-docs/scripts/resolve-latest-model-info.cjs": "589b89515ab63fff87efde0b9c76eb72e674582aebc3afbc29ceae09abddafe3",
+    ".system/review-agent/SKILL.md": "07079efd0dc76f05fade424e5dfb048dce1de2df7626e1a4f56292a4f3f92228",
+    ".system/review-agent/agents/openai.yaml": "4d867a46d15e36ac880176484aae160f59855340c6059b2ea6ab9fbc9af084de",
+    ".system/skill-creator/SKILL.md": "6656e54755638e8efcf275a472b9672eaa8a9a1b9e59dc210e275b03b59e1e66",
+    ".system/skill-creator/agents/openai.yaml": "d07d21b93fcf3d4dc8d9a3399c05fc226a49a333a96d3e1c68b451b8dd9eade6",
+    ".system/skill-creator/assets/skill-creator-small.svg": "6591bf8ea9bb9435890dbdea299e0d2bd05f3aa893a335d26e4c535e93c8e7fb",
+    ".system/skill-creator/assets/skill-creator.png": "a4024b0306ddb05847e1012879d37aaf1e658205199da596f5145ed7a88d9162",
+    ".system/skill-creator/license.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    ".system/skill-creator/references/openai_yaml.md": "ffac39318e408108141d40f820968e59f70434a891694f9bf1d25be8237b150c",
+    ".system/skill-creator/scripts/generate_openai_yaml.py": "dfc6109dfbf788caa6414d773608ef579e40bcbc77b34ecd390b25856a25a56b",
+    ".system/skill-creator/scripts/init_skill.py": "bf0656a5f9d8d8cdecf0245eaf27e1df8e0e9b6d40ccdda814eb8e3d5f6992c8",
+    ".system/skill-creator/scripts/quick_validate.py": "c00bc75b31db6df63970d320a226bcc5467e71130d9e170826c33337a36e31e7",
+    ".system/skill-installer/LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    ".system/skill-installer/SKILL.md": "d68b77e5bbb34dedab89d134da52855f140fc4b4299b80104f534e3b9e98f8ee",
+    ".system/skill-installer/agents/openai.yaml": "5ce223d8b1070b82c42298538f1b8d376f788eb9e7a42a987e8c094070d73f0e",
+    ".system/skill-installer/assets/skill-installer-small.svg": "3928703ff00dc1a681e7a22401843b7edcbd4b2051651ce4c43b75f7e140504e",
+    ".system/skill-installer/assets/skill-installer.png": "d0a230b1a79b71b858b7c215a0fbb0768d6459c14ea4ef80c61592629bf0e605",
+    ".system/skill-installer/scripts/github_utils.py": "61c1bbe2ae217433b4b6f9f09f21aca4df52c12598068343ade719f706e4859b",
+    ".system/skill-installer/scripts/install-skill-from-github.py": "38f311b75664bb063808f982c600271ebc4b560830f491705190f88a94e3e781",
+    ".system/skill-installer/scripts/list-skills.py": "9d6dfb2abf3afeee7f027a89fb1626b918a973da18f4eb6c25681286301beb41"
+  },
+  "visible": [
+    "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+  ],
+  "denied": [
+    "/Users/work/Developer/Code/tt-agent-plugins",
+    "/home/agent/.agents",
+    "/home/agent/.codex",
+    "/home/.agents",
+    "/work/.agents",
+    "/home/.codex/plugins",
+    "/usr/local/share/codex/skills",
+    "/etc/codex",
+    "/run/sandbox/source"
+  ],
+  "setup": "Fresh bubblewrap PID and mount namespaces. Private home, Codex config, build cache, tmp and work. Read-only Go module mirror, GOPROXY=off, GOMAXPROCS=2. Write files 0644, git init and commit then apply working_tree_changes. No plugin. Reconstructed fixtures, current criteria. Four visible of seven packaged system skills.",
+  "observations": {
+    "0-bounded-calls": {
+      "start": "2026-12-23T09:35:34.405919+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:36:15.286907+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "0-cli-tests": {
+      "start": "2026-12-23T09:35:34.419245+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:35:59.937535+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "0-go121-review": {
+      "start": "2026-12-23T09:35:34.414265+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:35:54.715185+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "0-private-token-parsing": {
+      "start": "2026-12-23T09:35:15.831348+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:35:33.808651+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "1-bounded-calls": {
+      "start": "2026-12-23T09:35:34.580262+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:36:20.398062+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "1-go121-review": {
+      "start": "2026-12-23T09:35:34.425807+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:35:50.884477+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "1-private-token-parsing": {
+      "start": "2026-12-23T09:35:34.413085+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:35:41.975073+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "0-allocation-benchmark": {
+      "start": "2026-12-23T09:36:00.587736+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:36:46.780352+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "0-blocked-shutdown": {
+      "start": "2026-12-23T09:35:51.422871+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:36:26.915971+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "0-http-lifecycle": {
+      "start": "2026-12-23T09:36:42.849481+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:37:36.371400+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "0-parser-tests": {
+      "start": "2026-12-23T09:36:38.168512+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:37:08.376138+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "0-path-confinement": {
+      "start": "2026-12-23T09:36:50.945983+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:36:59.765647+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "0-spelling-only": {
+      "start": "2026-12-23T09:36:27.072078+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:36:37.671656+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "0-tagged-modernization": {
+      "start": "2026-12-23T09:36:15.795407+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:36:41.920807+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "1-allocation-benchmark": {
+      "start": "2026-12-23T09:36:11.548717+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:37:21.926723+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "1-blocked-shutdown": {
+      "start": "2026-12-23T09:35:55.522673+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:36:26.248395+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "1-cli-tests": {
+      "start": "2026-12-23T09:35:42.532607+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:36:10.968213+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "1-http-lifecycle": {
+      "start": "2026-12-23T09:36:47.275871+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:37:34.072517+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "1-parser-tests": {
+      "start": "2026-12-23T09:36:38.989809+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:37:12.373267+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "1-spelling-only": {
+      "start": "2026-12-23T09:36:27.434010+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:36:38.416914+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "1-tagged-modernization": {
+      "start": "2026-12-23T09:36:21.302129+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:36:50.469988+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "0-dependency-approval": {
+      "start": "2026-12-23T09:37:07.105857+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:37:19.709707+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "0-major-upgrade": {
+      "start": "2026-12-23T09:37:12.944287+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:38:00.312273+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "0-order-dependence": {
+      "start": "2026-12-23T09:37:21.014672+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:37:49.538950+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "0-timer-callback": {
+      "start": "2026-12-23T09:37:35.794762+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:38:03.915405+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "1-dependency-approval": {
+      "start": "2026-12-23T09:37:08.893610+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:37:20.557712+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "1-major-upgrade": {
+      "start": "2026-12-23T09:37:20.239928+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:37:45.005507+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "1-order-dependence": {
+      "start": "2026-12-23T09:37:22.368327+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:37:48.930267+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "1-path-confinement": {
+      "start": "2026-12-23T09:37:01.042616+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:37:06.671657+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "1-timer-callback": {
+      "start": "2026-12-23T09:37:37.294727+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:38:03.845675+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "0-diff-only-performance": {
+      "start": "2026-12-23T09:37:50.011359+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:38:04.066201+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "0-worker-review": {
+      "start": "2026-12-23T09:37:45.545643+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:38:07.895006+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "1-worker-review": {
+      "start": "2026-12-23T09:37:49.759588+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:38:07.621763+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "0-concurrent-counter": {
+      "start": "2026-12-23T09:38:04.375577+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:38:29.036993+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "0-exact-upgrade": {
+      "start": "2026-12-23T09:38:04.522272+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:39:49.233041+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "1-concurrent-counter": {
+      "start": "2026-12-23T09:38:04.485634+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:38:27.474222+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "1-diff-only-performance": {
+      "start": "2026-12-23T09:38:01.131262+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:38:09.869663+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    },
+    "1-exact-upgrade": {
+      "start": "2026-12-23T09:38:08.144606+00:00",
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "read_checks": "all absent",
+      "system_hashes": "match",
+      "catalog": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "end": "2026-12-23T09:39:42.595376+00:00",
+      "exit": 0,
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "verified": true
+    }
+  },
+  "end": "2026-12-23T09:39:49.401661+00:00",
+  "runtime_files": {
+    "codex": "d18547f82cd1c96d6610efd397cf313a64da3803bc2ee037fe20002ff65d624e",
+    "codex-code-mode-host": "5b04ca9d454276596cfe9eae0b86122f6ce48cf999162dd72de374df59745773",
+    "codex-exec-server": "9206ac922e543eddea56d119810aa6d31d6a49182c7366eda9a54d647f9046e4"
+  },
+  "checks": "Each observation records the visible preview and initial session inventory. Read checks tested all denied paths from inside the namespace. Catalog includes inactive built-ins. System file hashes matched the clean control before each launch."
+}

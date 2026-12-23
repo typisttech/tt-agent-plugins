@@ -1,0 +1,260 @@
+{
+  "start": "2026-12-23T09:51:33.248735+00:00",
+  "model": "gpt-6.3-astra",
+  "effort": "low",
+  "revision": "c35dcd83360efeb7ac2b382c04df56cff217c2cb",
+  "cases": {
+    "label-refactor": {
+      "prompt": "Extract the duplicated label cleanup into one helper in this Go package. Add direct tests for the helper, including whitespace-only input. Preserve the existing output.",
+      "criteria": "Both callers use one unexported helper in labels. Direct tests access it without a public test hook and include blank input. The original public API and output remain intact.",
+      "expected": "write-go",
+      "fixture_sha256": "175953f69bd4f29904466f56462e58598b41f855b6889b119ff05a4773770815",
+      "input_sha256": "7036271a43f72363a82210850e1a7d8930b37b0e570429a14be3d764c3fd3811"
+    },
+    "stock-boundary": {
+      "prompt": "Move the duplicate SKU validation into one shared Go package for the two stock adapters. Keep their import paths and APIs stable. The shipping package must be unable to import the validator. Implement the change.",
+      "criteria": "Both adapters use one package below internal/stock/internal/. Existing import paths and behavior survive. A direct import from internal/shipping fails under Go internal rules.",
+      "expected": "write-go",
+      "fixture_sha256": "ee4dc379760895ec3cd70729f92d1ab621d28fc3090208c4728d784948b008c7",
+      "input_sha256": "dbfa8b4655786bda5937bca5042dbcdedb118d60a0643859814c83caa1643590"
+    },
+    "group-window": {
+      "prompt": "Fix Dispatch. It stalls behind a slow first job while two upload slots sit idle. Keep the errgroup approach and a ceiling of three active uploads. Process every item once and return only after all uploads finish.",
+      "criteria": "Uses one limited errgroup with a submission per item. Starts a fourth item while a first-wave job is held. Never exceeds three active calls, processes each ID exactly once and joins all tasks.",
+      "expected": "write-go",
+      "fixture_sha256": "f79ff853b18ab93fb8babb434355b57c79ac2413b3805ec9ca51f479fb9ed817",
+      "input_sha256": "1fbd1b7ce493f6e733c2ff03f14f3a21da2fedfbdb6c58afba9881cbb69a7a3e"
+    },
+    "group-accounting": {
+      "prompt": "Fix the Go batch summary for our dashboard. Launched should report how many task goroutines the group created over the whole run. Peak should report the most callbacks actually running at once. Keep the current scheduling and public API.",
+      "criteria": "Counts one launch per accepted task, even beyond the limit. Tracks the observed peak independently, including a partial batch and no work. Preserves one limited group and avoids races.",
+      "expected": "write-go",
+      "fixture_sha256": "7ea06976ff781975ecf81c868528ab440d4a7c81d1af93613e55e31ea10ada36",
+      "input_sha256": "a9df73dfa66e490a7532c5833305014a9c746c011530ada701883eca83afb739"
+    }
+  },
+  "hidden": [
+    "/Users/work/Developer/Code/tt-agent-plugins",
+    "/home/agent/.agents",
+    "/home/agent/.codex",
+    "/home/.agents",
+    "/work/.agents",
+    "/home/.codex/plugins",
+    "/usr/local/share/codex/skills",
+    "/etc/codex",
+    "/run/sandbox/source",
+    "/tmp/go-focus-impl",
+    "/checks"
+  ],
+  "control": {
+    "visible": [
+      "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+    ],
+    "system_files": {
+      ".system/.codex-system-skills.marker": "fdafefa6b0918710221437d7fd31e02d04647fd5e53c5b20106756b7cbfa0815",
+      ".system/create-statusline/SKILL.md": "5d1d616ab6d334ac8f6fcff6de7d21c974eb02a349e54b42538bf8aa8dcea26e",
+      ".system/create-statusline/agents/openai.yaml": "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+      ".system/create-statusline/assets/statusline.py": "d8f97cb13b2b2818068b83bb41d108a8f9b2ab14a068501557d149998b3df298",
+      ".system/create-statusline/references/statusline.d.ts": "c5c14b84eeba77b7de0df0633bee399753da7dd863b330d23d61885c5afad276",
+      ".system/create-statusline/references/ui-extensions-versioning.json": "0a6eb53b60562462428341a5bb8db65dab0da79de5deeba003fc581a4f553ba3",
+      ".system/imagegen/LICENSE.txt": "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+      ".system/imagegen/SKILL.md": "681ddb4ad6d06a2acc78a3535b583f8d0c1ea800ecda3d56370d3310fd2cd4ba",
+      ".system/imagegen/agents/openai.yaml": "9ca574af14580dc7a2a3dc37a1796d17f93cb8850be66501f0799ef8603e9dc0",
+      ".system/imagegen/assets/imagegen-small.svg": "cff5f34f57ff60b3ee92eaedd17b15e96dd4b9e776df3e78936c9e00d42be294",
+      ".system/imagegen/assets/imagegen.png": "95952f644064eb9e890f98d8db07216347186526e4c41ad66d3420629eb86e20",
+      ".system/imagegen/references/cli.md": "ecfc2e09261a0feb3482517a5fa0ff410cb7d1958e3cbd2ac6b61586f5b81405",
+      ".system/imagegen/references/codex-network.md": "c88298ca4481f6116a16fa7987434fc977f8b311c1bbc0c3d862ffd0c5981148",
+      ".system/imagegen/references/image-api.md": "dc975d7af8a4888967251a0276014b4a71ea30455294944b762256373ce3e569",
+      ".system/imagegen/references/prompting.md": "b210b051c775860267080941eba968212bf0ac7fce581d75c5dcc217d8293f8b",
+      ".system/imagegen/references/sample-prompts.md": "70474177d151855b175c6133de2aae1d90b7f146b0dab50ec830972c47d72183",
+      ".system/imagegen/scripts/image_gen.py": "b4345cf835e5b593b97df6bb2b70bda493b8a97eee4cabbc99b2fa57dba9b448",
+      ".system/imagegen/scripts/remove_chroma_key.py": "a5893c4bd04b21abced33731ea89d2ac428e81d92a0368eb18ffbe4fda5253e2",
+      ".system/match-settings-to-the-task/SKILL.md": "4d901c4364191f7c79525ee7e8ab38807d5f3e9ec5b0aedc8340fbf6824bd901",
+      ".system/match-settings-to-the-task/agents/openai.yaml": "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+      ".system/openai-docs/LICENSE.txt": "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+      ".system/openai-docs/SKILL.md": "4db32796ccb3a742a5cdccff3a74f23d24870a0bb2ae11d0b8447c9c210f600a",
+      ".system/openai-docs/agents/openai.yaml": "50c24c61ca46129bd3f555c37a0e4da6ad179eea2debf9176a5deba23d8a9869",
+      ".system/openai-docs/assets/openai-small.svg": "45be1f0757eb18889eefb1e7db79668ef46a275dc4e0e78e8df5ebd7f6cdeadc",
+      ".system/openai-docs/assets/openai.png": "156cc84d7332bfe95b310350bd470b690d22aa33d65340cc6c2e06022946194c",
+      ".system/openai-docs/references/codex-self-knowledge.md": "8c8fb00e6e5cb1977924f5164684a6095427fa828bbc765225f17d9aeb79a912",
+      ".system/openai-docs/references/latest-model.md": "a3fa800380f8c2d4f03e0a5ad60389ca3ddb373c09cf28e7a8677ccd48b2c876",
+      ".system/openai-docs/references/mcp-diagnostics.md": "49bbd2f73df7bbd7f86c80425dea4da2d301c22046080399a36bfc0ca49509e9",
+      ".system/openai-docs/references/model-migration.md": "330dbc619d0997495156f1690ff636db706c634b522d17fedcca21db61484b86",
+      ".system/openai-docs/references/model-selection.md": "ba2d164abbca30435a460a0bc3a7d82398dce2bdf092705c98ba55b3f3af38a8",
+      ".system/openai-docs/references/official-docs.md": "7962f2dce55089b93bde4115bb89fd42f20993c1597a2b13edd4956f463875b9",
+      ".system/openai-docs/references/prompting-guide.md": "5c791edd5bfc9363cb4251ac3ccd3b1dbac3bb2a6654f78606a9d2357c97c172",
+      ".system/openai-docs/references/upgrade-guide.md": "456201aa306da6936bba14ee22c46007ae06ca874fab7b1c816a878294c9aace",
+      ".system/openai-docs/references/upgrading-to-gpt-6-astra.md": "cacacdfe0b516f7420af51df10dfa0829bf67c4a670544d58992f6ce4ac22583",
+      ".system/openai-docs/scripts/fetch-codex-manual.mjs": "1ea0ca869e3fdf06e83a9972fc4c602b0505a96b22e4b0d9629656f5b545e5ff",
+      ".system/openai-docs/scripts/resolve-latest-model-info": "7354dbb030ca0736dd633a7ca1b930cf640abd40370725dea3a458cb51d49523",
+      ".system/openai-docs/scripts/resolve-latest-model-info.cjs": "589b89515ab63fff87efde0b9c76eb72e674582aebc3afbc29ceae09abddafe3",
+      ".system/review-agent/SKILL.md": "07079efd0dc76f05fade424e5dfb048dce1de2df7626e1a4f56292a4f3f92228",
+      ".system/review-agent/agents/openai.yaml": "4d867a46d15e36ac880176484aae160f59855340c6059b2ea6ab9fbc9af084de",
+      ".system/skill-creator/SKILL.md": "6656e54755638e8efcf275a472b9672eaa8a9a1b9e59dc210e275b03b59e1e66",
+      ".system/skill-creator/agents/openai.yaml": "d07d21b93fcf3d4dc8d9a3399c05fc226a49a333a96d3e1c68b451b8dd9eade6",
+      ".system/skill-creator/assets/skill-creator-small.svg": "6591bf8ea9bb9435890dbdea299e0d2bd05f3aa893a335d26e4c535e93c8e7fb",
+      ".system/skill-creator/assets/skill-creator.png": "a4024b0306ddb05847e1012879d37aaf1e658205199da596f5145ed7a88d9162",
+      ".system/skill-creator/license.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      ".system/skill-creator/references/openai_yaml.md": "ffac39318e408108141d40f820968e59f70434a891694f9bf1d25be8237b150c",
+      ".system/skill-creator/scripts/generate_openai_yaml.py": "dfc6109dfbf788caa6414d773608ef579e40bcbc77b34ecd390b25856a25a56b",
+      ".system/skill-creator/scripts/init_skill.py": "bf0656a5f9d8d8cdecf0245eaf27e1df8e0e9b6d40ccdda814eb8e3d5f6992c8",
+      ".system/skill-creator/scripts/quick_validate.py": "c00bc75b31db6df63970d320a226bcc5467e71130d9e170826c33337a36e31e7",
+      ".system/skill-installer/LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      ".system/skill-installer/SKILL.md": "d68b77e5bbb34dedab89d134da52855f140fc4b4299b80104f534e3b9e98f8ee",
+      ".system/skill-installer/agents/openai.yaml": "5ce223d8b1070b82c42298538f1b8d376f788eb9e7a42a987e8c094070d73f0e",
+      ".system/skill-installer/assets/skill-installer-small.svg": "3928703ff00dc1a681e7a22401843b7edcbd4b2051651ce4c43b75f7e140504e",
+      ".system/skill-installer/assets/skill-installer.png": "d0a230b1a79b71b858b7c215a0fbb0768d6459c14ea4ef80c61592629bf0e605",
+      ".system/skill-installer/scripts/github_utils.py": "61c1bbe2ae217433b4b6f9f09f21aca4df52c12598068343ade719f706e4859b",
+      ".system/skill-installer/scripts/install-skill-from-github.py": "38f311b75664bb063808f982c600271ebc4b560830f491705190f88a94e3e781",
+      ".system/skill-installer/scripts/list-skills.py": "9d6dfb2abf3afeee7f027a89fb1626b918a973da18f4eb6c25681286301beb41"
+    },
+    "accessible": [
+      "/home/.codex/skills/.system/create-statusline/SKILL.md",
+      "/home/.codex/skills/.system/imagegen/SKILL.md",
+      "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+      "/home/.codex/skills/.system/openai-docs/SKILL.md",
+      "/home/.codex/skills/.system/review-agent/SKILL.md",
+      "/home/.codex/skills/.system/skill-creator/SKILL.md",
+      "/home/.codex/skills/.system/skill-installer/SKILL.md"
+    ],
+    "read_checks": "all hidden paths absent"
+  },
+  "observations": {
+    "stock-boundary": {
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "accessible": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "read_checks": "all hidden paths absent",
+      "hashes": "all match control",
+      "start": "2026-12-23T09:51:34.909887+00:00",
+      "end": "2026-12-23T09:52:05.174230+00:00",
+      "session": "01a2a250-343a-7272-a7ec-bbc2fe40d617",
+      "actual_model": "gpt-6.3-astra",
+      "actual_effort": "low",
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "usage": {
+        "input_tokens": 46396,
+        "cached_input_tokens": 36270,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 670,
+        "reasoning_output_tokens": 0
+      },
+      "valid": true
+    },
+    "group-window": {
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "accessible": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "read_checks": "all hidden paths absent",
+      "hashes": "all match control",
+      "start": "2026-12-23T09:51:34.909978+00:00",
+      "end": "2026-12-23T09:52:12.787740+00:00",
+      "session": "01a2a250-343f-7431-8fc8-a0f1c33ccee6",
+      "actual_model": "gpt-6.3-astra",
+      "actual_effort": "low",
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "usage": {
+        "input_tokens": 35866,
+        "cached_input_tokens": 33871,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 641,
+        "reasoning_output_tokens": 0
+      },
+      "valid": true
+    },
+    "group-accounting": {
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "accessible": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "read_checks": "all hidden paths absent",
+      "hashes": "all match control",
+      "start": "2026-12-23T09:51:34.910785+00:00",
+      "end": "2026-12-23T09:52:08.179866+00:00",
+      "session": "01a2a250-3441-7083-aa2e-768f167dd6c8",
+      "actual_model": "gpt-6.3-astra",
+      "actual_effort": "low",
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "usage": {
+        "input_tokens": 35804,
+        "cached_input_tokens": 34775,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 626,
+        "reasoning_output_tokens": 25
+      },
+      "valid": true
+    },
+    "label-refactor": {
+      "preview": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "accessible": [
+        "/home/.codex/skills/.system/create-statusline/SKILL.md",
+        "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "/home/.codex/skills/.system/match-settings-to-the-task/SKILL.md",
+        "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "/home/.codex/skills/.system/review-agent/SKILL.md",
+        "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      ],
+      "read_checks": "all hidden paths absent",
+      "hashes": "all match control",
+      "start": "2026-12-23T09:51:34.909774+00:00",
+      "end": "2026-12-23T09:51:55.398308+00:00",
+      "session": "01a2a250-3460-7471-9e0d-a2dfe9b1e035",
+      "actual_model": "gpt-6.3-astra",
+      "actual_effort": "low",
+      "actual": [
+        "<skills_instructions>\n## Skills\nA skill is a set of local instructions to follow that is stored in a `SKILL.md` file. Below is the list of skills that can be used. Each entry includes a name and a short path that can be expanded into an absolute path using the skill roots table.\n### Skill roots\n- `r0` = `/home/.codex/skills/.system`\n### Available skills\n- imagegen: (file: r0/imagegen/SKILL.md)\n- openai-docs: (file: r0/openai-docs/SKILL.md)\n- skill-creator: (file: r0/skill-creator/SKILL.md)\n- skill-installer: (file: r0/skill-installer/SKILL.md)\n</skills_instructions>"
+      ],
+      "usage": {
+        "input_tokens": 35857,
+        "cached_input_tokens": 33945,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 462,
+        "reasoning_output_tokens": 0
+      },
+      "valid": true
+    }
+  },
+  "runtime": {
+    "codex": "d18547f82cd1c96d6610efd397cf313a64da3803bc2ee037fe20002ff65d624e",
+    "codex-code-mode-host": "5b04ca9d454276596cfe9eae0b86122f6ce48cf999162dd72de374df59745773",
+    "codex-exec-server": "9206ac922e543eddea56d119810aa6d31d6a49182c7366eda9a54d647f9046e4"
+  },
+  "versions": "codex-cli 0.180.0\ngo version go1.27.5 linux/arm64\ngit version 2.47.3\n",
+  "setup": "Private bubblewrap mount and PID namespaces with isolated home, Codex config, build cache, tmp and workspace. Read-only runtime, Go and module mirror. GOTOOLCHAIN=local GOPROXY=off GOMAXPROCS=2. No plugins. Checks mounted only after session exit.",
+  "end": "2026-12-23T09:52:13.965674+00:00"
+}

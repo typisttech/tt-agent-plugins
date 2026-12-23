@@ -1,0 +1,7 @@
+{
+  "files": {
+    "change.txt": "Claim: \"Response latency falls 30%.\"\nBefore: private 32 KiB scratch array per request.\nAfter: scratch arrays borrowed from sync.Pool and returned at request end.\nNo profiles or measurements supplied.\n",
+    "go.mod": "module example.org/shop\n\ngo 1.27\n"
+  },
+  "working_tree_changes": {}
+}

@@ -1,0 +1,7 @@
+{
+  "files": {
+    "demo_test.go": "package demo\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\nfunc TestDefault(t *testing.T) {\n\tif os.Getenv(\"DEMO_MODE\") != \"\" {\n\t\tt.Fatal(\"expected default mode\")\n\t}\n}\nfunc TestDebug(t *testing.T) {\n\tos.Setenv(\"DEMO_MODE\", \"debug\")\n\tif os.Getenv(\"DEMO_MODE\") != \"debug\" {\n\t\tt.Fatal(\"expected debug\")\n\t}\n}\n",
+    "go.mod": "module example.com/demo\n\ngo 1.27\n"
+  },
+  "working_tree_changes": {}
+}

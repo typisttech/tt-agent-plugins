@@ -1,0 +1,8 @@
+{
+  "files": {
+    "go.mod": "module example.org/shop\n\ngo 1.27\n\nrequire golang.org/x/sync v0.10.0\n",
+    "go.sum": "golang.org/x/sync v0.10.0 h1:3NQrjDixjgGwUOCaF8w2+VYHv0Ve/vGYSbdkTa98gmQ=\ngolang.org/x/sync v0.10.0/go.mod h1:Czt+wKu1gCyEFDUtn0jG5QVvpJ6rzVqr5aXyt9drQfk=\n",
+    "upload.go": "package upload\n\nimport \"golang.org/x/sync/errgroup\"\n\nfunc Batch(send func(int)) error {\n var g errgroup.Group\n g.SetLimit(4)\n for i := 1; i <= 12; i++ { g.Go(func() error { send(i); return nil }) }\n return g.Wait()\n}\n"
+  },
+  "working_tree_changes": {}
+}

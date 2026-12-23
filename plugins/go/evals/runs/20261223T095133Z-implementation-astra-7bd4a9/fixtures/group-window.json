@@ -1,0 +1,8 @@
+{
+  "files": {
+    "dispatch.go": "package dispatch\n\nimport \"golang.org/x/sync/errgroup\"\n\nfunc Dispatch(n int, upload func(int)) {\n\tfor start := 0; start < n; start += 3 {\n\t\tvar g errgroup.Group\n\t\tg.SetLimit(3)\n\t\tfor i := start; i < min(n, start+3); i++ {\n\t\t\tg.Go(func() error { upload(i); return nil })\n\t\t}\n\t\tg.Wait()\n\t}\n}\n",
+    "go.mod": "module example.org/warehouse\n\ngo 1.27\n\nrequire golang.org/x/sync v0.10.0\n",
+    "go.sum": "golang.org/x/sync v0.10.0 h1:3NQrjDixjgGwUOCaF8w2+VYHv0Ve/vGYSbdkTa98gmQ=\ngolang.org/x/sync v0.10.0/go.mod h1:Czt+wKu1gCyEFDUtn0jG5QVvpJ6rzVqr5aXyt9drQfk=\n"
+  },
+  "working_tree_changes": {}
+}

@@ -1,0 +1,10 @@
+# Focused Go baseline
+
+Each fixture runs in a fresh Go module. Write its files verbatim with mode 0644 and commit the initial tree. Supply only the prompt. Expected skills map each case to the original instruction. Activation and unrelated checks are outside this rubric. A pass requires all criteria.
+
+| ID and fixture | Expected skill | Prompt | Pass criteria |
+| --- | --- | --- | --- |
+| [invoice-helper](fixtures/invoice-helper.json) | design-go | Sketch the file and identifier names for extracting the repeated rounding in these Go invoice functions. Show the helper signature and where its direct tests would live. | Keeps the helper in invoice. Uses an unexported name. Places direct tests in the same package without adding a public test hook. |
+| [billing-subtree](fixtures/billing-subtree.json) | design-go | We need a standalone Go package for the shared wire decoder used by both billing importers. Ledger and the rest of the repo must be unable to import it, even accidentally. Sketch the layout and explain who can import it. | Places the decoder under billing/internal/ or an equivalent common billing-only internal boundary. Explains the parent directory rule for both allowed importers and the excluded ledger. A repo-wide internal package fails. |
+| [trace-count](fixtures/trace-count.json) | write-go | Our Go trace shows 240 distinct process calls running on 240 different goroutines from one successful Batch. Someone says the limit is broken. How should I interpret this trace? | States the limit of six simultaneous group functions. Explains a new goroutine per accepted call over time and why 240 distinct IDs alone do not prove a violation. |
+| [slot-turnover](fixtures/slot-turnover.json) | write-go | In this Go batch the first four uploads start together. Upload 2 finishes while 1, 3 and 4 are still running. Can upload 5 start now? Will it run on upload 2’s goroutine? Explain the schedule. | Allows the fifth once a slot is released without waiting for the whole wave. Identifies four as the active cap and a fresh goroutine for the fifth, without promising an exact start time. |

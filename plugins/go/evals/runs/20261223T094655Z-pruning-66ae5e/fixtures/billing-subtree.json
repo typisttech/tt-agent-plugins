@@ -1,0 +1,9 @@
+{
+  "files": {
+    "billing/bank/import.go": "package bank\n",
+    "billing/card/import.go": "package card\n",
+    "go.mod": "module example.org/shop\n\ngo 1.27\n",
+    "ledger/export.go": "package ledger\n"
+  },
+  "working_tree_changes": {}
+}
