@@ -3,13 +3,3 @@ enabled = true
 
 [plugins."plugin-eval@openai-api-curated"]
 enabled = true
-
-[[skills.config]]
-# TODO: Make portable.
-path = "/home/agent/.codex/skills/.system/skill-creator/SKILL.md"
-enabled = true
-
-[[skills.config]]
-# TODO: Make portable.
-path = "/home/agent/.agents/skills/plugin-creator/SKILL.md"
-enabled = false
