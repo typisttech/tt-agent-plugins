@@ -1,0 +1,6 @@
+{
+  "files": {
+    "go.mod": "module example.org/task\n\ngo 1.24\n",
+    "task.go": "package config\n// Offset reports the byte offset of a JSON syntax error, even after wrapping.\n// Return (0, false) when the error is absent or unrelated.\nfunc Offset(err error) (int64, bool) { panic(\"TODO\") }\n"
+  }
+}

@@ -1,0 +1,13 @@
+package retry
+
+import (
+	"errors"
+	"fmt"
+	"testing"
+)
+
+func TestExtraBusy(t *testing.T) {
+	if !ShouldRetry(fmt.Errorf("later: %w", ErrBusy)) || ShouldRetry(nil) || ShouldRetry(errors.New("busy")) {
+		t.Fatal("classification")
+	}
+}

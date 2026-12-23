@@ -1,0 +1,6 @@
+{
+  "files": {
+    "go.mod": "module example.org/task\n\ngo 1.25\n",
+    "task.go": "package ingest\nimport (\"log/slog\"; \"strconv\")\nfunc Read(logger *slog.Logger, source string, rows []string) []int {\n var values []int\n for _, row := range rows {\n  n, err := strconv.Atoi(row)\n  if err != nil {continue}\n  values = append(values,n)\n }\n return values\n}\n"
+  }
+}

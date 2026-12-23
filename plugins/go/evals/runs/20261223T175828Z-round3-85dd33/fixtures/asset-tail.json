@@ -1,0 +1,6 @@
+{
+  "files": {
+    "go.mod": "module example.org/task\n\ngo 1.22\n",
+    "task.go": "package assets\nimport \"net/http\"\nfunc Routes(serve func(http.ResponseWriter, string)) http.Handler { panic(\"TODO\") }\n"
+  }
+}

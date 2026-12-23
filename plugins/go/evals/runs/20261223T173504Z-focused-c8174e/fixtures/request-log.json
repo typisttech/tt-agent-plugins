@@ -1,0 +1,6 @@
+{
+  "files": {
+    "go.mod": "module example.org/sample\n\ngo 1.27\n",
+    "serve.go": "package api\n\nimport \"net/http\"\n\nfunc Serve(w http.ResponseWriter, r *http.Request) {\n // X-Request-ID is set by the gateway.\n w.WriteHeader(http.StatusAccepted)\n}\n"
+  }
+}

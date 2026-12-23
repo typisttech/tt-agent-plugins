@@ -1,0 +1,12 @@
+package collections
+
+import "testing"
+
+func TestExtraValues(t *testing.T) {
+	type key struct{ N int }
+	m := map[key][]byte{{1}: []byte("hi")}
+	r := MapValues(m, func(b []byte) []string { return []string{string(b)} })
+	if r[key{1}][0] != "hi" || string(m[key{1}]) != "hi" {
+		t.Fatal(r, m)
+	}
+}

@@ -1,0 +1,8 @@
+{
+  "files": {
+    "go.mod": "module example.org/task\n\ngo 1.25\n",
+    "testdata/solo.json": "{\"Seats\":1}\n",
+    "testdata/team.json": "{\"Seats\":5}\n",
+    "task.go": "package plans\ntype Plan struct { Seats int }\nfunc (p Plan) Team() bool { return p.Seats > 1 }\n"
+  }
+}

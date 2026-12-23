@@ -1,0 +1,6 @@
+{
+  "files": {
+    "go.mod": "module example.org/task\n\ngo 1.25\n",
+    "task.go": "package batch\ntype Lease interface { Process(int) error; Release() }\ntype Pool interface { Acquire() (Lease, error) }\nfunc Run(p Pool, jobs []int) error {\n for _, id := range jobs {\n  l, err := p.Acquire()\n  if err != nil { return err }\n  defer l.Release()\n  if err := l.Process(id); err != nil { return err }\n }\n return nil\n}\n"
+  }
+}

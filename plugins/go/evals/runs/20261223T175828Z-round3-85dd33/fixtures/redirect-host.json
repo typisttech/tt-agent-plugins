@@ -1,0 +1,6 @@
+{
+  "files": {
+    "go.mod": "module example.org/task\n\ngo 1.23\n",
+    "task.go": "package client\nfunc FailedURL(err error) string { panic(\"TODO\") }\n"
+  }
+}

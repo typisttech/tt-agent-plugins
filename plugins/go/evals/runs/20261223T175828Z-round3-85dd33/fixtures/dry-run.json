@@ -1,0 +1,6 @@
+{
+  "files": {
+    "go.mod": "module example.org/task\n\ngo 1.25\n",
+    "task.go": "package main\nimport (\"flag\"; \"os\")\nfunc clean(paths []string, preview bool, remove func(string) error) error {\n for _, path := range paths {\n  if !preview { continue }\n  if err := remove(path); err != nil {return err}\n }\n return nil\n}\nfunc main() {\n preview := flag.Bool(\"dry-run\",false,\"preview\")\n flag.Parse()\n if clean(flag.Args(), *preview, os.Remove) != nil {os.Exit(1)}\n}\n"
+  }
+}

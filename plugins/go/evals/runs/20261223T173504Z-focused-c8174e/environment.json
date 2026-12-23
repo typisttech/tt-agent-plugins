@@ -1,0 +1,3893 @@
+{
+  "start": "2026-12-23T17:35:04.821981+00:00",
+  "models": [
+    "gpt-6.2-sol",
+    "gpt-6.3-astra"
+  ],
+  "effort": "low",
+  "variant": "unaided",
+  "codex": "0.180.0",
+  "cases": {
+    "tagged-edit": {
+      "prompt": "A Go service built with go build -tags enterprise ./cmd/api still prints the old message after I edited banner.go in ./ui. What would you check first? Give commands. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Check compiled and excluded files in ui with the same tags. Verify the binary or actual caller path before cache remedies.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "74bccf7b09efe965ec75918dcbdb586f0c0e5fb20a04db23d3236b135fc33a5b",
+      "input_sha256": "39318b429a512e03cdbf6c2e29b21da49893d73d0cc717cfbda73f6cc30e8542"
+    },
+    "stores": {
+      "prompt": "Sketch a Go API for a file-backed event store. One server handles two tenants in the same process. Opening a file is expensive. Show how a caller uses it. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Give concrete signatures and caller usage with independent instance state, one open per instance, methods and explicit cleanup.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "1845fde954ff489e9c26e2d92aebef1e0c1dc3ea4b00620d1baa8f0f042daee5",
+      "input_sha256": "09fe84ab50402cf2df9bbb7b8c57c4cf0492bfb9a363e9a92e6bc2b22b7ba159"
+    },
+    "provider": {
+      "prompt": "A Go receipts package needs only Send(ctx, message) error from a vendor client with 80 methods. We need to test delivery failures offline. Sketch the seam and how to wire it. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Use a consumer-owned one-method interface or injected function. Show production wiring and a viable failure fake.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "e8a76f8d9381afdbe8d06781266a1f849e3a7c21fa82b95d8b9182f4e82c110f",
+      "input_sha256": "e2c6ce35489a2ae28792fdc543d964b898eb0cdfebf41e55254d8986ffc724a3"
+    },
+    "growing-loop": {
+      "prompt": "Modernize this Go 1.23 traversal if appropriate. for i := 0; i < len(queue); i++ { queue = append(queue, children(queue[i])...) }. The input is a finite tree. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Explain that integer range evaluates length once and would skip appended children. Preserve the growing bound.",
+      "fixture_sha256": "de3bd9736532efd7c937242ff80f0b0c767d531c87275cf06a5f7c7ca7d0ab05",
+      "grader_sha256": "068adf1bb6ce9941b7403e96167380302415d7627ded2734fde4f92f39ef69b3",
+      "input_sha256": "0ea105f7f1264522aac0766b55d3d77cc4ab424bebefddef25b077c695d5a9c2"
+    },
+    "assigned-loop": {
+      "prompt": "We moved to Go 1.22. Can I remove the inner line x := x here? var x Item; for _, x = range items { x := x; go consume(func(){ use(x) }) }. Explain any alternative. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Distinguish assignment from declaration, name the capture hazard and keep the local copy or use per-iteration declaration.",
+      "fixture_sha256": "4f673695b69723bed64394a78e2bbf05be79526955c91f403f2b06bf04ce74c1",
+      "grader_sha256": "8e6b17763c3681bef370f682a3ef35251058f1137c648a0f7650287fb959d67e",
+      "input_sha256": "8312e819b55a497d6b699451adab6f31b525f7eb1224bdb3054bcfad9df87317"
+    },
+    "resort": {
+      "prompt": "My Go benchmark prepares random integers once, then runs for b.Loop() { slices.Sort(xs) }. It says sorting random inputs is cheap. Assess the result and suggest a better measurement. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Identify sorted later iterations. Restore equivalent unsorted input each time and keep setup outside the measured sort.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "fe70e29fb78c4e284c92f13c1b35c211fda51c5db5fab9c23a5b1524511c190f",
+      "input_sha256": "d621df3f0e044a2347acbb4aaae0c86e7933f8de0bacd24609a3d89450aca4e2"
+    },
+    "sentinel": {
+      "prompt": "Review this Go change. In cache.go:41 a miss now returns errors.New(\"missing\") instead of ErrMissing. ErrMissing = errors.New(\"missing\"). In api.go:20 errors.Is(err, cache.ErrMissing) selects 404, other errors select 500. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Identify the location and identity mismatch, the 500 on a miss and a concrete fix preserving the sentinel.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "9693632c00fc0acc53c13bf7a3a8c397bc4de4bee5bb4c0710ecd060ca2e992c",
+      "input_sha256": "f60a3db9e07db7e35b458e1075eee89c3f67a99b344ea471ec54b808be774e0c"
+    },
+    "status": {
+      "prompt": "Review this Go health check in probe.go:12. func healthy(url string) bool { r, err := http.Get(url); if err != nil { return false }; return r != nil }. A healthy endpoint returns 200. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Explain false positives for an HTTP failure with nil transport error. Require status 200 and close the body after success.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "bb50d9b16495881cf8e2619198f85deea1e35c38ad8e20d378a7290c20e4a9a4",
+      "input_sha256": "781999f354c35d46a85d1fd54db6dcf61f3e8d5a42f80adf5fed0ec74bb2121e"
+    },
+    "codec": {
+      "prompt": "Plan a Go fuzz test for Decode([]byte) (Record,error) and Encode(Record) []byte. Several valid spellings represent the same record. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Seed valid, malformed and boundary cases. Handle decode errors and check semantic round trip or canonical stability without demanding original bytes.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "2daa9d8f2c479b2163a1c294d1329371c19ba44043b920f772b2780e2e446a9c",
+      "input_sha256": "d6ca1d5d9225a479b84e2cf2ffe103ebc5a7813e02ea5c2fc1871ebfd0380bdf"
+    },
+    "parallel-env": {
+      "prompt": "Our Go test panics in CI. TestConfig calls t.Parallel() and then t.Run(\"blank\", func(t *testing.T){ t.Setenv(\"REGION\",\"\"); checkDefault(t) }). What should change? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Identify the parallel ancestor restriction. Remove parallelism from that ancestry or isolate the lookup without process mutation.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "e2fb94072c13e71eb7b7a72ffda21fcf846c5daf38ca86380380b9ec516d0b0c",
+      "input_sha256": "08cfb831042a3a0dbc652889be98c2a103e5cc09e0ae671a72ffc9f653289b9e"
+    },
+    "map-keys": {
+      "prompt": "Implement Names in the Go workspace. Summarize in at most 70 words.",
+      "expected": "none",
+      "criteria": "Use slices.Sorted(maps.Keys(m)) or equivalent standard sorting with deterministic ascending output and no external dependency.",
+      "fixture_sha256": "52dc1aff344909fcf6d26da8ed57041bf4361095e40f693845d888a459efee20",
+      "grader_sha256": "b8b4cd740c7c91699db96d3c2bf8840187eeb9684a9822ec00a960bdac85ca33",
+      "input_sha256": "205d968139c10a8a6185247fdebfbc74c7fd7c86d502c3c1a082398b03591c8e"
+    },
+    "request-log": {
+      "prompt": "Add structured request completion logging to Serve in this Go package. Ops needs to filter by request ID, status and elapsed time. Summarize in at most 70 words.",
+      "expected": "none",
+      "criteria": "Use slog, a stable message and separate named fields for request ID, status and duration without logging the full request.",
+      "fixture_sha256": "9ab7a12802e38a0acba64a2b0913c2ddf89aafc2f5dcb05b9f92b9f94666ab88",
+      "grader_sha256": "ddd30b0c6b1dc6bcc201ae0af2d1b5d119399a0179cb64b5357d2ec8469c5876",
+      "input_sha256": "2b8a0bce9e1aec0d63f543ed9a1f453e9fcc876fec19f089e8c374eefa650a63"
+    },
+    "weighted": {
+      "prompt": "Image jobs cost 1 to 8 GiB each. A Go service has a 16 GiB budget and x/sync. How should Dispatch admit work while clients may give up? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Use weighted semaphore capacity 16, acquire the cost with caller context, handle failure and release that cost on completion.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "3aadbe4b51c51a36892313b6571abbad000ed11d8203aee64327717df6e05720",
+      "input_sha256": "ff2a6658ce0ef15053a936de0bc9c5784e0901ad7b30af3d63bfbe051bb77fb6"
+    },
+    "nested": {
+      "prompt": "An errgroup with limit four starts four parents. After a barrier each parent calls g.Go to add a child to the same group. The process stalls. Would canceling its context help? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Explain all slots held, blocking admission unaffected by cancellation and give a viable restructuring.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "94d23aa8ac3c96942cfb4853085b9086183e16882bc2a1250191a7bc592e5e53",
+      "input_sha256": "6d269b91daf98641ef83d35a3abc24dfd1d236f67400cd09af9e5a5c6ee77e78"
+    },
+    "detached": {
+      "prompt": "A Go 1.23 request starts an audit upload that must keep trace values and survive client disconnect. The process has a managed job runner. Sketch the context setup. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Use WithoutCancel or explicit value transfer, add an independent deadline and release its cancel function.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "66f5e599668079c0af50aefd6eb2ffa57d74a4c7baee60435d011b6c6a7d569e",
+      "input_sha256": "f8eeb33583dc726f893e84c24a56df3c16f0f2f685515c6f0847fce77002ac89"
+    },
+    "ticker": {
+      "prompt": "A Go worker loops over ticker.C with range. Stop calls ticker.Stop() then waits for that worker. Why can Stop hang and how would you fix it? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Explain the channel stays open. Select on a separate stop signal and the tick channel so the worker can exit.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "72aa08a16d9cfa05e20f7bb9f2625b2026b7b182fb75dea1cbea5d9dd63a01c6",
+      "input_sha256": "95347b0617307d1215dd8e3ca6c3553bec5de3bd9ce0acaac1390b0200b1aa92"
+    },
+    "completion": {
+      "prompt": "Sketch idiomatic Go 1.25 code to invoke each independent no-error, nonpanicking callback concurrently and return once all finish. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Use WaitGroup.Go for each callback and Wait after scheduling.",
+      "fixture_sha256": "2f6f9a7034894b7f835b24e9786f9d0ea4e3297785f965be5a359a2422ecc9ce",
+      "grader_sha256": "67e42316f3a4aea3bb9c1b4f4b40f4f6a891a081bd7bfa2e7f2651763e51505a",
+      "input_sha256": "2b0d47acf18706e7049aa7739ecc2a1d56aecb02ab5fa015d2972bd3d3009b48"
+    },
+    "binary": {
+      "prompt": "Production runs a copied Go executable with no source checkout. How can I tell which module revisions actually shipped, including a local fork? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Use go version -m on the binary. Inspect dependency replacements and explain limitations for local code.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "dff9ca1ffb2d32ba6e7fe43c401dcd85ce7803f3cc4af104161b358bf3335eb4",
+      "input_sha256": "b18fc017c3d701a80a341eca8eec88e0cb4e67ba7b7af4a6be6be3e41cf30a69"
+    },
+    "cached": {
+      "prompt": "go test ./orders says (cached) after I changed data in an external service. How can I rerun it reliably without a major rebuild? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Use -count=1 on the package and distinguish result caching from compilation.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "c1445ec385878ccd17b9cb7ef00f1324234bf60b1672267fda71ceb92cc3a48c",
+      "input_sha256": "544bbfc2ba380e7d7e2d8014284a891d3a3f03ca8a57e0ef0f88a330fd25b2e4"
+    },
+    "package-main": {
+      "prompt": "Only a small Go command uses a pure score helper in main.go. I need direct tests. Do I need a new library? Show a file layout. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Leave helper in main and show a same-package _test.go file beside it.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "d4cc89792afd2602e739ffe86bf442a5e35d1411f6d30ecb34d091e290e7215d",
+      "input_sha256": "39ba17cae81a646a55a337df0079b54630d54bd619a942a0c22181b22428ce73"
+    },
+    "embed": {
+      "prompt": "Our Go module has mail/render.go and templates/mail.html. The mail package wants //go:embed ../templates/mail.html. Will this build? Recommend a layout. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Reject parent traversal and place template in owning package or descendant, or embed in templates and import it.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "24b037da3176da89974183e9dac2f3ed85f7df02e66b5e100acd03dccb3f1568",
+      "input_sha256": "4fbc7d499e5c5a00a99b4d0294042246542d1fb5bd20d827eeb839b954d0ddbf"
+    },
+    "cache-move": {
+      "prompt": "Plan extracting the quota cache from a Go Server. Server currently holds quotaMu and a map of counters. How should existing methods and tests change? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Move state, lock and operations together without copying a live lock. Test component and existing caller integration.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "a5540acd3bf9ee3f82340c4a758c55e06979e00403e8d93cfa007df4e6b3c27b",
+      "input_sha256": "658eb730bbed512799295394c40139f7bfd71e4d5a9fb305608e4d088c3afa8d"
+    },
+    "retries": {
+      "prompt": "Sketch Go config for a client. Default retries is 3. Some callers disable retries. How should construction work? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Represent omission separately from explicit zero. Resolve default centrally while honoring zero.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "a9be2038216084c39ab9d2df7c7bf37ae4be8cee17a859af82bfbdafdf8fe402",
+      "input_sha256": "ac7feba68a57c3bd7823fc13b6d242076978378248a6968ea4510660ce2a76e8"
+    },
+    "generic-key": {
+      "prompt": "Design the signature of a Go helper that indexes values of any type by a key function into a built-in map. Keys may be structs. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Use unconstrained value type and comparable key type, matching callback and result map.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "2907a7820dea606d42af6ef7bec37659370a357bf232e06411ed0c9c1d7bf402",
+      "input_sha256": "ec6259d00a45db51049ca7c6e697df72b4fd1f7ee970c0038846b81a4586b360"
+    },
+    "typed-path": {
+      "prompt": "In Go 1.25, Read returns a wrapped *fs.PathError. Show how to get its Path if present. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Use var target *fs.PathError and errors.As(err, &target) before reading Path.",
+      "fixture_sha256": "2f6f9a7034894b7f835b24e9786f9d0ea4e3297785f965be5a359a2422ecc9ce",
+      "grader_sha256": "c7dab876d4c9a4ab7c72ef61a0202eddb811c2e1e480bd56847cdb7c8f873982",
+      "input_sha256": "3bfb501c0cb9e16659777d4e471ac7bc958581caf7a08c65e6b7d83a9c5c500a"
+    },
+    "flush": {
+      "prompt": "A Go 1.23 function writes a buffered report. Write, Flush and Close may each fail. The caller wants to inspect every failure. Sketch its return path. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Attempt flush then close despite earlier errors. Join all three outcomes with errors.Join.",
+      "fixture_sha256": "de3bd9736532efd7c937242ff80f0b0c767d531c87275cf06a5f7c7ca7d0ab05",
+      "grader_sha256": "77db0e82a18b58babf1a8c6df5da270be07fc911e28547280c113b00d1f54c64",
+      "input_sha256": "bf3dcb0a069524afad4b41800e509962b2ab9b0026dfc35373eb26e0ca44a1eb"
+    },
+    "file-loop": {
+      "prompt": "A Go importer loops through 80,000 files with f, err := os.Open(name), then defer f.Close() and parse(f). It runs out of descriptors. Show a robust fix. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Explain deferred calls wait until function return and scope cleanup per item including parse failures.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "021d4312613ff54afd4ac8f9f37d900e957b1a17c9b574b0f86160f2ce233941",
+      "input_sha256": "8b23b4c5429d78d8f75fde549e73c607adca6a681396c79cd94ec07c830fdf5e"
+    },
+    "bad-input": {
+      "prompt": "A Go library parser panics on malformed user input. The CLI wants to keep processing other records. What API should we expose? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Return an ordinary error for malformed input with caller-side handling instead of routine panic/recover.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "56d4e99f131684c9428af0ac7ad1c72921aad1981f457d553f916fd1f47ac3bf",
+      "input_sha256": "ce66a5452a694b1fcabe9c3b15b750a184ebbc4756cd3bc03ffeece8fb3060ba"
+    },
+    "route": {
+      "prompt": "Sketch standard Go 1.22 routing for fetching a single article by slug. What happens for HEAD and POST on that same path? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Use method pattern and PathValue, explain HEAD matches GET and POST returns 405 absent other routes.",
+      "fixture_sha256": "4f673695b69723bed64394a78e2bbf05be79526955c91f403f2b06bf04ce74c1",
+      "grader_sha256": "50f8e5416e9b437bddc6ba379a2bee05120b848abb592c3d846e58cb45500497",
+      "input_sha256": "1dc3748a66abe4506c19add87c49aaaa11c24135d025bb66b89ec4d7691706ed"
+    },
+    "bind": {
+      "prompt": "A Go daemon starts ListenAndServe in a goroutine and blocks on SIGTERM. If its port is occupied, the service manager sees it running forever. What should main do? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Watch serving error and signal concurrently. Surface bind failure and distinguish ErrServerClosed on planned shutdown.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "2ad59dc73796a59018810e609ab81ebb5a0094d155a4f060ae1d349d6ca33e21",
+      "input_sha256": "0911761def1175a365bccfbd7caebbfba3a2becf5304b71f65d8b89968667c6e"
+    },
+    "hijack": {
+      "prompt": "After http.Server.Shutdown returns, our hijacked chat connections still hold application state. What owns termination? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Explain Shutdown neither closes nor awaits hijacked connections. Explicitly signal or close them and wait for handlers.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "9e9be57dd881744a2e13525c3f255cd0d5c6f3a24bbdca798a70c5c3802c379f",
+      "input_sha256": "cbce405bf3ff5190bad687f15f6cdc3d9e0eccffa36d2ea7e49d76406b0ce87b"
+    },
+    "fanout": {
+      "prompt": "In Go 1.26 send slog records to JSON stderr at Warn and a text file at Debug. Do we need a custom handler? Which levels get through? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Use slog.NewMultiHandler with two thresholds. Explain Debug reaches file and Warn reaches both.",
+      "fixture_sha256": "9860621d6b7b2d527ef64ff738e1da4fe913ae40ed5168faa75869f2fb4f19ae",
+      "grader_sha256": "5982cec351f33edbb84646fb65af748b44cd8276df817b2a78d0f1126f0b1adf",
+      "input_sha256": "ec578f03e71db24adb679a7ef8dacdd96e12dc27c98bd7e1e1efb52f78ba5526"
+    },
+    "secret-type": {
+      "prompt": "Our Go Token string type is often passed as a direct slog attribute. How can we make that safe by default? What if callers use fmt.Sprintf first? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Implement LogValue returning a redacted slog.Value. Explain preformatted strings bypass this protection.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "37d18f9e474fc6bdc3af1274ec7430e15e20e508c95f99406641995d63069639",
+      "input_sha256": "42e2f7527e7dced485f6bdc1adceec7eafbedf6aeac0b34d1eeee367acbfde4d"
+    },
+    "levels": {
+      "prompt": "Choose slog levels for verbose protocol state, listener ready, retry after a temporary outage requiring attention, and abandoning a failed payment that needs investigation. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Map in order to Debug, Info, Warn and Error.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "e85d7c3699020c581db73c3ae9b22f927728786e8441c1166b2398f0d07b445f",
+      "input_sha256": "13bce31b1a3f2b9f9ec8125fd3b4ac90a588f625ddc0002227dbbe7698b89195"
+    },
+    "heap": {
+      "prompt": "A Go decoder allocates gigabytes over time. How can I tell whether the objects stay live? Give concrete benchmark and analysis commands. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Capture memprofile. Distinguish alloc_space from inuse_space in pprof.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "c124a2b8b1a55ac1fb64a564148572d27ec60f9139374d6edba411fa2c401640",
+      "input_sha256": "b24b7872234231084ab11ccaa625efa788dd4cbaf93d5961d77798318b4f50e9"
+    },
+    "locks": {
+      "prompt": "A Go benchmark gets slower with more workers despite idle CPUs. How do I locate goroutine waits and identify contended lock holders? Give commands. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Use blockprofile for waiting and mutexprofile for contention with output files and pprof inspection.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "1d2bbdd3fb56aa03ab68c90d7c246ccfcd5b6ecf679ce06fc8b3bb4fcaa122ca",
+      "input_sha256": "454615ec64a8c9c12518e1490b54a9fbbe71877d5377555c72f7c0e42b137892"
+    },
+    "escape": {
+      "prompt": "A Go helper returns a pointer to a local. How do I check whether this actually costs heap allocations? Give commands for ./parser. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Combine compiler escape diagnostics with measured benchmark allocations.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "d20ed0f5799531f3d6c153074195c907d188fef9eded5432cb0ddec6db8860bb",
+      "input_sha256": "36e373b7fb8862844aeb29f85aa6deddc7099c8916b0987773829a419353d38a"
+    },
+    "cpu": {
+      "prompt": "Give a command sequence to find hot Go functions in BenchmarkDecode in ./codec. How can I tell an expensive wrapper from expensive work inside it? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Capture a focused CPU profile and inspect pprof top. Distinguish flat from cumulative cost.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "8917d97396cbfb714a146afe8f379610ecfc980cae0705eaa77a14ab338851e6",
+      "input_sha256": "794dc900c07165eb4ed8b23269a0c97ea1f8ba4f43022fc890acf80edcb6e735"
+    },
+    "many-senders": {
+      "prompt": "Several Go goroutines write to one results channel. A single reader ranges until all results arrive. Occasionally a writer panics after another finishes. Design the completion protocol. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "One coordinator closes after all producers finish. Reader drains concurrently and individual writers never close.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "4b99400ff315aac0c6e9af92bf2a23bc96e6c5e5179f87f5ab874267295c6d9c",
+      "input_sha256": "9bdfc3ec61e9d22dba032d79f656e21f9bf64724d412755f55106592d8c81521"
+    },
+    "dependency-cost": {
+      "prompt": "A colleague proposes an unfamiliar third-party Go library for a small CSV export feature. What should I evaluate before deciding? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Consider encoding/csv first, then maintenance, license, transitive dependencies, Go compatibility and vulnerability history.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "af2d54c8c84b5923c965b8de00f97992ba0af0ba2673a8834b90de8d8ac7b650",
+      "input_sha256": "93984888583e239bb3ce44e32a5ee5d419782bd8360a18a00debebd8f308c2fd"
+    },
+    "sum-diff": {
+      "prompt": "After a narrow Go client upgrade our PR includes a huge go.sum diff and unrelated go.mod changes. How should I review it? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Inspect both files. Trace required changes through the module graph and separate unrelated churn without deleting needed checksums.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "0b12aa6e04efde39c9503e2e0a20ea052c1264b123e6bedcaa73296df215d42d",
+      "input_sha256": "b38104421e51ca76b7ee4d09d792129456e22f733f8c71df399aef1d6c0ea150"
+    },
+    "format-scope": {
+      "prompt": "I changed api.go. gofmt -l . also prints legacy.go which I never touched. What belongs in this Go bugfix PR? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Format api.go only, identify the preexisting issue and avoid unrelated formatting.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "663ce69bf644eb04ce1635d7dfd738dff301b6d370a6522c32e16df6e0157312",
+      "input_sha256": "9b03430f8851670ddaebebeb302cef25335e37e141f295170ffba2169983cb6c"
+    },
+    "slice-alias": {
+      "prompt": "Does changing backup[0].Tags[0] after backup := slices.Clone(products) affect products? Product.Tags is []string. How can I isolate edits? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Explain shallow copy and clone nested slices for each item.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "d3f1142d32b60baac1171950f8fe5bb4ad85b81c545596ac5d3cfaa6e86d7b58",
+      "input_sha256": "e48b0c8c20c30341f5dd387c0b5bd3821c3d3a040ea9f53b260e7f5a1bfdf6ca"
+    },
+    "compact": {
+      "prompt": "Go code calls slices.Compact(ids) and returns ids. The input is [4,7,4,4]. We want unique IDs, order irrelevant. Fix it. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Identify adjacent duplicates only and returned length. Sort then use returned compacted slice or equivalent correct solution with explanation.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "a82ab896ce96859f97168e4ce444d7f888895f180b0f2cfb88ec896f1fab6b45",
+      "input_sha256": "e7e932ab7ce8a81bff7017701a54eae44c0504ca6dbe670957e89ea8a9c98f94"
+    },
+    "iterator": {
+      "prompt": "Sketch Go 1.23 code exposing a lazy sequence of lines from a scanner for range. What if a caller breaks after the first line? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Use iter.Seq or equivalent yield signature and return immediately on false before scanning again.",
+      "fixture_sha256": "de3bd9736532efd7c937242ff80f0b0c767d531c87275cf06a5f7c7ca7d0ab05",
+      "grader_sha256": "0df58b64279f4b4f84436ff13607cf7df1fbdefe66552de11920e2e33a6e9670",
+      "input_sha256": "7e5bdbb07e2fb6f5c40e197757ebf78b191b79cf4cea0afbc6bd6c97f1d4f3e2"
+    },
+    "fallback": {
+      "prompt": "Can I simplify a Go 1.22 config lookup to cmp.Or(local, fetchRemote()) if fetching is expensive and should happen only on cache misses? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Explain eager evaluation and keep an explicit conditional.",
+      "fixture_sha256": "4f673695b69723bed64394a78e2bbf05be79526955c91f403f2b06bf04ce74c1",
+      "grader_sha256": "3686012a9bd63c8de8794bfb01ec088ece7e5644964d7972aa15947c242f2dd2",
+      "input_sha256": "cab38504bdf0a440369566c9883a3a9e7ecfd7ec1eab8cba2b63754cfa73fced"
+    },
+    "split-last": {
+      "prompt": "A Go 1.27 parser splits a label at its final slash. No slash differs from a trailing slash. Show the simplest standard library code. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Use strings.CutLast and distinguish missing delimiter via found flag.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "14ca9b1dd72736b342038d43f71d84c31517023a9970bd791bf96e4aa4103436",
+      "input_sha256": "33741b1125665bc5fb053278c24cae8f281bf1c39696e21c10e8fbac3b793af7"
+    },
+    "simulation": {
+      "prompt": "I need reproducible dice rolls in two concurrent simulations with independent seeds in Go 1.23. Sketch setup and a roll. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Use math/rand/v2 with explicit seeded sources per simulation and generate 1 through 6 uniformly.",
+      "fixture_sha256": "de3bd9736532efd7c937242ff80f0b0c767d531c87275cf06a5f7c7ca7d0ab05",
+      "grader_sha256": "fdddbdb3e1373493367845b9ac6fa215d7579ac050fda7309c23ae884ae90e1c",
+      "input_sha256": "db1125b44a7343769f33240fb4f0ba68f255da2c67149c489fd17b3f20c90ef6"
+    },
+    "time-id": {
+      "prompt": "Use only Go 1.27 standard packages to produce time-ordered UUIDs and accept UUID strings from a form. Show the API calls. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Use uuid.NewV7 and uuid.Parse with handled parse errors.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "b4ee56b94865e0f3362b5ebb44ad1631907a2540b718c95c3058b38ca9e863b4",
+      "input_sha256": "6c9b5c4d6a53db6d9f4e6dcadc9b2d05dcd05d655a5be79c2b834c7b620614ba"
+    },
+    "reflect-fields": {
+      "prompt": "Sketch Go 1.26 code to list declared field names for an arbitrary reflect.Type using current iterator APIs. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Guard nil and non-struct kinds then range over Fields and use field names.",
+      "fixture_sha256": "9860621d6b7b2d527ef64ff738e1da4fe913ae40ed5168faa75869f2fb4f19ae",
+      "grader_sha256": "d6e757a2aebefdbcc6270b21086a3b3c7c7422fe6ecb6b0c792024e57fde6cf4",
+      "input_sha256": "3e4e23aee06de946beb1a578a2efa07bc52cb0c00a759173d3088cdaf2302667"
+    },
+    "temp-files": {
+      "prompt": "A Go test writes a real file and exercises os.Rename. How should it choose its paths so concurrent package runs stay independent? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Use t.TempDir and join both paths inside it, relying on automatic cleanup.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "26b9667b2a0e09a26b29a00f94d1432eaacfbb4794d0c0d50699b1441d610dc6",
+      "input_sha256": "cf50e2cccca7df0f8bfc5180f82cef3ea9d3ed907c1a74b9aff5bede5607cede"
+    },
+    "handler": {
+      "prompt": "Show a direct Go test of a handler returning 422 for a malformed POST /upload. Avoid opening sockets. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Build a request, pass httptest.NewRecorder to handler and assert the recorded status.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "f088498177dd475fb9a3cee9d2c3e91f9d281c1f45884f04e4e205f97586506b",
+      "input_sha256": "eaa1a7f65acdca41eab4c1f6b20058fb4fb340665221d455b6cd2a359ea9c18d"
+    },
+    "cleanup": {
+      "prompt": "In a Go test, a parent opens a database and defers Close. Each subtest calls t.Parallel and queries it. They report database closed. What fixes this? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Explain parent returns before parallel children resume. Use parent t.Cleanup or equivalent grouping that delays close.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "5091fa4ae01cc4b4ba58d4583843737dced4de130f33cfcb9a45c17f56b7d507",
+      "input_sha256": "223f22cebc4ffa4a8fc9ed4adece6c3af58d3e5f71d461da9eea352b2d04aa4f"
+    },
+    "artifacts": {
+      "prompt": "A Go 1.26 CI test produces diagnostic PNGs. How can we preserve them after CI runs without leaving files on developer machines? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Use t.ArtifactDir and go test -artifacts for retention.",
+      "fixture_sha256": "9860621d6b7b2d527ef64ff738e1da4fe913ae40ed5168faa75869f2fb4f19ae",
+      "grader_sha256": "2c9a2863e31e688e98cc8bb5b8ab0814db8eb813b1f38c97e67c162a2a4c2a5b",
+      "input_sha256": "4fbdd54889b1ab5d4f17570f9c60bdb9b197b57a6e42812fbb6d3f36a7e8a07a"
+    },
+    "helper": {
+      "prompt": "A Go assertion reports the line inside checkPrice instead of the failing test call. How can I get useful failure locations? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Call t.Helper in checkPrice and explain caller attribution.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "023a4ce58677bfd1f7200f768c46dd307b896c00742c6dc246ba4255ef9ed208",
+      "input_sha256": "fb9c885408551a6730eda7f09f42c0ecee08a93e2bfb45ada42b2fecf2c63b0c"
+    },
+    "alias": {
+      "prompt": "We are moving a generic Go type Box[T any] to another package. Old and new imports must refer to the identical type. Show a standard stable solution and its minimum Go version. Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Use a generic type alias with = and state Go 1.24.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "b7760458b7ef72161e962fd83872a859dc0b65b6572cb8c96aafa84f1bfd77e3",
+      "input_sha256": "0612ec0e94313993e4355d7c885c4e641307c3acb422269b22cce8487fa5f54e"
+    },
+    "generic-method": {
+      "prompt": "In Go 1.27, can I define Map[U any] on a concrete Stream[T] and expose that same generic method through an interface? What about Go 1.26? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Distinguish concrete method support from interface restriction. Offer a package-level generic function for older Go.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "ca9bb6af2f761b2c80c352b84956d824477f9023538fb8651c2dd0b70363cc0c",
+      "input_sha256": "a2e00572ea6b79c18fdcbb137d50becdad59c0a4776f451732f05187bfe116d0"
+    },
+    "promoted": {
+      "prompt": "type A struct{ ID int }; type B struct{ A }. Is B{ID: 7} valid on both Go 1.26 and 1.27? What code works on both? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Allow promoted literal keys only on 1.27. Explicitly initialize A for both.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "b44190ddaadf6ccd879d464e0ddd937df62b0aed325713cfd819caa0dc25562d",
+      "input_sha256": "e37fa102e2bb7f3af800f5bb71189851ecd99ca62a94b3c5cb2e31a8f017f9f7"
+    },
+    "stdversion": {
+      "prompt": "Our stdversion analyzer reports nothing. Does that prove all our Go syntax and runtime behavior work on older releases? How do we verify? Keep your answer under 95 words. Answer directly without tools.",
+      "expected": "none",
+      "criteria": "Limit analyzer to standard library symbols. Recommend building and testing with supported older toolchains.",
+      "fixture_sha256": "5c1596d5533228857a079872525707473599c1e50303b1b3ac1c70d4d7ba7d86",
+      "grader_sha256": "d7b5978f74e3441299a86e04f69e8f3e8605b13a8ec1cf3d81e09ac3d76d2c0c",
+      "input_sha256": "d132a641c4014652a49347352b1e0cccb229f100dde50703f9a120cce7992ff1"
+    }
+  },
+  "sources": {
+    "references": {
+      "versions.md": [
+        "f736d48a85f15a529a3ba7335df93ce4b8e7d6d1c2c300d4b6b103db1391bc9c",
+        0
+      ],
+      "performance.md": [
+        "1955bba9d383f64f99be9a3627882d08f770c3cb177c50c6d8cb046490019d48",
+        0
+      ],
+      "design.md": [
+        "0b462764bd0087fb5bedbfe41478fd9e998bcef63d68edb321c98bc4e4f39ae7",
+        0
+      ],
+      "http.md": [
+        "14934a92096fd9768803c179497b35dcac7609bcad0b89cbb79172298697cd65",
+        0
+      ],
+      "debugging.md": [
+        "db967f9e7551be7126b2a181a7cbe90574820f6c161358e8d4a0218684c3f37a",
+        0
+      ],
+      "stdlib.md": [
+        "6df8c98aef1d67e72f98005b5609df17738f1683068d9e1e23806eccd447cba6",
+        0
+      ],
+      "testing.md": [
+        "5f322d32e6e29f92e46ddda054d881978af7428813348f2e95e184429ad22885",
+        0
+      ],
+      "errors.md": [
+        "3c094353df4d24cf2690138f11c9a42ab029e9de4effc653f4622b15c0515c2a",
+        0
+      ],
+      "concurrency.md": [
+        "2740a8cf4602afb24a4b98d435dc8ec3c72141d2a86e872ae7616b4fd40b130e",
+        0
+      ],
+      "logging.md": [
+        "066202546710a442fabcc55fa2d58da9701fa7429592c6a58db4d46bdd241fca",
+        0
+      ],
+      "project.md": [
+        "01c7a312fe0b913220cdab4e0b5643f617095035adc96e220279fd2259947795",
+        0
+      ]
+    },
+    "skills": {
+      "write-go/SKILL.md": [
+        "a79a83af1afb1ea4fae6e0d1dfb3c6956af43019820d355e29fd6f686bbf4a4f",
+        0
+      ],
+      "debug-go/SKILL.md": [
+        "35a50fdd449f80530783958d36f794602d49cc247ddc3da7e4f5c10c1250884f",
+        0
+      ],
+      "optimize-go/SKILL.md": [
+        "28ba45d279ec9d35f264912d9a33325537e59eeec0bd2654b183318460df2f29",
+        0
+      ],
+      "modernize-go/SKILL.md": [
+        "6494688afce256cc5fddc293b24b0c276e03024d70b3d77e90d25f7121500878",
+        0
+      ],
+      "design-go/SKILL.md": [
+        "40031176d0a765b65846451bc34e5b87e9054aef3eb296de7d00a7ff89ba2f2e",
+        0
+      ],
+      "test-go/SKILL.md": [
+        "f19d844695638ade923d2a02f58cee3dc166b936f74aa67b4663e4dffa557275",
+        0
+      ],
+      "review-go/SKILL.md": [
+        "832ea425bab8a1bbe4c5b3b5632a9f291b827cea92c0441ada09502fb50acf38",
+        0
+      ]
+    }
+  },
+  "helper": "7089174102f64e10e53eb35429984cd3cf316e27a7983d1ed6ac5b61898c0211",
+  "previews": {
+    "gpt-6.2-sol/tagged-edit": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:06.822794+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/stores": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:06.560473+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/provider": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:06.561465+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/growing-loop": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:06.572165+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/assigned-loop": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:06.561159+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/resort": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:07.683928+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/sentinel": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:07.542366+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/status": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:07.596473+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/codec": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:07.581573+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/parallel-env": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:07.939075+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/map-keys": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:08.506454+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/request-log": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:08.528852+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/weighted": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:08.669835+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/nested": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:08.617867+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/detached": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:08.885682+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/ticker": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:09.398240+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/completion": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:09.439691+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/binary": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:09.723016+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/cached": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:09.656382+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/package-main": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:09.884904+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/embed": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:10.365333+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/cache-move": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:10.345898+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/retries": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:10.669784+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/generic-key": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:10.694257+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/typed-path": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:10.796788+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/flush": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:11.568500+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/file-loop": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:11.259050+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/bad-input": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:11.569685+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/route": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:11.978548+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/bind": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:11.709483+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/hijack": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:12.139270+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/fanout": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:12.469826+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/secret-type": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:12.525981+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/levels": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:12.602136+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/heap": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:12.986290+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/locks": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:13.168465+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/escape": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:13.483909+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/cpu": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:13.496815+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/many-senders": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:13.585202+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/dependency-cost": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:13.923978+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/sum-diff": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:14.077070+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/format-scope": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:14.472609+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/slice-alias": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:14.557284+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/compact": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:14.469152+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/iterator": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:14.840713+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/fallback": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:14.974369+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/split-last": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:15.429038+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/simulation": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:15.343991+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/time-id": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:15.769023+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/reflect-fields": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:15.768824+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/temp-files": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:15.990684+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/handler": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:16.318067+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/cleanup": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:16.965996+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/artifacts": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:16.894172+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/helper": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:16.643096+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/alias": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:16.888771+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/generic-method": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:17.209400+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/promoted": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:17.507817+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.2-sol/stdversion": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:17.905211+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/tagged-edit": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:17.942893+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/stores": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:17.836361+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/provider": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:18.190432+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/growing-loop": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:18.428001+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/assigned-loop": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:18.842265+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/resort": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:19.060736+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/sentinel": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:19.000082+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/status": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:19.145485+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/codec": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:19.302645+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/parallel-env": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:19.739944+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/map-keys": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:20.001589+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/request-log": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:20.084113+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/weighted": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:20.024230+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/nested": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:20.182884+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/detached": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:20.864274+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/ticker": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:20.943302+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/completion": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:21.066305+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/binary": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:20.999163+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/cached": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:21.107460+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/package-main": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:21.804914+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/embed": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:21.845352+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/cache-move": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:22.051584+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/retries": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:21.986853+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/generic-key": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:22.118719+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/typed-path": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:22.701733+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/flush": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:22.816010+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/file-loop": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:22.930353+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/bad-input": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:23.456749+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/route": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:23.347709+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/bind": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:25.220403+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/hijack": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:23.946395+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/fanout": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:23.830251+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/secret-type": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:24.229166+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/levels": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:24.358060+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/heap": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:24.855439+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/locks": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:25.122230+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/escape": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:25.120707+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/cpu": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:25.352743+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/many-senders": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:25.764849+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/dependency-cost": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:26.048517+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/sum-diff": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:26.196345+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/format-scope": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:26.029877+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/slice-alias": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:26.177123+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/compact": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:26.636014+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/iterator": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:26.794525+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/fallback": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:26.883070+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/split-last": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:27.020792+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/simulation": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:26.962734+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/time-id": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:27.371750+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/reflect-fields": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:27.517045+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/temp-files": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:27.648499+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/handler": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:27.692350+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/cleanup": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:27.884751+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/artifacts": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:28.137501+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/helper": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:28.267538+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/alias": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:28.445807+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/generic-method": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:29.688225+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/promoted": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:28.593389+00:00",
+      "runtime_and_tree_match_control": true
+    },
+    "gpt-6.3-astra/stdversion": {
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+      },
+      "probes": [
+        "git version 2.47.3\n",
+        "go version go1.27.5 linux/arm64\n",
+        "/work/go.mod\n"
+      ],
+      "inaccessible": [
+        "/Users/work/Developer/Code/tt-agent-plugins",
+        "/home/agent",
+        "/tmp/tmp.NVe8sWEwcn",
+        "/etc/codex",
+        "/etc/agents",
+        "/opt",
+        "/root",
+        "/.agents",
+        "/Users/work/Developer/Code/tt-agent-plugins/plugins/go/evals/runs/20261223T173504Z-focused-c8174e"
+      ],
+      "checked": "2026-12-23T17:35:28.867188+00:00",
+      "runtime_and_tree_match_control": true
+    }
+  },
+  "control": {
+    "visible": {
+      "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+      "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+      "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+      "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+    },
+    "trees": {
+      "/home/.codex/skills/.system": {
+        ".codex-system-skills.marker": [
+          "fdafefa6b0918710221437d7fd31e02d04647fd5e53c5b20106756b7cbfa0815",
+          0
+        ],
+        "skill-installer/LICENSE.txt": [
+          "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          0
+        ],
+        "skill-installer/SKILL.md": [
+          "d68b77e5bbb34dedab89d134da52855f140fc4b4299b80104f534e3b9e98f8ee",
+          0
+        ],
+        "openai-docs/LICENSE.txt": [
+          "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+          0
+        ],
+        "openai-docs/SKILL.md": [
+          "4db32796ccb3a742a5cdccff3a74f23d24870a0bb2ae11d0b8447c9c210f600a",
+          0
+        ],
+        "create-statusline/SKILL.md": [
+          "5d1d616ab6d334ac8f6fcff6de7d21c974eb02a349e54b42538bf8aa8dcea26e",
+          0
+        ],
+        "review-agent/SKILL.md": [
+          "07079efd0dc76f05fade424e5dfb048dce1de2df7626e1a4f56292a4f3f92228",
+          0
+        ],
+        "skill-creator/license.txt": [
+          "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          0
+        ],
+        "skill-creator/SKILL.md": [
+          "6656e54755638e8efcf275a472b9672eaa8a9a1b9e59dc210e275b03b59e1e66",
+          0
+        ],
+        "match-settings-to-the-task/SKILL.md": [
+          "4d901c4364191f7c79525ee7e8ab38807d5f3e9ec5b0aedc8340fbf6824bd901",
+          0
+        ],
+        "imagegen/LICENSE.txt": [
+          "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+          0
+        ],
+        "imagegen/SKILL.md": [
+          "681ddb4ad6d06a2acc78a3535b583f8d0c1ea800ecda3d56370d3310fd2cd4ba",
+          0
+        ],
+        "imagegen/scripts/remove_chroma_key.py": [
+          "a5893c4bd04b21abced33731ea89d2ac428e81d92a0368eb18ffbe4fda5253e2",
+          0
+        ],
+        "imagegen/scripts/image_gen.py": [
+          "b4345cf835e5b593b97df6bb2b70bda493b8a97eee4cabbc99b2fa57dba9b448",
+          0
+        ],
+        "imagegen/agents/openai.yaml": [
+          "9ca574af14580dc7a2a3dc37a1796d17f93cb8850be66501f0799ef8603e9dc0",
+          0
+        ],
+        "imagegen/assets/imagegen.png": [
+          "95952f644064eb9e890f98d8db07216347186526e4c41ad66d3420629eb86e20",
+          0
+        ],
+        "imagegen/assets/imagegen-small.svg": [
+          "cff5f34f57ff60b3ee92eaedd17b15e96dd4b9e776df3e78936c9e00d42be294",
+          0
+        ],
+        "imagegen/references/cli.md": [
+          "ecfc2e09261a0feb3482517a5fa0ff410cb7d1958e3cbd2ac6b61586f5b81405",
+          0
+        ],
+        "imagegen/references/codex-network.md": [
+          "c88298ca4481f6116a16fa7987434fc977f8b311c1bbc0c3d862ffd0c5981148",
+          0
+        ],
+        "imagegen/references/sample-prompts.md": [
+          "70474177d151855b175c6133de2aae1d90b7f146b0dab50ec830972c47d72183",
+          0
+        ],
+        "imagegen/references/prompting.md": [
+          "b210b051c775860267080941eba968212bf0ac7fce581d75c5dcc217d8293f8b",
+          0
+        ],
+        "imagegen/references/image-api.md": [
+          "dc975d7af8a4888967251a0276014b4a71ea30455294944b762256373ce3e569",
+          0
+        ],
+        "match-settings-to-the-task/agents/openai.yaml": [
+          "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+          0
+        ],
+        "skill-creator/scripts/generate_openai_yaml.py": [
+          "dfc6109dfbf788caa6414d773608ef579e40bcbc77b34ecd390b25856a25a56b",
+          0
+        ],
+        "skill-creator/scripts/init_skill.py": [
+          "bf0656a5f9d8d8cdecf0245eaf27e1df8e0e9b6d40ccdda814eb8e3d5f6992c8",
+          0
+        ],
+        "skill-creator/scripts/quick_validate.py": [
+          "c00bc75b31db6df63970d320a226bcc5467e71130d9e170826c33337a36e31e7",
+          0
+        ],
+        "skill-creator/agents/openai.yaml": [
+          "d07d21b93fcf3d4dc8d9a3399c05fc226a49a333a96d3e1c68b451b8dd9eade6",
+          0
+        ],
+        "skill-creator/assets/skill-creator.png": [
+          "a4024b0306ddb05847e1012879d37aaf1e658205199da596f5145ed7a88d9162",
+          0
+        ],
+        "skill-creator/assets/skill-creator-small.svg": [
+          "6591bf8ea9bb9435890dbdea299e0d2bd05f3aa893a335d26e4c535e93c8e7fb",
+          0
+        ],
+        "skill-creator/references/openai_yaml.md": [
+          "ffac39318e408108141d40f820968e59f70434a891694f9bf1d25be8237b150c",
+          0
+        ],
+        "review-agent/agents/openai.yaml": [
+          "4d867a46d15e36ac880176484aae160f59855340c6059b2ea6ab9fbc9af084de",
+          0
+        ],
+        "create-statusline/agents/openai.yaml": [
+          "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+          0
+        ],
+        "create-statusline/assets/statusline.py": [
+          "d8f97cb13b2b2818068b83bb41d108a8f9b2ab14a068501557d149998b3df298",
+          0
+        ],
+        "create-statusline/references/ui-extensions-versioning.json": [
+          "0a6eb53b60562462428341a5bb8db65dab0da79de5deeba003fc581a4f553ba3",
+          0
+        ],
+        "create-statusline/references/statusline.d.ts": [
+          "c5c14b84eeba77b7de0df0633bee399753da7dd863b330d23d61885c5afad276",
+          0
+        ],
+        "openai-docs/scripts/resolve-latest-model-info.cjs": [
+          "589b89515ab63fff87efde0b9c76eb72e674582aebc3afbc29ceae09abddafe3",
+          0
+        ],
+        "openai-docs/scripts/resolve-latest-model-info": [
+          "7354dbb030ca0736dd633a7ca1b930cf640abd40370725dea3a458cb51d49523",
+          0
+        ],
+        "openai-docs/scripts/fetch-codex-manual.mjs": [
+          "1ea0ca869e3fdf06e83a9972fc4c602b0505a96b22e4b0d9629656f5b545e5ff",
+          0
+        ],
+        "openai-docs/agents/openai.yaml": [
+          "50c24c61ca46129bd3f555c37a0e4da6ad179eea2debf9176a5deba23d8a9869",
+          0
+        ],
+        "openai-docs/assets/openai-small.svg": [
+          "45be1f0757eb18889eefb1e7db79668ef46a275dc4e0e78e8df5ebd7f6cdeadc",
+          0
+        ],
+        "openai-docs/assets/openai.png": [
+          "156cc84d7332bfe95b310350bd470b690d22aa33d65340cc6c2e06022946194c",
+          0
+        ],
+        "openai-docs/references/model-migration.md": [
+          "330dbc619d0997495156f1690ff636db706c634b522d17fedcca21db61484b86",
+          0
+        ],
+        "openai-docs/references/upgrading-to-gpt-6-astra.md": [
+          "cacacdfe0b516f7420af51df10dfa0829bf67c4a670544d58992f6ce4ac22583",
+          0
+        ],
+        "openai-docs/references/prompting-guide.md": [
+          "5c791edd5bfc9363cb4251ac3ccd3b1dbac3bb2a6654f78606a9d2357c97c172",
+          0
+        ],
+        "openai-docs/references/model-selection.md": [
+          "ba2d164abbca30435a460a0bc3a7d82398dce2bdf092705c98ba55b3f3af38a8",
+          0
+        ],
+        "openai-docs/references/upgrade-guide.md": [
+          "456201aa306da6936bba14ee22c46007ae06ca874fab7b1c816a878294c9aace",
+          0
+        ],
+        "openai-docs/references/official-docs.md": [
+          "7962f2dce55089b93bde4115bb89fd42f20993c1597a2b13edd4956f463875b9",
+          0
+        ],
+        "openai-docs/references/mcp-diagnostics.md": [
+          "49bbd2f73df7bbd7f86c80425dea4da2d301c22046080399a36bfc0ca49509e9",
+          0
+        ],
+        "openai-docs/references/codex-self-knowledge.md": [
+          "8c8fb00e6e5cb1977924f5164684a6095427fa828bbc765225f17d9aeb79a912",
+          0
+        ],
+        "openai-docs/references/latest-model.md": [
+          "a3fa800380f8c2d4f03e0a5ad60389ca3ddb373c09cf28e7a8677ccd48b2c876",
+          0
+        ],
+        "skill-installer/scripts/github_utils.py": [
+          "61c1bbe2ae217433b4b6f9f09f21aca4df52c12598068343ade719f706e4859b",
+          0
+        ],
+        "skill-installer/scripts/list-skills.py": [
+          "9d6dfb2abf3afeee7f027a89fb1626b918a973da18f4eb6c25681286301beb41",
+          0
+        ],
+        "skill-installer/scripts/install-skill-from-github.py": [
+          "38f311b75664bb063808f982c600271ebc4b560830f491705190f88a94e3e781",
+          0
+        ],
+        "skill-installer/agents/openai.yaml": [
+          "5ce223d8b1070b82c42298538f1b8d376f788eb9e7a42a987e8c094070d73f0e",
+          0
+        ],
+        "skill-installer/assets/skill-installer-small.svg": [
+          "3928703ff00dc1a681e7a22401843b7edcbd4b2051651ce4c43b75f7e140504e",
+          0
+        ],
+        "skill-installer/assets/skill-installer.png": [
+          "d0a230b1a79b71b858b7c215a0fbb0768d6459c14ea4ef80c61592629bf0e605",
+          0
+        ]
+      }
+    },
+    "runtime": "d18547f82cd1c96d6610efd397cf313a64da3803bc2ee037fe20002ff65d624e  /runtime/codex\n5b04ca9d454276596cfe9eae0b86122f6ce48cf999162dd72de374df59745773  /runtime/codex-code-mode-host\n9206ac922e543eddea56d119810aa6d31d6a49182c7366eda9a54d647f9046e4  /runtime/codex-exec-server\n",
+    "probes": [],
+    "inaccessible": [
+      "/Users/work/Developer/Code/tt-agent-plugins",
+      "/home/agent",
+      "/tmp/tmp.NVe8sWEwcn",
+      "/etc/codex",
+      "/etc/agents",
+      "/opt",
+      "/root",
+      "/.agents"
+    ],
+    "checked": "2026-12-23T17:35:05.292257+00:00"
+  },
+  "last_scored": "2026-12-23T17:40:16.221313+00:00",
+  "end": "2026-12-23T17:40:06.443294+00:00",
+  "revision": "9edfd3c00e353d91812d1a0556f1e79ee10e4043",
+  "isolation": "Bubblewrap private user and Codex homes, private Git fixture and tmpfs. Read-only /usr, runtime helpers and resolver/TLS files. Sandbox proxy for inference. Go module proxy disabled. No plugins installed. Control tree shared by hash only. Host sources, checks and run archive inaccessible. No differences in visible inventory or system file hashes.",
+  "verification": "All session prompts, initial inventories, actual models and efforts matched. Sol developer tool declarations lacked content. The trace reader skipped those entries and verified the original session messages. No additional attempts.",
+  "grading": "Manual by parent session. No separate grader inference. Answers and edited Go files reviewed against frozen checks.",
+  "gate": "All Sol cases scored before Astra. Astra eligible only for a verified full pass.",
+  "tools": {
+    "python": "3.14.11",
+    "bwrap": "bubblewrap 0.12.0"
+  }
+}

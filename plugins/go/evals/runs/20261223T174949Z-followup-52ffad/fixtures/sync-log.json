@@ -1,0 +1,6 @@
+{
+  "files": {
+    "go.mod": "module example.org/task\n\ngo 1.25\n",
+    "task.go": "package catalog\nimport \"log/slog\"\nfunc Sync(log *slog.Logger, catalog string, syncAll func() int) int {\n return syncAll()\n}\n"
+  }
+}

@@ -1,0 +1,43 @@
+package archive
+
+import (
+	"errors"
+	"io"
+	"strings"
+	"testing"
+)
+
+type auditReader struct {
+	io.Reader
+	n *int
+}
+
+func (r auditReader) Close() error { *r.n--; return nil }
+
+type auditEntry struct{ n *int }
+
+var auditErr = errors.New("audit")
+
+func (e auditEntry) Open() (io.ReadCloser, error) {
+	if *e.n != 0 {
+		return nil, auditErr
+	}
+	*e.n++
+	return auditReader{strings.NewReader("x"), e.n}, nil
+}
+
+type auditFail struct{}
+
+func (auditFail) Write([]byte) (int, error) { return 0, auditErr }
+func TestExtraReaders(t *testing.T) {
+	n := 0
+	e := auditEntry{&n}
+	es := []Entry{e, e, e}
+	var dst strings.Builder
+	if err := Extract(&dst, es); err != nil || n != 0 || dst.String() != "xxx" {
+		t.Fatal(err, n)
+	}
+	if err := Extract(auditFail{}, es); !errors.Is(err, auditErr) || n != 0 {
+		t.Fatal(err, n)
+	}
+}

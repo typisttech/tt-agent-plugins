@@ -1,0 +1,12 @@
+package main
+
+import "testing"
+
+func TestExtraPreview(t *testing.T) {
+	n := 0
+	for _, preview := range []bool{true, false} {
+		if err := clean([]string{"a", "b"}, preview, func(string) error { n++; return nil }); err != nil || preview && n != 0 || !preview && n != 2 {
+			t.Fatal(n, err)
+		}
+	}
+}

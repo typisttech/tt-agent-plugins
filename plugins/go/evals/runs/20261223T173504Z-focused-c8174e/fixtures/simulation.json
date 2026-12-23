@@ -1,0 +1,5 @@
+{
+  "files": {
+    "go.mod": "module example.org/sample\n\ngo 1.23\n"
+  }
+}

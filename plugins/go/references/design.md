@@ -2,7 +2,7 @@
 
 ## Visibility and extraction
 
-Start flat. A single binary can keep `main.go` at the root. Use `cmd/<name>/` for multiple binaries or alongside an importable root library. Keep existing layouts when suitable. Same-package tests can exercise `package main` directly. As domains emerge, let main wire dependencies and manage lifecycle.
+Start flat. A single binary can keep `main.go` at the root. Use `cmd/<name>/` for multiple binaries or alongside an importable root library. Keep existing layouts when suitable. As domains emerge, let main wire dependencies and manage lifecycle.
 
 Use the narrowest `internal/` until external use is justified. Imports are limited to the tree rooted at the parent of `internal`.
 
@@ -16,7 +16,7 @@ Move state, its protecting lock, associated methods and tests together. Avoid co
 - Choose the simplest fit among a real dependency, function and interface. A test fake can justify a boundary. Avoid generating an interface for every type.
 - For stateful libraries open a resource once per instance and expose operations through methods. Specify lifetime, cleanup, consistency and concurrency guarantees. Avoid mutable globals and accidental singletons.
 - Prefer `pkg.New` for one primary type, `pkg.NewX` when disambiguating. Omit redundant `Get` prefixes and package stutter. Preserve `ID`, `HTTP` and `URL`. Use consistent short receivers and capability names like `Reader`.
-- Use generics for genuinely shared algorithms and structures with demonstrated demand or an intentionally general public API. Avoid speculative single-use parameterization. Shared method shapes alone rarely justify generic repositories. Generic machinery can stay private behind domain operations. Choose `any` for unconstrained operations, `comparable` for equality and keys, `cmp.Ordered` for ordering. Define custom constraints only when needed.
+- Use generics for genuinely shared algorithms and structures with demonstrated demand or an intentionally general public API. Avoid speculative single-use parameterization. Shared method shapes alone rarely justify generic repositories. Generic machinery can stay private behind domain operations. Use `cmp.Ordered` for ordering. Define custom constraints only when needed.
 
 ## Construction
 

@@ -1,0 +1,6 @@
+{
+  "files": {
+    "go.mod": "module example.org/task\n\ngo 1.25\n",
+    "task.go": "package session\nimport \"errors\"\nvar ErrExpired = errors.New(\"session expired\")\nfunc Check(expired bool) error {\n if expired { return errors.New(\"session expired\") }\n return nil\n}\nfunc Status(err error) int {\n if err == nil { return 200 }\n if errors.Is(err, ErrExpired) { return 401 }\n return 500\n}\n"
+  }
+}

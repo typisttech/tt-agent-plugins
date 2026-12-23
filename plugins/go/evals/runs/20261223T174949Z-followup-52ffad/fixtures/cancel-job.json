@@ -1,0 +1,6 @@
+{
+  "files": {
+    "go.mod": "module example.org/task\n\ngo 1.22\n",
+    "task.go": "package jobs\nimport \"net/http\"\nfunc Routes(cancel func(team, job string)) http.Handler {\n mux := http.NewServeMux()\n return mux\n}\n"
+  }
+}

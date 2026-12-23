@@ -1,6 +1,6 @@
 # HTTP
 
-On Go 1.22+ use `http.ServeMux` for methods and parameters, e.g. `GET /users/{id}` with `r.PathValue("id")` or a final `{path...}` wildcard. GET also matches HEAD. Check route conflicts at registration. Compose middleware as `func(http.Handler) http.Handler`, outermost first. Keep decoding, validation and translation to status and response at the handler boundary. Separate substantial domain logic.
+On Go 1.22+ use `http.ServeMux` for methods and parameters. A `{path...}` wildcard must come last. GET also matches HEAD. Check route conflicts at registration. Compose middleware as `func(http.Handler) http.Handler`, outermost first. Keep decoding, validation and translation to status and response at the handler boundary. Separate substantial domain logic.
 
 ## Production lifetimes
 

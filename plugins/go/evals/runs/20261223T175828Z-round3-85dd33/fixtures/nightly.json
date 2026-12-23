@@ -1,0 +1,9 @@
+{
+  "files": {
+    "go.mod": "module example.org/task\n\ngo 1.25\n",
+    "nightly.sh": "#!/bin/sh\nset -eu\ngo test -race ./unit/...\ngo test -race -run '^TestCluster' ./system/...\n",
+    "unit/math_test.go": "package unit\nimport \"testing\"\nfunc TestMath(t *testing.T) {}\n",
+    "system/check_test.go": "package system\nimport \"testing\"\nfunc TestClusterReady(t *testing.T) { t.Log(\"cluster probe\") }\n",
+    "task.go": "package checks\n"
+  }
+}

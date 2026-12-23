@@ -1,0 +1,15 @@
+package client
+
+import (
+	"errors"
+	"fmt"
+	"net/url"
+	"testing"
+)
+
+func TestExtraURL(t *testing.T) {
+	e := &url.Error{URL: "https://example.org", Err: errors.New("down")}
+	if FailedURL(fmt.Errorf("proxy: %w", e)) != e.URL || FailedURL(nil) != "" || FailedURL(e.Err) != "" {
+		t.Fatal("URL")
+	}
+}

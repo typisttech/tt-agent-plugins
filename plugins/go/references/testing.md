@@ -1,6 +1,6 @@
 # Go tests
 
-Use `testing`. Exercise public contracts from an external `_test` package when practical. Use same-package tests for private behavior. Avoid exporting identifiers solely for tests. Group cases with shared logic in named `t.Run` subtests. Separate unrelated setup. Mark helpers with `t.Helper()` and scope cleanup with `t.Cleanup`, including resources shared with parallel subtests.
+Use `testing`. Exercise public contracts from an external `_test` package when practical. Use same-package tests for private behavior. Avoid exporting identifiers solely for tests. Group cases with shared logic in named `t.Run` subtests. Separate unrelated setup. Scope cleanup with `t.Cleanup`, including resources shared with parallel subtests.
 
 Call `t.Parallel()` for genuinely independent tests and subtests. Check shared mutable fixtures, fixed ports, process state and pre-1.22 loop capture. Avoid parallel tests or parallel ancestors with `t.Setenv` or `t.Chdir`. On Go 1.24+ use `t.Context()` for test work. It is canceled before cleanup, so cleanup that needs a live context requires its own bound.
 

@@ -1,0 +1,6 @@
+{
+  "files": {
+    "go.mod": "module example.org/sample\n\ngo 1.23\n",
+    "names.go": "package menu\n\n// Names returns all menu names alphabetically.\nfunc Names(m map[string]int) []string { panic(\"TODO\") }\n"
+  }
+}

@@ -1,0 +1,16 @@
+package ingest
+
+import (
+	"bytes"
+	"log/slog"
+	"strings"
+	"testing"
+)
+
+func TestExtraRows(t *testing.T) {
+	var b bytes.Buffer
+	got := Read(slog.New(slog.NewTextHandler(&b, nil)), "orders", []string{"1", "bad", "2"})
+	if len(got) != 2 || got[0] != 1 || got[1] != 2 || strings.Count(b.String(), "level=WARN") != 1 || !strings.Contains(b.String(), "orders") {
+		t.Fatal(got, b.String())
+	}
+}

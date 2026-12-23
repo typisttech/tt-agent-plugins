@@ -1,0 +1,24 @@
+package assets
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func TestExtraTail(t *testing.T) {
+	var path string
+	h := Routes(func(w http.ResponseWriter, p string) { path = p })
+	for _, m := range []string{"GET", "HEAD", "POST"} {
+		path = ""
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(m, "/assets/icons/a%20b/x.svg", nil))
+		if m == "POST" {
+			if w.Code != 405 || path != "" {
+				t.Fatal(m, path, w.Code)
+			}
+		} else if path != "icons/a b/x.svg" {
+			t.Fatal(m, path)
+		}
+	}
+}

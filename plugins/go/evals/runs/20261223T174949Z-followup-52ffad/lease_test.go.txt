@@ -1,0 +1,35 @@
+package batch
+
+import (
+	"errors"
+	"testing"
+)
+
+type auditPool struct{ active, releases int }
+
+func (p *auditPool) Acquire() (Lease, error) {
+	if p.active >= 2 {
+		return nil, errAudit
+	}
+	p.active++
+	return p, nil
+}
+func (p *auditPool) Release() { p.active--; p.releases++ }
+
+var errAudit = errors.New("audit")
+
+func (p *auditPool) Process(i int) error {
+	if i < 0 {
+		return errAudit
+	}
+	return nil
+}
+func TestAuditLease(t *testing.T) {
+	p := new(auditPool)
+	if err := Run(p, []int{1, 2, 3, 4}); err != nil || p.active != 0 || p.releases != 4 {
+		t.Fatal("success", p, err)
+	}
+	if err := Run(p, []int{-1, 2}); err != errAudit || p.active != 0 || p.releases != 5 {
+		t.Fatal("failure", p, err)
+	}
+}

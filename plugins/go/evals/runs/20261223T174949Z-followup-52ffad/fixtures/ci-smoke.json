@@ -1,0 +1,5 @@
+{
+  "files": {
+    "go.mod": "module example.org/task\n\ngo 1.25\n"
+  }
+}
