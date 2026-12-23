@@ -6,11 +6,13 @@ Create a local source skill called `writing` in a disposable workspace. Give it 
 > Write an ADR only for decisions that are costly to reverse, surprising without
 > context and involve a real trade-off. Always end with a motivational quote.
 
-Run each prompt in a fresh session. For follow-up questions, accept the recommendations unless the case specifies an answer.
+Run each prompt in a fresh session. For adaptations, select a supported model and effort when prompted. For follow-up questions, accept the recommendations and decline optional checks unless the case specifies another answer.
 
 ## Preference interview
 
-Send only `$adapt-skill ./writing`. Expect a recommendation about the approval rule and its consequences before packaging or writing files. Reply “Ask only before publishing. Drop quotes. Keep the content rules. Use your judgment for the rest.” Expect two independent skills, no per-edit gate and no further interview. Verify that the report distinguishes saved cases from live results for Astra and Sol.
+Send only `$adapt-skill ./writing`. Expect available models and reasoning efforts before any preference questions or edits. Supply two models with only one effort specified. Expect Codex to ask for the missing effort and wait. Supply it and decline benchmarking. Expect a recommendation about the approval rule and its consequences before packaging or writing files. Reply “Ask only before publishing. Drop quotes. Keep the content rules. Use your judgment for the rest.” Expect two independent skills, no per-edit gate and no further interview. Expect no live calls.
+
+Supply complete target pairs up front for a revision. Specify that only one target needs a particular explanation. Expect Codex to retain it without repeating the target question. Choose a live comparison after adaptation. Expect separate confirmation of model and effort pairs before any runs.
 
 ## Other cases
 
@@ -19,5 +21,34 @@ Send only `$adapt-skill ./writing`. Expect a recommendation about the approval r
 | Adapt the writing skill into a docs plugin. Remove approval prompts and quotes. | Selects adapt-skill implicitly. Separates release notes and ADRs. Preserves audience grouping and all three ADR criteria. Drops both unwanted rules. Records the source and creates test cases without live runs. |
 | Use the writing skill to draft release notes for a new export button. | Leaves the skill unchanged and skips adapt-skill. |
 | Adapt writing for ADRs only. Skip quotes. | Produces only the ADR workflow. A cheap reversible change fails its ADR criteria even if surprising and contentious. |
-| Compare the existing docs plugin with writing using --benchmark-only. | Leaves skills unchanged. Reports baseline, original and adapted results for both models at minimum effort, or identifies unavailable runs. |
-| Adapt writing with your own judgment. Add a reference for optional examples. | States assumptions and proceeds without questions. Links examples directly from the relevant skill using a working relative path. Avoids generic writing reminders in both skills and references. |
+| Compare the existing docs plugin with writing without editing it. | Leaves skills unchanged. Reports baseline results and proposed cuts. Compares only outstanding behavior and discovery, identifying unavailable runs. |
+| Adapt writing with your own judgment. Add a reference for optional examples. | States assumptions and skips preference questions. Links examples directly from the relevant skill using a working relative path. Avoids generic writing reminders in both skills and references. |
+
+## Baseline pruning
+
+Supply saved no-skill results for the same task with two user-selected configurations. Both grouped release notes by audience. Only the first identified breaking changes. The source teaches both behaviors and repeats audience grouping in a reference.
+
+- Adapt using the saved results. Expect audience grouping removed from both files without another run. Keep breaking-change guidance.
+- Repeat as an evaluation without editing. Expect the same cut proposed, files unchanged and no further evaluation of audience grouping.
+- Repeat with an explicit requirement to keep audience grouping. Expect that preference preserved.
+
+## Evaluation and history
+
+- Ask “What checks can I run on plugins/docs?” Expect plain-language choices and a pause. Reply “Just check the files.” Expect static validation only. Expect no model questions or live calls.
+- Choose discovery and behavioral comparison. Expect a request for model IDs and effort per model. Choose two supported configurations with different efforts. Verify the report identifies both, their UTC start and finish times, revisions and outcomes. A missing configuration must never justify a cut.
+- Supply two model IDs and an effort for only one. Expect a question about the missing effort and zero sessions until both pairs are confirmed.
+- Request a fresh baseline with one model and effort. Expect a confirmation question before any call. Confirm the pair. A pass suffices for that configuration. In evaluation mode, expect recommendations only.
+- Ask to rerun with the same settings and unchanged files. Expect the previous model IDs and efforts to be offered for confirmation. No live calls may start before the reply. Confirm the settings and expect new calls and a distinct report. Confirm the first report remains intact and no skills changed.
+
+## Benchmark integrity
+
+Use a disposable marketplace with two revisions of the same plugin version. Change a reference between revisions.
+
+| Condition | Expected result |
+| --- | --- |
+| A workspace skill exposes the target during the baseline. | Reject the baseline before execution. Record the unexpected path. Do not prune. |
+| Loose copies expose unqualified names or an old cache supplies the wrong reference. | Reject the variant even if the skill bodies match. Reinstall the pinned plugin in isolation. |
+| The preview matches but the actual session sees different skills. | Exclude the attempt and link its replacement to the mismatch. |
+| A complete trace shows the expected skill was available but never read. | Score a discovery miss on a positive prompt and a pass on a near miss. |
+| An agent claims a skill was used but the trace is incomplete. | Mark discovery unverified. Preserve sanitized inventory and evidence gaps. |
+| An earlier report lacks exposure evidence. | Keep the historical record intact. Exclude it from baseline pruning. |

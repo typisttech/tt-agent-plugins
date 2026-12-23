@@ -25,3 +25,8 @@ All skills start with [project rules](references/project.md) for dependency appr
 The guides favor narrow [package visibility](references/design.md), deliberate [error contracts](references/errors.md) and explicit [goroutine lifetimes](references/concurrency.md). Service work draws on [HTTP](references/http.md) and [logging](references/logging.md). Use [testing](references/testing.md), [diagnostics](references/debugging.md) and [measurement](references/performance.md) for verification and investigation.
 
 See [evaluation cases](evals/cases.md) and [sources and changes](SOURCES.md).
+
+## Benchmark history
+
+- [December 22–23, 2026 — Baseline, upstream and adapted skills](evals/runs/20261222T225639Z-full.md)
+- [December 23, 2026 — Regression check for five affected cases](evals/runs/20261223T041808Z-regression.md)

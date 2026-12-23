@@ -1,6 +1,6 @@
 # Adapt Skill
 
-Turn third-party skills into independently maintained skills for Astra and Sol at each model's lowest reasoning effort.
+Turn third-party skills into independently maintained skills and evaluate them on models you choose.
 
 After [adding the marketplace](../../README.md), install the plugin and start a new Codex session.
 
@@ -8,21 +8,37 @@ After [adding the marketplace](../../README.md), install the plugin and start a 
 codex plugin add adapt-skill@tt-agent-plugins
 ```
 
-Start with a URL or local path. Codex asks about consequential upstream opinions before proposing skill names and boundaries. Supply preferences up front to skip settled questions, or say “use your judgment” to delegate the remaining choices.
+Start with an upstream URL or local path. First choose the target models and reasoning effort for each, either in your request or when Codex asks. Codex then interviews you about preferences and proposes skill boundaries. Say “use your judgment” to delegate preference decisions.
+
+Codex keeps guidance that any target may need, even if you skip benchmarking. Choosing targets does not authorize live runs.
 
 ```text
 $adapt-skill Adapt ./upstream/writing into plugins/docs.
 Keep the ADR decision criteria. Drop mandatory interviews.
 ```
 
-After writing, Codex reviews both the skills and references for redundant guidance. Expect a source mapping, adapted files, attribution, static checks and test cases. Codex can use the plugin-eval CLI for static analysis when installed. Otherwise it reviews the files directly.
+## Choose checks in conversation
 
-## Live comparisons
+After adaptation, or whenever you give it an existing plugin, Codex lists available checks and asks which to run. For example,
 
-Append `--benchmark` to the prompt to run comparisons after adapting. Use `$adapt-skill --benchmark-only` with the sources, existing skills and cases to evaluate without rewriting. These are prompt options for Codex.
+```text
+$adapt-skill plugins/docs
+```
 
-By default, Codex writes test cases and leaves model effectiveness unverified. Static checks cannot show whether a model selects a skill or follows its guidance.
+Choose static validation, a no-skill baseline, skill discovery, behavioral comparison, regression testing, any combination or none. Before every live benchmark, Codex asks you to select or confirm the models and reasoning effort for each, including on reruns. Evaluation alone leaves skills unchanged.
 
-Live comparisons need a runner with access to both models and isolated skill lists. Each case takes six runs before retries across two models and three variants. See the [comparison procedure](skills/adapt-skill/references/benchmark.md).
+When adapting, Codex removes guidance that every selected configuration passes without skills. It skips further tests for that behavior and keeps explicit preferences and safeguards.
 
-To verify installation, try the [example cases](evals/cases.md) in a disposable workspace.
+## How Codex verifies a comparison
+
+Codex installs each plugin revision in an isolated profile and checks the names, paths and contents available to the model. The report distinguishes a missing installation from a skill the model saw but skipped. Invalid runs cannot affect scores or justify removing guidance.
+
+## Repeat a benchmark
+
+```text
+$adapt-skill Rerun the last benchmark for plugins/docs with the same settings.
+```
+
+Each live benchmark gets a new report in the target's `evals/runs/` with model IDs, reasoning efforts, UTC timestamps, revisions and results. Unchanged sources still get fresh runs. Ask explicitly to reuse previous observations.
+
+See the [evaluation procedure](skills/adapt-skill/references/benchmark.md) and [example cases](evals/cases.md).

@@ -1,17 +1,44 @@
-# Compare behavior
+# Evaluation choices
 
-Use the saved cases or derive missing cases in memory. Pin the upstream revision and the candidate. Review third-party code before allowing it to run. Use disposable fixtures without secrets or external side effects.
+Offer available checks in plain language. Explain missing prerequisites. Accept any combination or none. Wait for unresolved choices. Evaluation alone permits reports only.
 
-Resolve the requested Astra and Sol model IDs and each model's lowest supported effort from the active runtime. Record the actual IDs and effort. Light and low refer to the same target here. Report unavailable configurations instead of substituting another model.
+| Check | Purpose |
+| --- | --- |
+| Static | Structure, links, naming and estimated context cost without inference |
+| Baseline | Identify guidance the models already follow |
+| Discovery | Measure intended and unwanted activation |
+| Behavioral comparison | Compare unaided, upstream and adapted behavior |
+| Regression | Compare revisions on changed cases or the full suite |
 
-For each model, run every prompt in fresh, isolated Codex sessions with identical fixtures and unrelated skills. Change only the available target skills across three runs.
+For static checks run `plugin-eval analyze <skill-directory>` when available, otherwise review frontmatter and resources manually. Check manifests, paths, collisions and conflicting instructions. Label estimates.
 
-1. Remove both upstream and adapted skills for the baseline.
-2. Enable only the upstream version of the target skills.
-3. Enable only the adapted version of the target skills.
+## Live setup
 
-Verify the exposed skill list before each run. For discovery cases, use natural prompts without skill names or injected skill bodies. Check the trace for the skill actually loaded. Mark discovery unverified if the runner cannot reproduce Codex discovery or expose the trace.
+List runtime model IDs and supported efforts. Offer the adaptation targets and dated previous settings as options. Require explicit confirmation of every pair before each batch, including reruns. Never substitute defaults.
 
-Score outputs against the same observable criteria. Report failures per case, model and variant, including unwanted activations. Record token counts only from observed usage. A usage-only harness cannot verify selection or task quality.
+Run fresh unless explicitly asked to reuse verified results matching configurations, inputs, fixtures and criteria. Cite reused evidence and original timestamps.
 
-Investigate regressions on either model. Repeat ambiguous cases before attributing a difference to an edit. Recommend the smallest correction that restores the missing behavior without reinstating rejected preferences. In `--benchmark-only` mode, report findings without editing the skills.
+Pin revisions or content hashes before editing. Review third-party code. Use fresh sessions, identical disposable fixtures and unrelated skills, without secrets or external side effects.
+
+## Verify exposure
+
+1. Derive expected names, paths and SHA-256 hashes from pinned manifests, skills and resources.
+2. Isolate each variant’s home, CODEX_HOME, cache and workspace, even for identical version numbers. Register the pinned marketplace with `codex plugin marketplace add`. Install with `codex plugin add`. Verify enablement and installed hashes. Only standalone upstream skills may use loose files.
+3. Before execution, inspect `codex debug prompt-input` under identical settings. Resolve root aliases. Compare exact qualified names and paths, preserving namespaces like `go:go`. Reject missing, extra, duplicate or shadowed entries. Baselines must expose no target skills.
+4. Cross-check the session’s actual initial inventory. Verify successful reads or injected content against pinned paths and hashes, including references. Listing a skill or claiming use cannot establish activation.
+
+Exclude invalid or unverifiable exposure from scores and pruning. Repair and rerun affected sessions. With valid exposure, a complete trace showing no activation counts as a discovery miss on positive prompts and a pass on negative prompts. Incomplete activation evidence leaves discovery unverified.
+
+## Selected checks
+
+- Baseline and behavioral comparison — Map criteria to instructions. Test every confirmed configuration unaided. When all pass a criterion, remove matching guidance and duplicates without further testing. For evaluation alone recommend cuts. Protect preferences and safeguards. Missing scores never count as passes. For comparisons test remaining criteria with upstream alone and adapted alone.
+- Discovery — Use natural prompts without skill names or injected guidance. Score activation independently of behavior.
+- Regression — Apply identical criteria to both revisions. Report improvements and regressions.
+
+## Evidence
+
+Start a unique Markdown report in the target’s `evals/runs/` using UTC start time and a unique suffix. Update incrementally, including failures. Preserve previous reports.
+
+Record scope, cases, revisions, Codex version, installation method, expected and observed inventories, resolved paths and hashes. Record ISO 8601 UTC start and finish for the batch and each session. Link session IDs to configurations (actual model and reasoning effort), cases, variants, verification status, load evidence, outcomes and observed token counts when available. Document unavailable settings, gaps, invalid attempts and replacement IDs. Exclude secrets and raw traces.
+
+Summarize results by configuration, explain skips and cuts, and link the report.
