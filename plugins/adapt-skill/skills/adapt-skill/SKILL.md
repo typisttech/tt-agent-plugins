@@ -31,4 +31,4 @@ Audit skills and references including new prose. Cut generic advice, repetition 
 
 Save prompts and pass criteria under evals/ for uncertain cuts, implicit selection, near misses, exclusions and retained expertise.
 
-Offer [evaluation choices](references/benchmark.md). Before every live batch, including reruns, ask for model and effort confirmation and wait. Verify exposure and save dated evidence.
+Offer [evaluation choices](references/benchmark.md). Before every live batch, including reruns, ask for model and effort confirmation and wait. Before launching any case, verify the instance exposes only clean runtime built-ins and the intended variant. Save dated evidence.

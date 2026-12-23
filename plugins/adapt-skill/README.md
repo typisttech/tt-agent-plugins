@@ -35,6 +35,8 @@ Codex consults `$skill-creator` for skill authoring and `$plugin-creator` for pa
 
 ## How Codex verifies a comparison
 
+Before each run, Codex checks that the benchmark instance cannot read global or workspace skills from the host. It compares every visible skill with a clean installation of the same Codex build. The baseline allows only verified built-ins. Other instances may additionally expose only the revision under test. An unexpected skill or an accessible second copy of the target blocks the run even if it never activates. File hashes catch revisions that share a version number.
+
 Codex installs each plugin revision in an isolated profile and checks the names, paths and contents available to the model. The report distinguishes a missing installation from a skill the model saw but skipped. Invalid runs cannot affect scores or justify removing guidance.
 
 ## Repeat a benchmark

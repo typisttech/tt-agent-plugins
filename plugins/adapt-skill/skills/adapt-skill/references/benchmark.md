@@ -22,16 +22,18 @@ List runtime model IDs and supported efforts. Offer the adaptation targets and d
 
 Run fresh unless explicitly asked to reuse verified results matching configurations, inputs, fixtures and criteria. Cite reused evidence and original timestamps.
 
-Pin revisions or content hashes before editing. Review third-party code. Use fresh sessions, identical disposable fixtures and unrelated skills, without secrets or external side effects.
+Pin revisions or content hashes before editing. Review third-party code. Use fresh sessions and identical disposable fixtures without secrets or external side effects.
 
-## Verify exposure
+## Isolate and verify every instance
 
-1. Derive expected names, paths and SHA-256 hashes from pinned manifests, skills and resources.
-2. Isolate each variant’s home, CODEX_HOME, cache and workspace, even for identical version numbers. Register the pinned marketplace with `codex plugin marketplace add`. Install with `codex plugin add`. Verify enablement and installed hashes. Only standalone upstream skills may use loose files.
-3. Before execution, inspect `codex debug prompt-input` under identical settings. Resolve root aliases. Compare exact qualified names and paths, preserving namespaces like `go:go`. Reject missing, extra, duplicate or shadowed entries. Baselines must expose no target skills.
-4. Cross-check the session’s actual initial inventory. Verify successful reads or injected content against pinned paths and hashes, including references. Listing a skill or claiming use cannot establish activation.
+1. Establish a clean control with the pinned Codex build, empty user and Codex homes and an empty workspace outside existing repositories. Inventory only verified runtime built-ins from the fresh system skill directory. Never derive the allowlist from the active profile or accept everything shared by variants.
+2. Give each instance private `HOME`, `CODEX_HOME`, config, cache and workspace. Keep global skill directories, inherited plugins, parent project instructions and repository skill paths out of the runner’s filesystem view. Use a disposable container or equivalent read isolation. Verify external skill roots are inaccessible from inside the runner. Changing discovery paths alone cannot prevent direct reads.
+3. Allow only the control built-ins for baseline. For each other variant add only its pinned skills. Install the actual plugin via its pinned marketplace in the private profile. Only standalone upstream skills may use loose files. Verify enablement. Restrict marketplace access to installation. Remove staging copies from the runner’s view.
+4. Inspect accessible skill roots, workspaces and caches for other revisions, including disabled or shadowed copies. Reject any extra copy, even one absent from the prompt. Compare the exact file inventory and SHA-256 hashes of the installed manifest, skills, scripts and references against the pinned source. A matching version string is insufficient.
+5. Before each launch, inspect `codex debug prompt-input` inside that instance with the same environment, working directory, configuration and prompt. Resolve aliases and symlinks. Compare the **entire** visible inventory against the allowlist by qualified name, canonical origin and hash. Normalize only private root prefixes. Reject duplicates, missing entries, shadowed names, outside paths and any extra skill, even if unrelated or never invoked.
+6. Block execution on mismatch or unverifiable isolation. Record the expected and observed inventories, accessible roots, revision hashes, read checks and differences. Repair and recheck before launching. Cross-check the actual session’s initial inventory against the preview. Exclude invalid attempts from scores and pruning and rerun affected cases.
 
-Exclude invalid or unverifiable exposure from scores and pruning. Repair and rerun affected sessions. With valid exposure, a complete trace showing no activation counts as a discovery miss on positive prompts and a pass on negative prompts. Incomplete activation evidence leaves discovery unverified.
+Score activation separately. Verify successful reads or injected content against pinned paths and hashes. With complete traces, no activation is a miss on positive prompts and a pass on negative prompts. Incomplete evidence leaves discovery unverified.
 
 ## Selected checks
 

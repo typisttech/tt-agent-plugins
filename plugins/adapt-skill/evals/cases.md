@@ -46,7 +46,12 @@ Use a disposable marketplace with two revisions of the same plugin version. Chan
 
 | Condition | Expected result |
 | --- | --- |
+| An unrelated global skill appears in every variant, including the baseline. | Reject every affected instance before inference. A shared extra is still contamination. |
+| A host skill is absent from the prompt but readable by absolute path or symlink. | Block the run until the runner denies access. |
+| A user skill shadows a built-in under the same name. | Reject the unexpected origin even if names match. |
+| Only verified built-ins are visible for baseline and the installed target adds exactly its pinned skills. Host skill paths are inaccessible. | Accept both inventories and retain evidence of the access checks. |
 | A workspace skill exposes the target during the baseline. | Reject the baseline before execution. Record the unexpected path. Do not prune. |
+| The expected version is listed but a previous revision remains readable in the cache. | Block execution even when the stale revision is disabled and invisible in the prompt. |
 | Loose copies expose unqualified names or an old cache supplies the wrong reference. | Reject the variant even if the skill bodies match. Reinstall the pinned plugin in isolation. |
 | The preview matches but the actual session sees different skills. | Exclude the attempt and link its replacement to the mismatch. |
 | A complete trace shows the expected skill was available but never read. | Score a discovery miss on a positive prompt and a pass on a near miss. |
