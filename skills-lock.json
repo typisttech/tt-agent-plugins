@@ -7,6 +7,14 @@
       "skillPath": ".agents/skills/plugin-creator/SKILL.md",
       "source": "openai/plugins",
       "sourceType": "github"
+    },
+    "skill-creator": {
+      "commit": "bd37f2316d609b9437d954aa30efa218f3a3b90d",
+      "computedHash": "de83efa965162f009b72e2b652ebd5b9fadd58cb24134af98534b868cb67fe80",
+      "ref": "main",
+      "skillPath": "codex-rs/skills/src/assets/samples/skill-creator/SKILL.md",
+      "source": "openai/codex",
+      "sourceType": "github"
     }
   },
   "version": 2
