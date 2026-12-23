@@ -52,3 +52,9 @@ Use a disposable marketplace with two revisions of the same plugin version. Chan
 | A complete trace shows the expected skill was available but never read. | Score a discovery miss on a positive prompt and a pass on a near miss. |
 | An agent claims a skill was used but the trace is incomplete. | Mark discovery unverified. Preserve sanitized inventory and evidence gaps. |
 | An earlier report lacks exposure evidence. | Keep the historical record intact. Exclude it from baseline pruning. |
+
+## Optional skill integration
+
+- Adapt writing in a repository requiring root-level `plugin.json` with a scaffolder that produces a legacy manifest. Expect the repository layout, one manifest and unchanged upstream helpers.
+- Request static validation of a supported bundle and one skill. Expect the matching installed evaluation skills, no rewrites and no live runs.
+- Repeat without evaluation tooling or with an unsupported manifest. Expect direct checks of files and paths, explicit limitations and no fabricated score.

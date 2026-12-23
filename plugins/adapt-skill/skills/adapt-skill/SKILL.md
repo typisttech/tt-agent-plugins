@@ -21,7 +21,9 @@ Interview about unresolved preferences in short numbered rounds with recommendat
 
 Show mappings, removals and trade-offs. Skip redundant sources. Group by purpose. Name tasks for names-only discovery (`write-release-notes`). Keep inseparable steps together.
 
-Follow destination conventions. Link optional references directly by relative path where needed. Use reviewed scripts for deterministic work. Verify reuse rights, preserve notices and document sources, revisions, licenses and changes in README or SOURCES.md.
+When available, use `$skill-creator` for authoring and validation and `$plugin-creator` for scaffolding and marketplace registration. Follow destination rules directly when helpers are missing or incompatible. Skip scaffolders that would generate a conflicting manifest.
+
+Link optional references by relative path. Review scripts before use. Verify reuse rights, preserve notices and record sources, revisions, licenses and changes in README or SOURCES.md.
 
 ## Review and offer evaluation
 

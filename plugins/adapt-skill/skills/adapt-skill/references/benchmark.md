@@ -10,7 +10,11 @@ Offer available checks in plain language. Explain missing prerequisites. Accept 
 | Behavioral comparison | Compare unaided, upstream and adapted behavior |
 | Regression | Compare revisions on changed cases or the full suite |
 
-For static checks run `plugin-eval analyze <skill-directory>` when available, otherwise review frontmatter and resources manually. Check manifests, paths, collisions and conflicting instructions. Label estimates.
+## Static validation
+
+Use `$plugin-eval:evaluate-skill` for individual skills and `$plugin-eval:evaluate-plugin` for supported bundles. Follow the installed skills’ current instructions for static checks only. Use `$plugin-eval:improve-skill` for findings only when revisions are requested.
+
+If a helper or its tooling is unavailable or incompatible, check frontmatter, links, resources, collisions and conflicting instructions directly. Validate manifests against destination schemas and verify catalog paths. Preserve the package format. Report coverage gaps and label estimates.
 
 ## Live setup
 

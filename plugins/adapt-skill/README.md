@@ -29,6 +29,10 @@ Choose static validation, a no-skill baseline, skill discovery, behavioral compa
 
 When adapting, Codex removes guidance that every selected configuration passes without skills. It skips further tests for that behavior and keeps explicit preferences and safeguards.
 
+## Optional skills
+
+Codex consults `$skill-creator` for skill authoring and `$plugin-creator` for packaging. Static checks use `$plugin-eval:evaluate-skill` or `$plugin-eval:evaluate-plugin` when available. Requested revisions can use `$plugin-eval:improve-skill`. The destination repository determines the package format. If a helper expects a different layout, Codex follows the repository’s rules directly and reports any checks it could not perform.
+
 ## How Codex verifies a comparison
 
 Codex installs each plugin revision in an isolated profile and checks the names, paths and contents available to the model. The report distinguishes a missing installation from a skill the model saw but skipped. Invalid runs cannot affect scores or justify removing guidance.
