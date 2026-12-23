@@ -1,0 +1,27 @@
+# Plugin maintenance
+
+Distribute plugins through this repository’s marketplace only. Skip the
+[OpenAI directory submission workflow](https://developers.openai.com/plugins/deploy/submission).
+
+## Packaging
+
+When adding a plugin or changing its layout or metadata, follow
+[OpenAI’s packaging guide](https://developers.openai.com/plugins/build/plugins).
+Use `plugins/<name>/` as the package root.
+
+- **Default** — Use Agent Plugins v1.0.0. Set `$schema` in [`plugin.json`](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)
+  and, when present, [`mcp.json`](https://agent-plugins.org/schemas/1.0.0/mcp.schema.json)
+  to the linked schema URLs. Keep both files and `skills/` at the package root.
+  Put OpenAI-specific manifest fields under `extensions["com.openai"]`.
+- **RTK exception** — For changes affecting RTK, including repository-wide
+  migrations, follow [RTK’s packaging and verification rules](plugins/rtk/AGENTS.md).
+
+## Verification
+
+- For each added, renamed or removed plugin, update the [marketplace catalog](.agents/plugins/marketplace.json)
+  and [README](README.md). Check that each plugin has one listing in each,
+  its directory and manifest names match the catalog name, and its catalog
+  source points to `./plugins/<name>`.
+- Validate each changed portable manifest or MCP configuration against its
+  pinned schema. Resolve package paths from the plugin root and check that
+  every referenced file or directory exists.

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "adapt-skill",
+  "version": "0.2.0",
+  "description": "Adapt third-party skills to your workflows and evaluate what each instruction contributes.",
+  "author": {
+    "name": "Typist Tech Limited",
+    "url": "https://typist.tech"
+  },
+  "repository": "https://github.com/typisttech/tt-agent-plugins",
+  "keywords": [
+    "codex",
+    "plugin",
+    "skill",
+    "evaluation",
+    "quality",
+    "budget"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Adapt Skill",
+        "shortDescription": "Adapt skills to your workflows",
+        "longDescription": "Adapt third-party skills to your workflows and evaluate what each instruction contributes.",
+        "developerName": "Typist Tech Limited",
+        "category": "Productivity",
+        "websiteURL": "https://github.com/typisttech/tt-agent-plugins",
+        "defaultPrompt": [
+          "Adapt these upstream skills to my workflow and generate evaluation cases.",
+          "Adapt these skills against current generation models."
+        ]
+      }
+    }
+  }
+}

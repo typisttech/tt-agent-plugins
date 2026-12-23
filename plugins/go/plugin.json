@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "go",
+  "version": "0.1.0",
+  "description": "Apply Go engineering conventions to design, implementation, review, testing, debugging, optimization and modernization.",
+  "author": {
+    "name": "Typist Tech Limited",
+    "url": "https://typist.tech"
+  },
+  "repository": "https://github.com/typisttech/tt-agent-plugins",
+  "keywords": [
+    "go",
+    "golang"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Go",
+        "shortDescription": "Apply Go conventions",
+        "longDescription": "Apply Go engineering conventions to design, implementation, review, testing, debugging, optimization and modernization.",
+        "developerName": "Typist Tech Limited",
+        "category": "Developer Tools",
+        "websiteURL": "https://github.com/typisttech/tt-agent-plugins",
+        "defaultPrompt": [
+          "Review the Go changes in this branch for defects and compatibility risks.",
+          "Modernize this Go package within its declared minimum version."
+        ]
+      }
+    }
+  }
+}
