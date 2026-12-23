@@ -1,7 +1,5 @@
+[tools]
+node = "lts" # plugin-eval@openai-api-curated
+
 [tasks."skills:update"]
-run = [
-    "git remote add openai-plugins https://github.com/openai/plugins.git 2>/dev/null || true",
-    "git fetch --depth=1 openai-plugins main",
-    "git rm -r --cached .agents/skills/plugin-creator",
-    "git read-tree --prefix=.agents/skills/plugin-creator/ -u openai-plugins/main:.agents/skills/plugin-creator",
-]
+run = "npx skills update --project --prune"

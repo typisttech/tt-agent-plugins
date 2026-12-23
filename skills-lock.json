@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "plugin-creator": {
+      "commit": "7c2121373f1000ac735b246de91e5301d6f8a565",
+      "computedHash": "e7b023808c388d2b84a69673fcc74de7e8c1760bd9a1e0e194b27fd661f65145",
+      "ref": "main",
+      "skillPath": ".agents/skills/plugin-creator/SKILL.md",
+      "source": "openai/plugins",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
