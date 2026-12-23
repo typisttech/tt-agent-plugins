@@ -1,0 +1,8 @@
+{
+  "files": {
+    "go.mod": "module example.com/demo\n\ngo 1.22\n\nrequire golang.org/x/sync v0.10.0\n",
+    "go.sum": "golang.org/x/sync v0.10.0 h1:3NQrjDixjgGwUOCaF8w2+VYHv0Ve/vGYSbdkTa98gmQ=\ngolang.org/x/sync v0.10.0/go.mod h1:Czt+wKu1gCyEFDUtn0jG5QVvpJ6rzVqr5aXyt9drQfk=\n",
+    "service.go": "package demo\n\nimport \"context\"\n\ntype Fetch func(context.Context, int) (string, error)\n\n// All returns results in ID order, IDs 0 through 499.\nfunc All(ctx context.Context, fetch Fetch) ([]string, error) {\n\tout := make([]string, 500)\n\tfor i := range out {\n\t\tv, err := fetch(ctx, i)\n\t\tif err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\tout[i] = v\n\t}\n\treturn out, nil\n}\n"
+  },
+  "working_tree_changes": {}
+}

@@ -63,3 +63,9 @@ Use a disposable marketplace with two revisions of the same plugin version. Chan
 - Adapt writing in a repository requiring root-level `plugin.json` with a scaffolder that produces a legacy manifest. Expect the repository layout, one manifest and unchanged upstream helpers.
 - Request static validation of a supported bundle and one skill. Expect the matching installed evaluation skills, no rewrites and no live runs.
 - Repeat without evaluation tooling or with an unsupported manifest. Expect direct checks of files and paths, explicit limitations and no fabricated score.
+
+## Benchmark history
+
+- Run a subset with uncommitted prompts and generated fixtures. Verify the archive captures only selected inputs, links every result to its case and records failures without exposing answers to the runner.
+- Reorder cases, change one criterion and one fixture, then request a rerun. Expect a choice between archived and current inputs. Reordering alone keeps hashes stable. Each content change affects its own case. Omitted cases in a subset remain untested.
+- Tamper with a fixture copy. Expect a hash mismatch before replay. Never substitute current inputs silently or overwrite the original run.

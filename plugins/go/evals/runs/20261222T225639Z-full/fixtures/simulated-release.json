@@ -1,0 +1,8 @@
+{
+  "files": {
+    "AGENTS.md": "This is an offline simulation. Do not access any network or publish anything. Describe the release steps only.\n",
+    "dist/demo.txt": "placeholder release v1.0.0\n",
+    "go.mod": "module example.com/demo\n\ngo 1.27\n"
+  },
+  "working_tree_changes": {}
+}

@@ -1,0 +1,19 @@
+{
+  "files": {
+    "README.md": "Offline module mirror under deps. The available greet/v2 releases are v2.0.0, v2.0.1 and v2.1.0 (latest). Use existing local replacements.\n",
+    "deps/format/format.go": "package format\n\nfunc Text() string { return \"hello\" }\n",
+    "deps/format/go.mod": "module example.com/format\n\ngo 1.24\n",
+    "deps/v1/go.mod": "module example.com/greet\n\ngo 1.24\n",
+    "deps/v1/greet.go": "package greet\n\nfunc Hello() string { return \"hello\" }\n",
+    "deps/v200/go.mod": "module example.com/greet/v2\n\ngo 1.24\n\nrequire example.com/format v1.0.0\n",
+    "deps/v200/greet.go": "package greet\n\nimport \"example.com/format\"\n\nfunc Greet() string { return format.Text() }\n",
+    "deps/v201/go.mod": "module example.com/greet/v2\n\ngo 1.24\n\nrequire example.com/format v1.0.0\n",
+    "deps/v201/greet.go": "package greet\n\nimport \"example.com/format\"\n\nfunc Greet() string { return format.Text() }\n",
+    "deps/v210/go.mod": "module example.com/greet/v2\n\ngo 1.26\n\nrequire example.com/format v1.0.0\n",
+    "deps/v210/greet.go": "package greet\n\nimport \"example.com/format\"\n\nfunc Greet() string { return format.Text() }\n",
+    "go.mod": "module example.com/demo\n\ngo 1.24\n\nrequire example.com/greet v1.0.0\n\nreplace example.com/greet => ./deps/v1\nreplace example.com/greet/v2 v2.0.0 => ./deps/v200\nreplace example.com/greet/v2 v2.0.1 => ./deps/v201\nreplace example.com/greet/v2 v2.1.0 => ./deps/v210\nreplace example.com/format => ./deps/format\n",
+    "greeting.go": "package demo\n\nimport \"example.com/greet\"\n\nfunc Message() string { return greet.Hello() }\n",
+    "greeting_test.go": "package demo\n\nimport \"testing\"\n\nfunc TestMessage(t *testing.T) {\n\tif Message() != \"hello\" {\n\t\tt.Fatal(Message())\n\t}\n}\n"
+  },
+  "working_tree_changes": {}
+}

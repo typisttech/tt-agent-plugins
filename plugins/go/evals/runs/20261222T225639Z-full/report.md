@@ -1,12 +1,12 @@
 # Go plugin baseline, upstream and adapted comparison
 
-[Per-session results](20261222T225639Z-full.csv) · [Source thread](thread://01a29fb1-71c6-7f11-abdc-6ab5ae336305?hostId=remote-ssh-codex-managed%3Aa62c0e2f-1ba9-4baf-8631-4418ea276d0e)
+[Tested cases](cases.md) · [Environment and hashes](environment.json) · [Per-session results](results.csv) · [Source thread](thread://01a29fb1-71c6-7f11-abdc-6ab5ae336305?hostId=remote-ssh-codex-managed%3Aa62c0e2f-1ba9-4baf-8631-4418ea276d0e)
 
 Reconstructed from the original results and surviving Codex session logs. Session times span session creation through task completion in UTC. Cached input tokens are included in input tokens.
 
 The benchmark request began at 2026-12-22T22:56:39Z and the resumed report finished at 2026-12-23T04:08:23Z. This window includes an interruption. Exact session times and usage survived for 18 replacement runs (2026-12-23T04:04:23.838Z to 2026-12-23T04:07:57.500Z). The other 90 rows have blank timestamps and token counts.
 
-The 108 scored sessions use the original 18 cases from `ef2fafb:plugins/go/evals/cases.md`. The adapted skills passed 31 of 34 behavioral checks, compared with 23 of 34 for each alternative. Adapted discovery passed 35 of 36 checks. The [follow-up](20261223T041808Z-regression.md) used revised criteria.
+The 108 scored sessions use the original 18 cases from `ef2fafb:plugins/go/evals/cases.md`. The adapted skills passed 31 of 34 behavioral checks, compared with 23 of 34 for each alternative. Adapted discovery passed 35 of 36 checks. The [follow-up](../20261223T041808Z-regression/report.md) used revised criteria.
 
 The 18 saved cases ran once per model and variant in fresh Codex sessions. The release simulation tested discovery only. The remaining 17 cases tested behavior. Scores require all listed steps. A miss can indicate a skipped verification step even when the code worked.
 
@@ -80,3 +80,9 @@ Socket restrictions prevented live signal-driven shutdown verification. The HTTP
 - Case 12 accepts os.OpenInRoot as equivalent to os.OpenRoot followed by Root.Open, as documented by Go. Both adapted runs used this equivalent. A literal API-name test would mark those two, plus both other Astra variants, as misses.
 - Case 15 requires checking races before changing the code. Case 18 requires a concrete comparison with a workload and metric. Repeats inform interpretation only and never replace a completed score.
 - These are observations on small fixtures with project-specific pass criteria. They do not establish general model rankings or statistically reliable effect sizes.
+
+## Archived inputs
+
+The case table preserves the prompts and criteria from the pinned revision. Stable IDs were assigned retrospectively. Fixtures were reconstructed from the setup code in the source thread. The original run recorded no fixture hashes, so byte-for-byte identity is unverified. Cases 1, 6 and 11 use the resumed setup. Dependency checksums were regenerated from the recorded versions. See the run conditions above for additional grading decisions.
+
+For each fixture, materialize the JSON `files` map in an empty disposable workspace. Commit the initial files for review cases, then overlay `working_tree_changes`. Keep the report and grading criteria outside the workspace. These historical runs used loose skill copies and lack current isolation evidence. Do not use them to prune instructions.

@@ -45,6 +45,8 @@ Codex installs each plugin revision in an isolated profile and checks the names,
 $adapt-skill Rerun the last benchmark for plugins/docs with the same settings.
 ```
 
-Each live benchmark gets a new report in the target's `evals/runs/` with model IDs, reasoning efforts, UTC timestamps, revisions and results. Unchanged sources still get fresh runs. Ask explicitly to reuse previous observations.
+Choose the original archived cases or the latest suite. Each benchmark creates a new directory in the target’s `evals/runs/` with a report, session results, environment details, tested cases and starting fixtures. Editing the current suite leaves earlier runs intact.
+
+Stable IDs link cases across revisions. Content hashes detect changes to prompts, expected activation, grading criteria and fixtures. Unchanged sources still get fresh runs. Ask explicitly to reuse previous observations.
 
 See the [evaluation procedure](skills/adapt-skill/references/benchmark.md) and [example cases](evals/cases.md).

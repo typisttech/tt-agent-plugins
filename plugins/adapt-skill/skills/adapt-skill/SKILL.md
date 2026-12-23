@@ -29,6 +29,6 @@ Link optional references by relative path. Review scripts before use. Verify reu
 
 Audit skills and references including new prose. Cut generic advice, repetition and unnecessary gates. Preserve preferences, safeguards, failure modes and completion criteria.
 
-Save prompts and pass criteria under evals/ for uncertain cuts, implicit selection, near misses, exclusions and retained expertise.
+Save stable case IDs, prompts and pass criteria under evals/ for uncertain cuts, implicit selection, near misses, exclusions and retained expertise.
 
-Offer [evaluation choices](references/benchmark.md). Before every live batch, including reruns, ask for model and effort confirmation and wait. Before launching any case, verify the instance exposes only clean runtime built-ins and the intended variant. Save dated evidence.
+Offer [evaluation choices](references/benchmark.md). Before every live batch, including reruns, ask for model and effort confirmation and wait. Before launching any case, verify the instance exposes only clean runtime built-ins and the intended variant. Snapshot the tested cases and fixtures before execution.

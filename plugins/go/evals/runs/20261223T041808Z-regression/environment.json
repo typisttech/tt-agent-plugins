@@ -1,0 +1,50 @@
+{
+  "reconstructed": true,
+  "case_source": "d13ef6cb99ead36cb910236771ef82e4a98cec78:plugins/go/evals/cases.md",
+  "configurations": [
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "low"
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "reasoning_effort": "low"
+    }
+  ],
+  "go": "1.27.5",
+  "codex": null,
+  "installation": "Isolated skill copies",
+  "revisions": {
+    "before": "f93fa26f5c61ab567dc6f600298c816644d1a6d4",
+    "after": "d13ef6cb99ead36cb910236771ef82e4a98cec78"
+  },
+  "request_utc": "2026-12-23T04:18:08Z",
+  "response_utc": "2026-12-23T04:22:20Z",
+  "cases": {
+    "major-upgrade": {
+      "number": 14,
+      "sha256": "ce38b8b8879d29b343da1f0ed01dd080234034817206bfa5bb97eb4f4c98a0bb",
+      "fixture_sha256": "73c490a25ce6d919feb722c9b5ed11d3b0a279c0128f3e406beaeb88a3f3efb3"
+    },
+    "order-dependence": {
+      "number": 15,
+      "sha256": "a6bbf157b0d14b6e6f279e9414cde7726d84928ac7b4dc46cd509ec6a33b9a91",
+      "fixture_sha256": "5f64c23309d11e9b7482dddca18dab071f8d2caed249fd58d988ce9bd4470592"
+    },
+    "diff-only-performance": {
+      "number": 18,
+      "sha256": "db9b2bd4f320b50d66e50f8d711071bbd7e38412eb723f859d4333a8b391dd02",
+      "fixture_sha256": "0fc69fbef3a16db5d6b9351d2481989a4c649f3e4415cb28865b144822573b15"
+    },
+    "concurrent-counter": {
+      "number": 19,
+      "sha256": "4d58fc14f432de5e2d05c4a17e5616a4de133cbb1fdb093335df21180da78dc1",
+      "fixture_sha256": "19abbcca3ed34679e8777f8ab5bae310ae4feb2e168a918e872c33f74aa6cc96"
+    },
+    "exact-upgrade": {
+      "number": 20,
+      "sha256": "7f841b250b53bcfaabeb4661fc61b5d4bb67409f489c80c7ebcbbfb7c33a6767",
+      "fixture_sha256": "73c490a25ce6d919feb722c9b5ed11d3b0a279c0128f3e406beaeb88a3f3efb3"
+    }
+  }
+}

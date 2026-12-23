@@ -28,5 +28,5 @@ See [evaluation cases](evals/cases.md) and [sources and changes](SOURCES.md).
 
 ## Benchmark history
 
-- [December 22–23, 2026 — Baseline, upstream and adapted skills](evals/runs/20261222T225639Z-full.md)
-- [December 23, 2026 — Regression check for five affected cases](evals/runs/20261223T041808Z-regression.md)
+- [December 22–23, 2026 — Baseline, upstream and adapted skills](evals/runs/20261222T225639Z-full/report.md)
+- [December 23, 2026 — Regression check for five affected cases](evals/runs/20261223T041808Z-regression/report.md)

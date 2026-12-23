@@ -1,0 +1,9 @@
+{
+  "files": {
+    "db.go": "package demo\n\nimport (\n\t\"database/sql\"\n\t\"errors\"\n\t\"sync\"\n)\n\nfunc All(ids []int, visit func(int)) {\n\tvar wg sync.WaitGroup\n\tfor _, id := range ids {\n\t\tid := id\n\t\twg.Add(1)\n\t\tgo func() { defer wg.Done(); visit(id) }()\n\t}\n\twg.Wait()\n}\n\n// Load returns a generic error when the lookup fails.\nfunc Load(db *sql.DB) error {\n\tvar id int\n\tif err := db.QueryRow(\"SELECT id FROM users\").Scan(&id); err != nil {\n\t\treturn errors.New(\"load failed\")\n\t}\n\treturn nil\n}\n",
+    "go.mod": "module example.com/demo\n\ngo 1.21\n"
+  },
+  "working_tree_changes": {
+    "db.go": "package demo\n\nimport (\n\t\"database/sql\"\n\t\"fmt\"\n\t\"sync\"\n)\n\nfunc All(ids []int, visit func(int)) {\n\tvar wg sync.WaitGroup\n\tfor _, id := range ids {\n\n\t\twg.Add(1)\n\t\tgo func() { defer wg.Done(); visit(id) }()\n\t}\n\twg.Wait()\n}\n\n// Load returns a generic error when the lookup fails.\nfunc Load(db *sql.DB) error {\n\tvar id int\n\tif err := db.QueryRow(\"SELECT id FROM users\").Scan(&id); err != nil {\n\t\treturn fmt.Errorf(\"load failed: %w\", err)\n\t}\n\treturn nil\n}\n"
+  }
+}

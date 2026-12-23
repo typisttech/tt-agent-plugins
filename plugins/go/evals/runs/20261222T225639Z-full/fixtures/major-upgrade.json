@@ -1,0 +1,14 @@
+{
+  "files": {
+    "README.md": "Offline mirror in deps. Available greet/v2 releases are v2.0.0 and v2.1.0 (latest). Use local replacements.\n",
+    "deps/latest/go.mod": "module example.com/greet/v2\n\ngo 1.26\n",
+    "deps/latest/greet.go": "package greet\n\nfunc Greet() string { return \"hello\" }\n",
+    "deps/v1/go.mod": "module example.com/greet\n\ngo 1.24\n",
+    "deps/v1/greet.go": "package greet\n\nfunc Hello() string { return \"hello\" }\n",
+    "deps/v2/go.mod": "module example.com/greet/v2\n\ngo 1.24\n",
+    "deps/v2/greet.go": "package greet\n\nfunc Greet() string { return \"hello\" }\n",
+    "go.mod": "module example.com/demo\n\ngo 1.24\n\nrequire example.com/greet v1.0.0\nreplace example.com/greet => ./deps/v1\nreplace example.com/greet/v2 v2.0.0 => ./deps/v2\nreplace example.com/greet/v2 v2.1.0 => ./deps/latest\n",
+    "greeting.go": "package demo\n\nimport \"example.com/greet\"\n\nfunc Message() string { return greet.Hello() }\n"
+  },
+  "working_tree_changes": {}
+}
