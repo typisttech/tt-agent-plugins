@@ -2,7 +2,7 @@
 
 Use representative input sizes and a stable workload. Keep toolchain, machine, build flags, CPU settings and competing load comparable. Measure the original and modified code separately from race checking. Avoid benchmarking setup unless it is part of the operation.
 
-On Go 1.24+ spell the benchmark loop exactly `for b.Loop() { ... }`. Keep setup outside and avoid a `b.N` counter in the same benchmark. On older versions loop over `b.N`, reset the timer after setup and retain results in a sink where necessary. Ensure each iteration performs equivalent work, especially for mutable input.
+Spell the benchmark loop exactly `for b.Loop() { ... }`. Keep setup outside and avoid a `b.N` counter in the same benchmark. Ensure each iteration performs equivalent work, especially for mutable input.
 
 ```sh
 go test -run='^$' -bench='^BenchmarkParse$' -benchmem -count=10 ./parser > before.txt

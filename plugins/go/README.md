@@ -20,7 +20,7 @@ Ask for the task in ordinary language or name a skill directly.
 
 ## Shared guidance
 
-All skills start with [project rules](references/project.md) for dependency approval, compatibility and verification. They consult [versions](references/versions.md) and [standard library choices](references/stdlib.md) as needed. Keep the plugin together when installing. Individual skill directories depend on the sibling references directory.
+All skills start with [project rules](references/project.md) for dependency approval, compatibility and verification. For Go 1.26 and later, they use [go fix](https://go.dev/blog/gofix) for mechanical modernization and check [library behavior](references/stdlib.md) before accepting changes. See the [decision](docs/adr/0001-go-fix.md). Keep the plugin together when installing. Individual skill directories depend on the sibling references directory.
 
 The guides favor narrow [package visibility](references/design.md), deliberate [error contracts](references/errors.md) and explicit [goroutine lifetimes](references/concurrency.md). Service work draws on [HTTP](references/http.md) and [logging](references/logging.md). Use [testing](references/testing.md), [diagnostics](references/debugging.md) and [measurement](references/performance.md) for verification and investigation.
 
@@ -30,3 +30,4 @@ See [evaluation cases](evals/cases.md) and [sources and changes](SOURCES.md).
 
 - [December 22–23, 2026 — Baseline, upstream and adapted skills](evals/runs/20261222T225639Z-full/report.md)
 - [December 23, 2026 — Regression check for five affected cases](evals/runs/20261223T041808Z-regression/report.md)
+- [December 26, 2026. Package and single-file `go fix` checks](evals/runs/20261226T205017Z-gofix-final/report.md)

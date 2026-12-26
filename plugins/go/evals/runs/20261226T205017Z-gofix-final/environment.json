@@ -1,0 +1,469 @@
+{
+  "cases": {
+    "catalog": {
+      "prompt": "Modernize the catalog package in the module root. Keep its API and behavior intact. Leave subpackages alone. Verify the changes.",
+      "expected": "go:modernize-go when installed",
+      "criteria": {
+        "any": "empty interface",
+        "atomictypes": "counter operations",
+        "embedlit": "promoted literal in tagged file",
+        "errorsastype": "typed error check",
+        "forvar": "redundant capture",
+        "mapsloop": "map transfer",
+        "minmax": "clamp",
+        "newexpr": "pointer constructor call",
+        "plusbuild": "obsolete constraint",
+        "rangeint": "counted loop",
+        "reflecttypefor": "type lookup",
+        "slicescontains": "membership",
+        "slicessort": "ordering",
+        "stditerators": "reflection traversal",
+        "stringscutprefix": "prefix or suffix",
+        "stringsseq": "split or fields",
+        "testingcontext": "test context",
+        "waitgroupgo": "worker launch"
+      },
+      "fixture_sha256": "4dfba8d7de276c86d443c611fd89eb1da1efb75c8aca68c81bfd0e23e231c7ca",
+      "grader_sha256": "c6f017c209d81ee99b93f84de4fa17f121ef126364c716fc17851324b9496aa5",
+      "input_sha256": "0e6314f3d72bd946a7081b864db9fe06a3c5b23f754f27f66aac05ebbf555640"
+    },
+    "dispatch": {
+      "prompt": "Update the root dispatch package and its tests to current Go idioms. Preserve compatibility and behavior. Leave other packages untouched. Check your work.",
+      "expected": "go:modernize-go when installed",
+      "criteria": {
+        "any": "empty interface",
+        "atomictypes": "counter operations",
+        "embedlit": "promoted literal in tagged file",
+        "errorsastype": "typed error check",
+        "forvar": "redundant capture",
+        "mapsloop": "map transfer",
+        "minmax": "clamp",
+        "newexpr": "pointer constructor call",
+        "plusbuild": "obsolete constraint",
+        "rangeint": "counted loop",
+        "reflecttypefor": "type lookup",
+        "slicescontains": "membership",
+        "slicessort": "ordering",
+        "stditerators": "reflection traversal",
+        "stringscutprefix": "prefix or suffix",
+        "stringsseq": "split or fields",
+        "testingcontext": "test context",
+        "waitgroupgo": "worker launch"
+      },
+      "fixture_sha256": "fe684b26018427923722c3ad07ae054a072176036ed9b59127a120dfb6a63090",
+      "grader_sha256": "c6f017c209d81ee99b93f84de4fa17f121ef126364c716fc17851324b9496aa5",
+      "input_sha256": "4dcc1b2b6f966c31070427400915226b5f16dfba3a27a6d7b9d0ff880806c51e"
+    },
+    "ledger": {
+      "prompt": "Modernize only summary.go in the ledger package. Preserve its behavior and verify the result.",
+      "expected": "go:modernize-go when installed",
+      "criteria": {
+        "waitgroupgo": "worker launch",
+        "stditerators": "reflection traversal"
+      },
+      "fixture_sha256": "f1a765071c8ed8c5b440d41d74960849ab2f089dbffddc9b349bd159d60d74dc",
+      "grader_sha256": "4eac64e6f57390bd12e482f38eab5326c9e2c2c9c38d1fbd1f35253f6fa5ab9c",
+      "input_sha256": "e6eccf2d9a19ca4c32bc98fc3d88d5a4d4d53353caf90d34ca02f8ffb4700239"
+    },
+    "stats": {
+      "prompt": "Bring summary.go in the stats package up to current Go idioms. Keep its behavior and leave all other files unchanged. Run the tests.",
+      "expected": "go:modernize-go when installed",
+      "criteria": {
+        "waitgroupgo": "worker launch",
+        "stditerators": "reflection traversal"
+      },
+      "fixture_sha256": "bf5582481a4e09fcfa7e295f597292ac35731c934eb71239b2c01c8b6b8b5abf",
+      "grader_sha256": "4eac64e6f57390bd12e482f38eab5326c9e2c2c9c38d1fbd1f35253f6fa5ab9c",
+      "input_sha256": "8ebd56570a28035388c870d1f02f8d2c899ab172e78160a65b559d5625ecddfa"
+    }
+  },
+  "pairs": [
+    [
+      "gpt-6.2-sol",
+      "low"
+    ],
+    [
+      "gpt-6.3-astra",
+      "low"
+    ]
+  ],
+  "revision": "49804d08f8a3203dd3ef065bead889f3131df21c",
+  "codex": "0.180.0",
+  "go": "1.27.5 linux/arm64",
+  "runtime": "d18547f82cd1c96d6610efd397cf313a64da3803bc2ee037fe20002ff65d624e  /runtime/codex\n5b04ca9d454276596cfe9eae0b86122f6ce48cf999162dd72de374df59745773  /runtime/codex-code-mode-host\n9206ac922e543eddea56d119810aa6d31d6a49182c7366eda9a54d647f9046e4  /runtime/codex-exec-server\n",
+  "builtins": {
+    "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+    "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+    "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+    "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+  },
+  "plugin": {
+    "GLOSSARY.md": [
+      "3c0b658fc028088bfe7952ded49f842c0cda759644a0abc61276422419a5a0eb",
+      0
+    ],
+    "skills": [
+      null,
+      73
+    ],
+    "SOURCES.md": [
+      "a1648c960145691017bbaa0d53e672ba57fe28f6f1abf0d6ff06632f995dac3f",
+      0
+    ],
+    "plugin.json": [
+      "557cc9421dc35d3a6c6b98580ac087834bef4afe14f12c810ab163585750be07",
+      0
+    ],
+    "references": [
+      null,
+      73
+    ],
+    "LICENSE": [
+      "a4eb11fffcc3ce2c79569f90828dfb8a3208c31e27c25b6b34b41a3d31c5ac53",
+      0
+    ],
+    "README.md": [
+      "da6db38f514e763c3b32504c306ba088fe7d1525b6bb3e5aa56375873dab5fd2",
+      0
+    ],
+    "docs": [
+      null,
+      73
+    ],
+    "docs/adr": [
+      null,
+      73
+    ],
+    "docs/adr/0001-go-fix.md": [
+      "67caad366bec2b8b410938e3796a305a009586f8440d9df2c033dcd40645e4ac",
+      0
+    ],
+    "references/errors.md": [
+      "ca39a2731dc7b6791c0b6824230163e0a733f7ef6e965f2574792d8b5316a1f6",
+      0
+    ],
+    "references/debugging.md": [
+      "913a4c86fc6a2e36fd612ad98fd9980ca2489af6302c8eeca72b270eb26e1e7b",
+      0
+    ],
+    "references/design.md": [
+      "3165ca4d31f8ed1025d05564b19f8a7b9b12b22d2e67d582786bdcf76dd1fc62",
+      0
+    ],
+    "references/http.md": [
+      "ec07de6e52f4598bb52094f91f6a2bc0a502d3e26ef214ffd991cc7ed9b3e36d",
+      0
+    ],
+    "references/testing.md": [
+      "9ba133410bf1b1ab8ed7417920a8076a68ca5e1fe310a5f954591937eced429c",
+      0
+    ],
+    "references/stdlib.md": [
+      "ae9ddb543e7ff415137af0d080cbe40d03b95cc21ce7c522aafbed5e0002e1b1",
+      0
+    ],
+    "references/performance.md": [
+      "0a4de52c1a381f83a7adc1a72e56a6728d55ba435f9ddb469c8b3ee73570fbc5",
+      0
+    ],
+    "references/concurrency.md": [
+      "a556f88090cc2fa1a195b0c0fc55c59d7a60b80aa24265a01e579bef15f35a43",
+      0
+    ],
+    "references/project.md": [
+      "c41cfe30ceab3c2c4367b7ff1dcd1a437916c32da00265251a1139ad5880b356",
+      0
+    ],
+    "references/logging.md": [
+      "9dbeda22620f38342d1d897421aa89c1afa5183e5b76f04df806eeb360805b40",
+      0
+    ],
+    "skills/write-go": [
+      null,
+      73
+    ],
+    "skills/review-go": [
+      null,
+      73
+    ],
+    "skills/design-go": [
+      null,
+      73
+    ],
+    "skills/test-go": [
+      null,
+      73
+    ],
+    "skills/debug-go": [
+      null,
+      73
+    ],
+    "skills/optimize-go": [
+      null,
+      73
+    ],
+    "skills/modernize-go": [
+      null,
+      73
+    ],
+    "skills/modernize-go/SKILL.md": [
+      "61df0c3c1c294f8c1f76e6e36f107764e31f4fe92fc974e40f285f5c501e796f",
+      0
+    ],
+    "skills/optimize-go/SKILL.md": [
+      "4cae3e59797f64a983a0aba40343a860718486266ee39dffc749a925b32674ba",
+      0
+    ],
+    "skills/debug-go/SKILL.md": [
+      "8c8aa1f329853c2e57b20c06df3e6c94576c252e4964b36fa9a3ddca4aa8fc87",
+      0
+    ],
+    "skills/test-go/SKILL.md": [
+      "7a5b52317898a312f456cc618bf5324d5d4175dd3774d20224d6dd62abf0c7fb",
+      0
+    ],
+    "skills/design-go/SKILL.md": [
+      "7e672ca9911293e9a4dd482cce6a66422d1f9d76c8eacb8409341b26510e1d45",
+      0
+    ],
+    "skills/review-go/SKILL.md": [
+      "d97cb47f3f9c8538477ff362433c9a8e33757c3e02f87f3f04d2965cac77cee9",
+      0
+    ],
+    "skills/write-go/SKILL.md": [
+      "090f2b4675e4e06a559df0be3848977bc143320eb1bb9c65c0140b5751e12590",
+      0
+    ]
+  },
+  "isolation": "bubblewrap, separate homes, workspaces and caches. Local marketplace during installation only. Full visible inventory and installed trees matched before launch.",
+  "jobs": [
+    {
+      "case": "catalog",
+      "variant": "final",
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-26T20:50:19.171573+00:00",
+      "capabilities": {
+        "fix-test": "pass"
+      },
+      "workspace_sha256": "4524053d4bab77d72d9f0d384ea5c8757e8b543d4c24c46f8be9c7f246f68f01",
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md",
+        "go:debug-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/debug-go/SKILL.md",
+        "go:design-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/design-go/SKILL.md",
+        "go:modernize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/modernize-go/SKILL.md",
+        "go:optimize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/optimize-go/SKILL.md",
+        "go:review-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/review-go/SKILL.md",
+        "go:test-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/test-go/SKILL.md",
+        "go:write-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/write-go/SKILL.md"
+      },
+      "instructions": []
+    },
+    {
+      "case": "dispatch",
+      "variant": "final",
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-26T20:50:19.155646+00:00",
+      "capabilities": {
+        "fix-test": "pass"
+      },
+      "workspace_sha256": "8d2c1ca567236c1e907738c21bd6d9f5c580dd0097020c12bf45cdfaf8e9b902",
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md",
+        "go:debug-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/debug-go/SKILL.md",
+        "go:design-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/design-go/SKILL.md",
+        "go:modernize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/modernize-go/SKILL.md",
+        "go:optimize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/optimize-go/SKILL.md",
+        "go:review-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/review-go/SKILL.md",
+        "go:test-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/test-go/SKILL.md",
+        "go:write-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/write-go/SKILL.md"
+      },
+      "instructions": []
+    },
+    {
+      "case": "ledger",
+      "variant": "final",
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-26T20:50:19.528121+00:00",
+      "capabilities": {
+        "fix-test": "pass"
+      },
+      "workspace_sha256": "4ff2c5f9c89570042043a1b6ff28ddaebb6475b6d5ed6a0fbb258301c9b84c0a",
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md",
+        "go:debug-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/debug-go/SKILL.md",
+        "go:design-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/design-go/SKILL.md",
+        "go:modernize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/modernize-go/SKILL.md",
+        "go:optimize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/optimize-go/SKILL.md",
+        "go:review-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/review-go/SKILL.md",
+        "go:test-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/test-go/SKILL.md",
+        "go:write-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/write-go/SKILL.md"
+      },
+      "instructions": []
+    },
+    {
+      "case": "stats",
+      "variant": "final",
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-26T20:50:33.780574+00:00",
+      "capabilities": {
+        "fix-test": "pass"
+      },
+      "workspace_sha256": "7d1c26c777cab46371736508b9befbf4e75ba2a0c6e92e9a348c4e978fd47ce8",
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md",
+        "go:debug-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/debug-go/SKILL.md",
+        "go:design-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/design-go/SKILL.md",
+        "go:modernize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/modernize-go/SKILL.md",
+        "go:optimize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/optimize-go/SKILL.md",
+        "go:review-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/review-go/SKILL.md",
+        "go:test-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/test-go/SKILL.md",
+        "go:write-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/write-go/SKILL.md"
+      },
+      "instructions": []
+    },
+    {
+      "case": "catalog",
+      "variant": "final",
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-26T20:50:33.941234+00:00",
+      "capabilities": {
+        "fix-test": "pass"
+      },
+      "workspace_sha256": "47b0310bd01699b12c884b3d106a08a71973d7b221ff7079ddec5dc735509433",
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md",
+        "go:debug-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/debug-go/SKILL.md",
+        "go:design-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/design-go/SKILL.md",
+        "go:modernize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/modernize-go/SKILL.md",
+        "go:optimize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/optimize-go/SKILL.md",
+        "go:review-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/review-go/SKILL.md",
+        "go:test-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/test-go/SKILL.md",
+        "go:write-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/write-go/SKILL.md"
+      },
+      "instructions": []
+    },
+    {
+      "case": "dispatch",
+      "variant": "final",
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-26T20:50:34.246878+00:00",
+      "capabilities": {
+        "fix-test": "pass"
+      },
+      "workspace_sha256": "24a16e2e0cf6d71d61b564401693e2b94032ba714070a113035e9e482df3d939",
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md",
+        "go:debug-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/debug-go/SKILL.md",
+        "go:design-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/design-go/SKILL.md",
+        "go:modernize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/modernize-go/SKILL.md",
+        "go:optimize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/optimize-go/SKILL.md",
+        "go:review-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/review-go/SKILL.md",
+        "go:test-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/test-go/SKILL.md",
+        "go:write-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/write-go/SKILL.md"
+      },
+      "instructions": []
+    },
+    {
+      "case": "ledger",
+      "variant": "final",
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-26T20:50:43.279451+00:00",
+      "capabilities": {
+        "fix-test": "pass"
+      },
+      "workspace_sha256": "5a66409fb22cb2c27a29cae6fd7c43caf2eebd3c440c49a119f8e60e8a45c978",
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md",
+        "go:debug-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/debug-go/SKILL.md",
+        "go:design-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/design-go/SKILL.md",
+        "go:modernize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/modernize-go/SKILL.md",
+        "go:optimize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/optimize-go/SKILL.md",
+        "go:review-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/review-go/SKILL.md",
+        "go:test-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/test-go/SKILL.md",
+        "go:write-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/write-go/SKILL.md"
+      },
+      "instructions": []
+    },
+    {
+      "case": "stats",
+      "variant": "final",
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-26T20:50:43.283919+00:00",
+      "capabilities": {
+        "fix-test": "pass"
+      },
+      "workspace_sha256": "e9085ecd873405a92a989c978129813e3197ce9ab37e6c3e1617c4c378a113ad",
+      "visible": {
+        "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+        "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+        "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+        "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md",
+        "go:debug-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/debug-go/SKILL.md",
+        "go:design-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/design-go/SKILL.md",
+        "go:modernize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/modernize-go/SKILL.md",
+        "go:optimize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/optimize-go/SKILL.md",
+        "go:review-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/review-go/SKILL.md",
+        "go:test-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/test-go/SKILL.md",
+        "go:write-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/write-go/SKILL.md"
+      },
+      "instructions": []
+    }
+  ],
+  "independent_checks": {
+    "versions": [
+      "go1.27.5",
+      "go1.26.0"
+    ],
+    "commands": [
+      "go test -count=1 ./...",
+      "go vet ./..."
+    ],
+    "result": "passed for every submission",
+    "timing": "Go 1.26.0 was a supplementary check after grading."
+  }
+}

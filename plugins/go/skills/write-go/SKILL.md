@@ -11,6 +11,6 @@ Read the relevant guide before changing each concern.
 - Errors and cleanup (`../../references/errors.md`) for error identity, resource lifetime and logging boundaries.
 - Concurrency (`../../references/concurrency.md`) for ownership, cancellation and bounded work.
 - HTTP (`../../references/http.md`) and logging (`../../references/logging.md`) for services.
-- Standard library (`../../references/stdlib.md`) and versions (`../../references/versions.md`) for modern replacements and their limits.
+- Standard library (`../../references/stdlib.md`) for behavior that replacements must preserve.
 
-For a bug, reproduce it first where practical. Cover a changed branch or parser with a runnable test (`../../references/testing.md`). Modernize touched code where equivalent. Run the project checks and report any remaining behavioral limits.
+For a bug, reproduce it first where practical. Cover a changed branch or parser with a runnable test (`../../references/testing.md`). Follow the project rules to run `go fix` on touched code. Run the project checks and report any remaining behavioral limits.

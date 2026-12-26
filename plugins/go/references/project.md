@@ -2,9 +2,17 @@
 
 ## Compatibility and scope
 
-Read the owning module’s `go.mod` and each file’s build constraints. The `go` directive sets the minimum. A constraint implying `go1.24` can permit newer features in that file. Check older build paths too. Neither the local compiler, workspace nor a toolchain preference establishes the module minimum. If unknown, look it up or ask before relying on a gated feature.
+These rules apply to projects targeting Go 1.26 or later. Check the owning module's `go.mod` and each file's build constraints. The installed toolchain can be newer than the module minimum. Verify unfamiliar features with `go doc` on the target release or the [Go release notes](https://go.dev/doc/devel/release). Get explicit approval before raising the minimum, including through dependencies.
 
-Adopt the newest applicable stable idioms within that limit, including equivalent improvements in code already being edited. Preserve behavior and established architecture. Keep unrelated modernization out of scope. See [versions](versions.md). Obtain explicit approval before raising the minimum, including when a dependency would raise it automatically.
+## Modernize Go code
+
+Before modernizing Go code, run `go fix -diff .` in each affected package. A proposed diff gives a nonzero exit status. Check diagnostics for actual errors. For reviews and compatibility assessments, stop at the preview.
+
+For routine edits, modernize only touched code. Review the preview for scope and behavior. Preserve unrelated edits, generated files and the existing architecture.
+
+Let `go fix .` write the changes. For a partial fix, narrow the analyzers with flags from `go tool fix help` or apply selected hunks of the generated diff with a patch tool. Do not reimplement suggested fixes by hand.
+
+Check the resulting diff for changes to public APIs, error identity, nil values and wire formats. Test behavior even when the tool suggests no changes.
 
 ## Dependencies
 
