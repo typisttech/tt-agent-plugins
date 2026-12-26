@@ -651,6 +651,7 @@ def batch(
     timeout=900,
     *,
     impact_cases=(),
+    pruning_cases=(),
     repetitions=None,
 ):
     """Launch only eligible jobs. Record every attempted session without private events."""
@@ -662,5 +663,12 @@ def batch(
         return verdicts
 
     return list(
-        schedule(ready, pairs, evaluate, impact_cases=impact_cases, repetitions=repetitions)
+        schedule(
+            ready,
+            pairs,
+            evaluate,
+            impact_cases=impact_cases,
+            pruning_cases=pruning_cases,
+            repetitions=repetitions,
+        )
     )

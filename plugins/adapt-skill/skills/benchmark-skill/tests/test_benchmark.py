@@ -408,7 +408,70 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         with self.assertRaises(ValueError):
             b.sandbox(job.work, environment=env)
 
-    def test_matrix(self):
+    def test_standalone_baseline_measures_every_configuration(self):
+        pairs = [("a", "low"), ("b", "low")]
+        jobs = [(b.Job("measure", m, e, None, None), {"rules": {"k": []}}, ()) for m, e in pairs]
+
+        def evaluate(prepared, active):
+            return {"k": "fail" if prepared[0].model == "a" else "pass"}
+
+        rows = list(b.schedule(jobs, pairs, evaluate))
+        self.assertEqual([row["k"] for _, row in rows], ["fail", "pass"])
+
+    def test_mixed_plan_eliminates_only_pruning_cases(self):
+        pairs = [("a", "low"), ("b", "low")]
+        jobs = [
+            (b.Job(case, m, e, None, None, variant=variant), {"rules": {"k": []}}, ())
+            for m, e in pairs
+            for case, variant in (
+                ("prune", "baseline"),
+                ("measure", "baseline"),
+                ("impact", "baseline"),
+                ("impact", "installed"),
+            )
+        ]
+        with (
+            patch.object(b, "launch", return_value={}) as launch,
+            patch.object(b, "score", return_value={"k": "fail"}),
+        ):
+            rows = b.batch(
+                jobs,
+                pairs,
+                None,
+                {},
+                lambda *_: None,
+                pruning_cases=iter(["prune"]),
+                impact_cases=iter(["impact"]),
+            )
+        self.assertEqual(launch.call_count, 7)
+        skipped = [(j.case, j.model) for j, row in rows if row["k"] == "skipped"]
+        self.assertEqual(skipped, [("prune", "b")])
+
+    def test_invalid_pruning_scope_cannot_launch(self):
+        jobs = [
+            (b.Job("impact", "a", "low", None, None, variant=v), {"rules": {"k": []}}, ())
+            for v in ("baseline", "installed")
+        ]
+        for plan, case, impact in [
+            (jobs, "impact", {"impact"}),
+            (jobs, "typo", set()),
+            (jobs[1:], "impact", set()),
+        ]:
+            with (
+                self.subTest(case=case, impact=impact),
+                self.assertRaisesRegex(ValueError, "pruning"),
+            ):
+                list(
+                    b.schedule(
+                        plan,
+                        [("a", "low")],
+                        self.fail_if_evaluated,
+                        pruning_cases={case},
+                        impact_cases=impact,
+                    )
+                )
+
+    def test_pruning_matrix(self):
         pairs = [("a", "low"), ("b", "low"), ("b", "high")]
         ready = [
             (b.Job("case", m, e, None, None), {"rules": {"one": [], "two": []}}, ())
@@ -420,7 +483,7 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             seen.append(active)
             return {"one": "fail", "two": "unverified" if len(seen) == 1 else "fail"}
 
-        rows = list(b.schedule(ready[::-1], pairs, evaluate))
+        rows = list(b.schedule(ready[::-1], pairs, evaluate, pruning_cases={"case"}))
         self.assertEqual(seen, [["one", "two"], ["two"]])
         self.assertEqual(rows[0][1], {"one": "fail", "two": "unverified"})
         self.assertEqual(rows[1][1], {"one": "skipped", "two": "fail"})
@@ -458,7 +521,7 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
                 for k in active
             }
 
-        rows = list(b.schedule(jobs, pairs, evaluate))
+        rows = list(b.schedule(jobs, pairs, evaluate, pruning_cases={"writing", "redundant"}))
         self.assertEqual([x[2] for x in calls[:4]], ["baseline"] * 4)
         self.assertEqual(calls[2], ("writing", "b", "baseline", ["one"]))
         self.assertEqual([x[3] for x in calls[4:] if x[0] == "writing"], [["two"]] * 4)
@@ -541,7 +604,7 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             failed = job.model == "a" and job.repetition == 1
             return {k: "fail" if failed and k == "one" else "pass" for k in active}
 
-        rows = [row for _, row in b.schedule(jobs, pairs, evaluate)]
+        rows = [row for _, row in b.schedule(jobs, pairs, evaluate, pruning_cases={"case"})]
         self.assertEqual([row["one"] for row in rows[:4]], ["fail", "pass", "skipped", "skipped"])
         self.assertTrue(
             all(row["two"] == "skipped" and row["one"] in ("pass", "fail") for row in rows[4:])
@@ -777,6 +840,7 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
                 {"sample": case},
                 lambda job, a, s: saved.append(a),
                 lambda *args: ("fail", "unclear"),
+                pruning_cases={"sample"},
             )
         self.assertTrue(all(a["status"] == "completed" and "events" not in a for a in saved), saved)
         self.assertEqual(

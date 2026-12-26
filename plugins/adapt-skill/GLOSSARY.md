@@ -76,7 +76,7 @@ An operation the benchmark environment must support, such as resolving a review'
 A preflight operation that demonstrates a **Capability** before inference.
 
 **Sequential elimination**:
-A baseline strategy that stops testing a **Criterion** on later model configurations after the first verified failure. Other criteria in the same case remain eligible.
+A **Pruning** strategy that stops testing a **Criterion** on later model configurations after the first verified failure. Other criteria in the same case remain eligible.
 
 ### Skill evaluation
 

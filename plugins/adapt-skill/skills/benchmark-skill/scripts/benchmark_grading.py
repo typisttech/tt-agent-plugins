@@ -89,11 +89,15 @@ def _comparison_matrix(ready, pairs):
     return matrix
 
 
-def _check_repetitions(keys, impact_cases, repetitions):
+def _validate_plan(keys, impact_cases, pruning_cases, repetitions):
     """All configurations have the same keys. Check the variants within one."""
     variants = {}
     for case, variant, number in keys:
         variants.setdefault(case, {}).setdefault(variant, set()).add(number)
+    if impact_cases & pruning_cases:
+        raise ValueError("pruning and skill impact cases must be disjoint")
+    if any("baseline" not in variants.get(case, {}) for case in pruning_cases):
+        raise ValueError("pruning requires a planned baseline")
     for case in impact_cases:
         group = variants.get(case, {})
         if "baseline" not in group or len(group) < 2:
@@ -110,8 +114,8 @@ def _check_repetitions(keys, impact_cases, repetitions):
             raise ValueError(f"unmatched repetitions for {case}")
 
 
-def _active_criteria(case, rules, matched, baseline, prior_failures, remaining):
-    if matched:
+def _active_criteria(case, rules, pruning, baseline, prior_failures, remaining):
+    if not pruning:
         return list(rules)
     elif baseline:
         return [k for k in rules if (case, k) not in prior_failures]
@@ -119,17 +123,17 @@ def _active_criteria(case, rules, matched, baseline, prior_failures, remaining):
         return [k for k in rules if (case, k) in remaining]
 
 
-def schedule(ready, pairs, evaluate, *, impact_cases=(), repetitions=None):
+def schedule(ready, pairs, evaluate, *, impact_cases=(), pruning_cases=(), repetitions=None):
     """Resolve every baseline before running eligible variants in confirmed order."""
     impact_cases = frozenset(impact_cases)
+    pruning_cases = frozenset(pruning_cases)
     pairs = tuple(pairs)
     matrix = _comparison_matrix(ready, pairs)
     keys = matrix[pairs[0]].keys()
-    _check_repetitions(keys, impact_cases, repetitions or {})
+    _validate_plan(keys, impact_cases, pruning_cases, repetitions or {})
 
     failed = set()
     remaining = set()
-    baseline_cases = {c for c, v, _ in keys if v == "baseline"}
     for baseline in (True, False):
         for group in matrix.values():
             prior_failures = failed.copy()
@@ -140,7 +144,7 @@ def schedule(ready, pairs, evaluate, *, impact_cases=(), repetitions=None):
                 active = _active_criteria(
                     case,
                     rules,
-                    case in impact_cases or case not in baseline_cases,
+                    case in pruning_cases,
                     baseline,
                     prior_failures,
                     remaining,
@@ -152,8 +156,8 @@ def schedule(ready, pairs, evaluate, *, impact_cases=(), repetitions=None):
                     if k in active and value not in ("pass", "fail", "unverified"):
                         raise ValueError("unknown criterion verdict")
                     row[k] = value
-                    if baseline and value == "fail":
+                    if baseline and case in pruning_cases and value == "fail":
                         failed.add((case, k))
-                    if baseline and value != "pass":
+                    if baseline and case in pruning_cases and value != "pass":
                         remaining.add((case, k))
                 yield prepared[0], row
