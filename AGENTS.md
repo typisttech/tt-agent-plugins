@@ -18,6 +18,8 @@ Use `plugins/<name>/` as the package root.
 
 ## Verification
 
+- When evaluating Adapt Skill itself, invoke the skill under test explicitly.
+  Automatic skill selection tests are optional. See the [evaluation cases](plugins/adapt-skill/evals/cases.md).
 - For each added, renamed or removed plugin, update the [marketplace catalog](.agents/plugins/marketplace.json)
   and [README](README.md). Check that each plugin has one listing in each,
   its directory and manifest names match the catalog name, and its catalog

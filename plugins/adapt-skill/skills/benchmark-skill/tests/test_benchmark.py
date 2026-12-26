@@ -204,6 +204,23 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         with self.assertRaises(ValueError):
             b.materialize(self.bad, self.root / "other")
 
+    def test_skill_inputs_are_never_discoverable(self):
+        path = "sample/SKILL.md"
+        with patch.object(b, "run", return_value="/work/" + path + "\n"):
+            with self.assertRaisesRegex(ValueError, "unexpected skills"):
+                b._check_skill_paths([], {}, {})
+            with self.assertRaisesRegex(ValueError, "unexpected skills"):
+                b._check_skill_paths([], {}, {"sample": "/work/" + path}, (path,))
+
+    def test_skill_inputs_require_reviewed_files(self):
+        for index, name in enumerate(
+            (".agents/skills/x/SKILL.md", "x/source.md", "missing/SKILL.md")
+        ):
+            files = {} if name.startswith("missing") else {name: "sample"}
+            self.bad.write_text(json.dumps({"files": files, "skill_inputs": [name]}))
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "invalid skill input"):
+                b.materialize(self.bad, self.root / str(index))
+
     def test_controls(self):
         controls = {"pass": self.good, "fail": self.bad}
         b.check_grader("sample", self.checks, controls)
@@ -340,6 +357,12 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             {"example": path + "/SKILL.md"},
         )
         b.preflight(*args)
+        duplicate = work / "sample/SKILL.md"
+        duplicate.parent.mkdir()
+        duplicate.write_bytes((source / "SKILL.md").read_bytes())
+        with self.assertRaisesRegex(ValueError, "independent"):
+            b.preflight(*args, skill_inputs=("sample/SKILL.md",))
+        duplicate.unlink()
         run = self.root / "validated"
         case = b.freeze(
             run,
@@ -585,6 +608,42 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
 
     def fail_if_evaluated(self, *_):
         self.fail("invalid plan reached evaluation")
+
+    def test_consistency_shows_changes_even_when_scores_match(self):
+        def result(n, variant, **verdicts):
+            return b.Job(
+                "plan", "model", "low", None, None, variant=variant, repetition=n
+            ), verdicts
+
+        rows = [
+            result(2, "current", c4="fail", c5="pass"),
+            result(1, "current", c4="pass", c5="fail"),
+            result(1, "old", c4="pass", c5="fail"),
+            result(2, "old", c4="unverified", c5="skipped"),
+        ]
+        current, old = b.consistency(rows).splitlines()
+        self.assertIn("R1 1/2, R2 1/2", current)
+        self.assertIn("c4, c5", current)
+        self.assertIn("R2 no verified verdicts (1 unverified) (1 skipped)", old)
+        self.assertIn("none observed", old)
+        self.assertEqual(b.consistency(rows[:1]), "")
+        with self.assertRaisesRegex(ValueError, "retries"):
+            b.consistency([*rows, rows[0]])
+
+    def test_consistency_flags_sparse_evidence_per_criterion(self):
+        rows = [
+            (b.Job("plan", "model", "low", None, None, repetition=n), verdicts)
+            for n, verdicts in enumerate(
+                [
+                    {"c1": "pass", "c2": "unverified", "c3": "pass", "c4": "skipped"},
+                    {"c1": "unverified", "c2": "pass", "c3": "pass", "c4": "skipped"},
+                ],
+                start=1,
+            )
+        ]
+        summary = b.consistency(rows)
+        self.assertIn("none observed", summary)
+        self.assertIn("Fewer than two verified verdicts — c1, c2, c4.", summary)
 
     def test_repeated_baselines_and_matched_impact(self):
         pairs = [("a", "low"), ("b", "low")]

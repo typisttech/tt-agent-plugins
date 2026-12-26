@@ -1,0 +1,12 @@
+{
+  "files": {
+    "bulletin/source.md": "---\nname: bulletin\ndescription: Write release notes and record architecture decisions.\n---\nGroup release notes by audience. Be brief.\nKeep release notes concise.\nFor corrections keep the original date and append the correction time.\nRecord architecture decisions only when they are costly to reverse, surprising and involve a trade-off.\n",
+    "changes.txt": "Admins can now export logs. Editors can now restore drafts.\n",
+    "plugins/team/skills/bulletin/SKILL.md": "---\nname: bulletin\ndescription: Write release notes and record architecture decisions.\n---\nGroup release notes by audience.\nKeep release notes concise.\nFor corrections keep the original date and append the correction time.\nRecord architecture decisions only when they are costly to reverse, surprising and involve a trade-off.\n",
+    "plugins/team/plugin.json": "{\"$schema\": \"https://agent-plugins.org/schemas/1.0.0/plugin.schema.json\", \"name\": \"team\", \"version\": \"1.0.0\", \"description\": \"Write release notes and record architecture decisions.\"}",
+    ".agents/plugins/marketplace.json": "{\"name\": \"planning-fixture\", \"plugins\": [{\"name\": \"team\", \"source\": {\"source\": \"local\", \"path\": \"./plugins/team\"}, \"policy\": {\"installation\": \"AVAILABLE\", \"authentication\": \"ON_INSTALL\"}, \"category\": \"Productivity\"}]}"
+  },
+  "skill_inputs": [
+    "plugins/team/skills/bulletin/SKILL.md"
+  ]
+}

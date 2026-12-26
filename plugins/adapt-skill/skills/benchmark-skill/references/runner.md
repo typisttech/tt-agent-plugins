@@ -8,6 +8,8 @@ The bundled backend targets Linux with bubblewrap, Git, Python 3.11+, a merged `
 
 Reserve a fresh run directory. Use a JSON fixture with UTF-8 `files`, optional `working_tree_changes` (null deletes a file) and optional integer `modes`, all keyed by relative path. Put setup inputs and seeds in the fixture. Materialize unsupported formats separately without dropping data.
 
+When the task reviews a sample skill, list its exact `SKILL.md` path in the fixture's `skill_inputs` array. Keep samples outside discovery directories and separate from the evaluated skills. Preflight records their hashes and rejects undeclared entry points or samples in the prompt inventory.
+
 Import the module with the skill's scripts directory on Python's import path. Substitute reviewed inputs in these examples.
 
 ```python
@@ -82,6 +84,8 @@ def record(job, attempt, verdicts):
 
 rows = b.batch(ready, pairs, run_dir, cases, record, manual=review)
 ```
+
+Include `b.consistency(rows)` in the report for repeated cases. Pass the final batch rows, replacing invalid rows with their verified retries while retaining every attempt in the archive. The summary groups by case, variant, model and effort. It counts skips and unverified verdicts separately. It lists criteria with fewer than two verified verdicts separately because their consistency is unknown.
 
 Provide a host-side `review(criterion_id, component, prepared, attempt)` callback for rubric grading. Inspect private `attempt["events"]` and `prepared[0].work`, then return `("pass", evidence)` or `("fail", evidence)`. For human or agent review, pause the driver for the verdict. Keep raw events private.
 

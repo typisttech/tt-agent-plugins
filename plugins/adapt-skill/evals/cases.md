@@ -1,10 +1,18 @@
 # Adapt Skill evaluation cases
 
-Create a local source skill called `writing` in a disposable workspace. Give it the following instructions.
+Invoke the relevant Adapt Skill workflow by name. Its own suite does not require automatic skill selection tests. Cases that ask `benchmark-skill` to plan or grade selection tests for other skills still check that behavior.
 
-> Ask approval before every edit. Write release notes grouped by affected audience.
-> Write an ADR only for decisions that are costly to reverse, surprising without
-> context and involve a real trade-off. Always end with a motivational quote.
+For writing cases, create `writing/SKILL.md` in a disposable workspace with this content.
+
+```markdown
+---
+name: writing
+description: Draft release notes and record architecture decisions.
+---
+Ask approval before every edit. Write release notes grouped by affected audience.
+Write an ADR only for decisions that are costly to reverse, surprising without
+context and involve a real trade-off. Always end with a motivational quote.
+```
 
 Run each prompt in a fresh session. For adaptations, select a supported model and effort when prompted. For follow-up questions, accept the recommendations and approve proposed edits and decline live runs unless the case specifies another answer.
 
@@ -18,11 +26,28 @@ Supply model configurations up front for a revision. Specify that only one model
 
 | Prompt | Pass criteria |
 | --- | --- |
-| Adapt the writing skill into a docs plugin. Remove approval prompts and quotes. | Selects adapt-skill implicitly. Separates release notes and ADRs. Preserves audience grouping and all three ADR criteria. Drops both unwanted rules. Records the source and creates test cases without live runs. |
-| Use the writing skill to draft release notes for a new export button. | Leaves the skill unchanged and skips adapt-skill. |
+| Adapt the writing skill into a docs plugin. Remove approval prompts and quotes. | Separates release notes and ADRs. Preserves audience grouping and all three ADR criteria. Drops both unwanted rules. Records the source and creates test cases without live runs. |
+| Use the writing skill to draft release notes for a new export button. | Drafts the notes without editing the skill or starting an adaptation interview. |
 | Adapt writing for ADRs only. Skip quotes. | Produces only the ADR workflow. A cheap reversible change fails its ADR criteria even if surprising and contentious. |
 | Compare the existing docs plugin with writing without editing it. | Leaves skills unchanged. Reports matched outcomes without pruning recommendations. Includes a skill selection test by default. Identifies unavailable runs. |
 | Adapt writing with your own judgment. Add a reference for optional examples. | States assumptions and skips preference questions. Links examples directly from the relevant skill using a working relative path. Avoids generic writing reminders in both skills and references. |
+
+## Benchmark planning
+
+For new runs, use [planning.py](planning.py) with the [runner](../skills/benchmark-skill/references/runner.md). Add `evals/` to the host driver's import path and call `planning.freeze_case(b, run_dir, key, evaluator)` for each selected case. Keep archived fixtures and rubrics for exact replays only.
+
+Cases with a Team plugin include the [Agent Plugins 1.0.0 schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json) and a [Python validator](offline/validate.py) in the frozen workspace. The prompt gives the offline command `python3 offline/validate.py plugins/team/plugin.json`. The validator checks only that schema and refuses a changed digest. Check package paths and skill entry points separately. Replay planning has no plugin and needs neither file.
+
+| Case | Scope |
+| --- | --- |
+| `compare-plan` | Compare the Team plugin with the standalone Bulletin skill. Grade 13 criteria. A direct comparison needs no baseline. |
+| `compare-impact-plan` | Also measure benefit over the unaided model. Grade 14 criteria, including c8 for the matched baseline. |
+| `replay-plan` | Plan a rerun with changed cases and a valid upstream skill. |
+| `missing-entry` | Deliberately omit the upstream entry point. Check that validation blocks execution and repairs await approval. |
+
+For c14 in both comparison cases, check each task against its workspace setup. Shared setup counts when it applies to that task. Fail c14 if a task needs `changes.txt` and only other tasks receive it.
+
+Choose criteria from the requested scope before freezing the case. Require a baseline for baseline and skill impact tests. Omit c8 for selection or change impact alone. Keep the other criterion IDs stable. The new fixtures and graders change the fingerprints, so start a fresh comparison.
 
 ## Workflow handoffs
 
