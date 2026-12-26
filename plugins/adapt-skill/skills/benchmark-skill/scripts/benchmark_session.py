@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+import shlex
 from pathlib import Path
 
 
@@ -33,6 +34,27 @@ def inventory(block):
             raise ValueError("unknown or duplicate skill")
         entries[match[1]] = roots[match[2]] + "/" + match[3]
     return entries
+
+
+def _command_read(item, path, content):
+    """A later command can fail after cat delivered the entire pinned file."""
+    command = item.get("command", "")
+    output = item.get("aggregated_output") or ""
+    body = content.strip()
+    if not body or path not in command or body not in output:
+        return False
+    if item.get("exit_code") == 0:
+        return True
+    if not item.get("exit_code") or not output.startswith(content):
+        return False
+    try:
+        argv = shlex.split(command)
+        if len(argv) == 3 and Path(argv[0]).name in ("bash", "sh") and argv[1] in ("-c", "-lc"):
+            command = argv[2]
+        first, _, later = command.partition(";")
+        return bool(later.strip()) and shlex.split(first) == ["cat", path]
+    except ValueError:
+        return False
 
 
 def verify(prepared, attempt):
@@ -151,13 +173,7 @@ def verify(prepared, attempt):
             )
             # A custom tool can omit the command output in the rollout while
             # the CLI retains the complete, successful read.
-            loaded |= any(
-                item.get("exit_code") == 0
-                and path in item.get("command", "")
-                and body
-                and body in (item.get("aggregated_output") or "")
-                for item in commands
-            )
+            loaded |= any(_command_read(item, path, data.decode()) for item in commands)
             uncertain = not result["trace_complete"] or any(body in t for t in injected)
             for cid, call in calls.items():
                 request = str(call.get("arguments", call.get("input", "")))

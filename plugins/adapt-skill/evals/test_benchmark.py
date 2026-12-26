@@ -614,6 +614,18 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.assertEqual(check(rows[:6] + rows[7:])["activation"]["example"], "loaded")
         attempt["events"][1]["item"]["exit_code"] = 1
         self.assertEqual(check(rows[:6] + rows[7:])["activation"]["example"], "unverified")
+        command = attempt["events"][1]["item"]
+        command["command"] = f"/usr/bin/bash -lc 'cat {file}; diff -u old new'"
+        command["aggregated_output"] = skill.read_text() + "\n--- old\n+++ new"
+        self.assertEqual(check(rows[:6] + rows[7:])["activation"]["example"], "loaded")
+        for shell, output in [
+            (f"cat {file}; false", "pinned"),
+            (f"cat {file}.bak; false", skill.read_text()),
+            (f"echo {file}; false", skill.read_text()),
+            (f"cat {file} >/dev/null; false", skill.read_text()),
+        ]:
+            command.update(command=shell, aggregated_output=output)
+            self.assertEqual(check(rows[:6] + rows[7:])["activation"]["example"], "unverified")
         attempt["events"].pop(1)
         unused = check(rows[:5] + rows[-1:])
         self.assertEqual(b.score(prepared, unused, run, cases, components)["discovery"], "fail")
