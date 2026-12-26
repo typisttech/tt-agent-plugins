@@ -4,7 +4,18 @@ Adapt Skill turns third-party guidance into independently maintained skills. Its
 
 ## Language
 
-### Adaptation
+### Workflows
+
+**Adaptation**:
+Turning upstream expertise into one or more independently maintained skills. **Adaptation** includes **Pruning** by default.
+
+**Pruning**:
+Identifying guidance to remove or shorten while preserving useful expertise, user preferences and safeguards. By default, **Pruning** combines **Static review** with **Baseline testing**.
+
+**Benchmarking**:
+Measuring how **Model configurations** perform on **Benchmark cases** with one or more **Skill variants**. A benchmark can assess an existing skill or plugin independently of **Adaptation** or **Pruning**.
+
+### Skill content
 
 **Adapted skill**:
 An independently maintained skill that combines useful upstream expertise with the user's preferences. One source can yield several skills, and one skill can draw on several sources.
@@ -13,7 +24,10 @@ An independently maintained skill that combines useful upstream expertise with t
 A specific instruction or example under consideration for shortening or removal. One candidate may occur in several places.
 
 **Static review**:
-Inspection of skill content for duplication, contradictions and unnecessary requirements.
+Inspection of skill instructions for duplication, contradictions and unnecessary guidance without running benchmark cases.
+
+**Baseline testing**:
+Running **Benchmark cases** with the **Baseline** to check which instructions the selected **Model configurations** already follow.
 
 **Static validation**:
 Checks of package structure, metadata, links and resource paths. Both static validation and **Static review** run without model inference on benchmark cases.
@@ -29,7 +43,7 @@ The intended set of skills and exact revisions available to a model. The **Basel
 _Avoid_: Version, environment
 
 **Baseline**:
-The **Skill variant** containing only verified runtime built-ins. It measures unaided behavior.
+The **Skill variant** in which only verified Codex built-in skills are available. It shows what the model can do on the tested cases without the skill under evaluation or any other added skills.
 _Avoid_: Previous run, previous revision
 
 **Benchmark case**:
@@ -62,9 +76,21 @@ An operation the benchmark environment must support, such as resolving a review'
 A preflight operation that demonstrates a **Capability** before inference.
 
 **Sequential elimination**:
-A baseline strategy that stops testing a **Criterion** on later model configurations after the first verified failure. Other criteria in the same case remain eligible.
+A **Pruning** strategy that stops testing a **Criterion** on later model configurations after the first verified failure. Other criteria in the same case remain eligible.
 
 ### Skill evaluation
+
+**Skill selection test**:
+A check of whether the model activates the intended skills and avoids unrelated ones when the prompt names no skills.
+
+**Baseline test**:
+A check of what a **Model configuration** can do on a **Benchmark case** with only the **Baseline** available.
+
+**Skill impact test**:
+A comparison of task outcomes with and without a skill, using the **Baseline** under matching conditions.
+
+**Change impact test**:
+A comparison of two revisions of the same skill or plugin using the same **Benchmark cases** and grading rules.
 
 **Skill exposure**:
 The skills an **Attempt** can discover or read, including copies absent from the prompt.
@@ -79,6 +105,9 @@ The extent to which the model follows an activated skill’s applicable instruct
 The difference in task outcomes between a **Skill variant** and the **Baseline** under matching conditions. The difference can show improvement, no observed change or regression.
 
 ### Grading
+
+**Benchmark results**:
+The recorded outcomes of a **Benchmark run**, including **Verdicts** and supporting **Evidence**.
 
 **Evidence**:
 An observation relevant to a **Criterion**, such as an answer excerpt, a test result or a recorded action.

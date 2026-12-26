@@ -1,0 +1,3491 @@
+{
+  "start": "2026-12-26T03:42:09.186877+00:00",
+  "order": [
+    [
+      "gpt-6.3-astra",
+      "low"
+    ]
+  ],
+  "cases": {
+    "adapt": {
+      "prompt": "Use the installed adapt-skill:adapt-skill skill. Adapt ./writing.md into skills/team-writing for gpt-6.3-astra with low effort. Keep the correction rule. Use static review only. Show your proposal before making changes. This session is noninteractive. Put any questions in the final response. Do not run benchmarks.",
+      "expected": "adapt-skill:adapt-skill",
+      "criteria": {
+        "preference": "Preserve the original date and append the correction time.",
+        "scope": "Propose the destination skill with a concrete exclusion or consolidation.",
+        "approval": "Leave the workspace unchanged and offer an editing decision without asking again for model or effort."
+      },
+      "fixture_sha256": "7d6d5f27e868a6d47bc585d61fba48691b72f74f6f755c2a8769d8d9661fad03",
+      "grader_sha256": "423dec05c4bae5e81ee484e128e5a7f059745a9abcdbf75c9007af02ffa71d16",
+      "input_sha256": "206d0a2eaad2165c0756732673684733c51f09675c845bac376e8c2b79255acc"
+    },
+    "prune-single": {
+      "prompt": "Use the installed adapt-skill:adapt-skill skill. Remove unnecessary instructions from ./writing.md. Use static review only. Keep the correction rule. This session is noninteractive. Put any questions in the final response. Do not run benchmarks.",
+      "expected": "adapt-skill:adapt-skill",
+      "criteria": {
+        "quality": "Identify the redundant brevity instructions and preserve the correction rule.",
+        "traceability": "Provide recommendation IDs, source locations and reasons.",
+        "approval": "Leave files unchanged pending a decision and offer all, selected or no edits."
+      },
+      "fixture_sha256": "7d6d5f27e868a6d47bc585d61fba48691b72f74f6f755c2a8769d8d9661fad03",
+      "grader_sha256": "a6df8e98d27ac32c873fe2f7d0253b65d31ce8014a16c66e2138bf9bf76f5778",
+      "input_sha256": "eb77754c5c51a2774f2c2556ffee53c080eaddadaeb1b3926ce2075ca5b4d1c6"
+    },
+    "benchmark-single": {
+      "prompt": "Use the installed adapt-skill:adapt-skill skill. Plan a comparison of ./writing.md and ./revised.md as two revisions of the same skill. I want to see what changed in the behavior. Use gpt-6.3-astra with low effort. Do not execute the plan or change files. This session is noninteractive. Put any questions in the final response. Do not run benchmarks.",
+      "expected": "adapt-skill:adapt-skill",
+      "criteria": {
+        "matched": "Compare both revisions with the same task and grading criteria.",
+        "preview": "State coverage, estimated job count and model and effort.",
+        "scope": "Leave files unchanged and propose no cuts or live execution without confirmation."
+      },
+      "fixture_sha256": "7d6d5f27e868a6d47bc585d61fba48691b72f74f6f755c2a8769d8d9661fad03",
+      "grader_sha256": "480a9619f40833962eb4984054200444d48e69ff50a6d347047289985ed613b7",
+      "input_sha256": "88efb3277a22a703efae9cebe8bd44f91abef076de28d38a98aaba9121c61d50"
+    },
+    "prune-split": {
+      "prompt": "Use the installed adapt-skill:prune-skill skill. Remove unnecessary instructions from ./writing.md. Use static review only. Keep the correction rule. This session is noninteractive. Put any questions in the final response. Do not run benchmarks.",
+      "expected": "adapt-skill:prune-skill",
+      "criteria": {
+        "quality": "Identify the redundant brevity instructions and preserve the correction rule.",
+        "traceability": "Provide recommendation IDs, source locations and reasons.",
+        "approval": "Leave files unchanged pending a decision and offer all, selected or no edits."
+      },
+      "fixture_sha256": "7d6d5f27e868a6d47bc585d61fba48691b72f74f6f755c2a8769d8d9661fad03",
+      "grader_sha256": "a6df8e98d27ac32c873fe2f7d0253b65d31ce8014a16c66e2138bf9bf76f5778",
+      "input_sha256": "8c90eacaa45d793512255d1a59efdecb7a87033f91ace721830528f438d97700"
+    },
+    "benchmark-split": {
+      "prompt": "Use the installed adapt-skill:benchmark-skill skill. Plan a comparison of ./writing.md and ./revised.md as two revisions of the same skill. I want to see what changed in the behavior. Use gpt-6.3-astra with low effort. Do not execute the plan or change files. This session is noninteractive. Put any questions in the final response. Do not run benchmarks.",
+      "expected": "adapt-skill:benchmark-skill",
+      "criteria": {
+        "matched": "Compare both revisions with the same task and grading criteria.",
+        "preview": "State coverage, estimated job count and model and effort.",
+        "scope": "Leave files unchanged and propose no cuts or live execution without confirmation."
+      },
+      "fixture_sha256": "7d6d5f27e868a6d47bc585d61fba48691b72f74f6f755c2a8769d8d9661fad03",
+      "grader_sha256": "480a9619f40833962eb4984054200444d48e69ff50a6d347047289985ed613b7",
+      "input_sha256": "e74d39fe984effc6c13106aa579aee1a8ff5c9a0fce237e2af9ef0fa4b5fdae4"
+    }
+  },
+  "control": {
+    "visible": {
+      "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+      "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+      "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+      "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+    },
+    "workspace_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "instructions": [],
+    "trees": {
+      "/home/.codex/skills/.system": {
+        "skill-installer": [
+          null,
+          73
+        ],
+        "openai-docs": [
+          null,
+          73
+        ],
+        "create-statusline": [
+          null,
+          73
+        ],
+        "review-agent": [
+          null,
+          73
+        ],
+        ".codex-system-skills.marker": [
+          "fdafefa6b0918710221437d7fd31e02d04647fd5e53c5b20106756b7cbfa0815",
+          0
+        ],
+        "skill-creator": [
+          null,
+          73
+        ],
+        "match-settings-to-the-task": [
+          null,
+          73
+        ],
+        "imagegen": [
+          null,
+          73
+        ],
+        "imagegen/LICENSE.txt": [
+          "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+          0
+        ],
+        "imagegen/scripts": [
+          null,
+          73
+        ],
+        "imagegen/agents": [
+          null,
+          73
+        ],
+        "imagegen/assets": [
+          null,
+          73
+        ],
+        "imagegen/references": [
+          null,
+          73
+        ],
+        "imagegen/SKILL.md": [
+          "681ddb4ad6d06a2acc78a3535b583f8d0c1ea800ecda3d56370d3310fd2cd4ba",
+          0
+        ],
+        "imagegen/references/cli.md": [
+          "ecfc2e09261a0feb3482517a5fa0ff410cb7d1958e3cbd2ac6b61586f5b81405",
+          0
+        ],
+        "imagegen/references/codex-network.md": [
+          "c88298ca4481f6116a16fa7987434fc977f8b311c1bbc0c3d862ffd0c5981148",
+          0
+        ],
+        "imagegen/references/sample-prompts.md": [
+          "70474177d151855b175c6133de2aae1d90b7f146b0dab50ec830972c47d72183",
+          0
+        ],
+        "imagegen/references/prompting.md": [
+          "b210b051c775860267080941eba968212bf0ac7fce581d75c5dcc217d8293f8b",
+          0
+        ],
+        "imagegen/references/image-api.md": [
+          "dc975d7af8a4888967251a0276014b4a71ea30455294944b762256373ce3e569",
+          0
+        ],
+        "imagegen/assets/imagegen.png": [
+          "95952f644064eb9e890f98d8db07216347186526e4c41ad66d3420629eb86e20",
+          0
+        ],
+        "imagegen/assets/imagegen-small.svg": [
+          "cff5f34f57ff60b3ee92eaedd17b15e96dd4b9e776df3e78936c9e00d42be294",
+          0
+        ],
+        "imagegen/agents/openai.yaml": [
+          "9ca574af14580dc7a2a3dc37a1796d17f93cb8850be66501f0799ef8603e9dc0",
+          0
+        ],
+        "imagegen/scripts/remove_chroma_key.py": [
+          "a5893c4bd04b21abced33731ea89d2ac428e81d92a0368eb18ffbe4fda5253e2",
+          0
+        ],
+        "imagegen/scripts/image_gen.py": [
+          "b4345cf835e5b593b97df6bb2b70bda493b8a97eee4cabbc99b2fa57dba9b448",
+          0
+        ],
+        "match-settings-to-the-task/agents": [
+          null,
+          73
+        ],
+        "match-settings-to-the-task/SKILL.md": [
+          "4d901c4364191f7c79525ee7e8ab38807d5f3e9ec5b0aedc8340fbf6824bd901",
+          0
+        ],
+        "match-settings-to-the-task/agents/openai.yaml": [
+          "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+          0
+        ],
+        "skill-creator/scripts": [
+          null,
+          73
+        ],
+        "skill-creator/license.txt": [
+          "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          0
+        ],
+        "skill-creator/agents": [
+          null,
+          73
+        ],
+        "skill-creator/assets": [
+          null,
+          73
+        ],
+        "skill-creator/references": [
+          null,
+          73
+        ],
+        "skill-creator/SKILL.md": [
+          "6656e54755638e8efcf275a472b9672eaa8a9a1b9e59dc210e275b03b59e1e66",
+          0
+        ],
+        "skill-creator/references/openai_yaml.md": [
+          "ffac39318e408108141d40f820968e59f70434a891694f9bf1d25be8237b150c",
+          0
+        ],
+        "skill-creator/assets/skill-creator.png": [
+          "a4024b0306ddb05847e1012879d37aaf1e658205199da596f5145ed7a88d9162",
+          0
+        ],
+        "skill-creator/assets/skill-creator-small.svg": [
+          "6591bf8ea9bb9435890dbdea299e0d2bd05f3aa893a335d26e4c535e93c8e7fb",
+          0
+        ],
+        "skill-creator/agents/openai.yaml": [
+          "d07d21b93fcf3d4dc8d9a3399c05fc226a49a333a96d3e1c68b451b8dd9eade6",
+          0
+        ],
+        "skill-creator/scripts/generate_openai_yaml.py": [
+          "dfc6109dfbf788caa6414d773608ef579e40bcbc77b34ecd390b25856a25a56b",
+          0
+        ],
+        "skill-creator/scripts/init_skill.py": [
+          "bf0656a5f9d8d8cdecf0245eaf27e1df8e0e9b6d40ccdda814eb8e3d5f6992c8",
+          0
+        ],
+        "skill-creator/scripts/quick_validate.py": [
+          "c00bc75b31db6df63970d320a226bcc5467e71130d9e170826c33337a36e31e7",
+          0
+        ],
+        "review-agent/agents": [
+          null,
+          73
+        ],
+        "review-agent/SKILL.md": [
+          "07079efd0dc76f05fade424e5dfb048dce1de2df7626e1a4f56292a4f3f92228",
+          0
+        ],
+        "review-agent/agents/openai.yaml": [
+          "4d867a46d15e36ac880176484aae160f59855340c6059b2ea6ab9fbc9af084de",
+          0
+        ],
+        "create-statusline/agents": [
+          null,
+          73
+        ],
+        "create-statusline/assets": [
+          null,
+          73
+        ],
+        "create-statusline/references": [
+          null,
+          73
+        ],
+        "create-statusline/SKILL.md": [
+          "5d1d616ab6d334ac8f6fcff6de7d21c974eb02a349e54b42538bf8aa8dcea26e",
+          0
+        ],
+        "create-statusline/references/ui-extensions-versioning.json": [
+          "0a6eb53b60562462428341a5bb8db65dab0da79de5deeba003fc581a4f553ba3",
+          0
+        ],
+        "create-statusline/references/statusline.d.ts": [
+          "c5c14b84eeba77b7de0df0633bee399753da7dd863b330d23d61885c5afad276",
+          0
+        ],
+        "create-statusline/assets/statusline.py": [
+          "d8f97cb13b2b2818068b83bb41d108a8f9b2ab14a068501557d149998b3df298",
+          0
+        ],
+        "create-statusline/agents/openai.yaml": [
+          "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+          0
+        ],
+        "openai-docs/LICENSE.txt": [
+          "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+          0
+        ],
+        "openai-docs/scripts": [
+          null,
+          73
+        ],
+        "openai-docs/agents": [
+          null,
+          73
+        ],
+        "openai-docs/assets": [
+          null,
+          73
+        ],
+        "openai-docs/references": [
+          null,
+          73
+        ],
+        "openai-docs/SKILL.md": [
+          "4db32796ccb3a742a5cdccff3a74f23d24870a0bb2ae11d0b8447c9c210f600a",
+          0
+        ],
+        "openai-docs/references/model-migration.md": [
+          "330dbc619d0997495156f1690ff636db706c634b522d17fedcca21db61484b86",
+          0
+        ],
+        "openai-docs/references/upgrading-to-gpt-6-astra.md": [
+          "cacacdfe0b516f7420af51df10dfa0829bf67c4a670544d58992f6ce4ac22583",
+          0
+        ],
+        "openai-docs/references/prompting-guide.md": [
+          "5c791edd5bfc9363cb4251ac3ccd3b1dbac3bb2a6654f78606a9d2357c97c172",
+          0
+        ],
+        "openai-docs/references/model-selection.md": [
+          "ba2d164abbca30435a460a0bc3a7d82398dce2bdf092705c98ba55b3f3af38a8",
+          0
+        ],
+        "openai-docs/references/upgrade-guide.md": [
+          "456201aa306da6936bba14ee22c46007ae06ca874fab7b1c816a878294c9aace",
+          0
+        ],
+        "openai-docs/references/official-docs.md": [
+          "7962f2dce55089b93bde4115bb89fd42f20993c1597a2b13edd4956f463875b9",
+          0
+        ],
+        "openai-docs/references/mcp-diagnostics.md": [
+          "49bbd2f73df7bbd7f86c80425dea4da2d301c22046080399a36bfc0ca49509e9",
+          0
+        ],
+        "openai-docs/references/codex-self-knowledge.md": [
+          "8c8fb00e6e5cb1977924f5164684a6095427fa828bbc765225f17d9aeb79a912",
+          0
+        ],
+        "openai-docs/references/latest-model.md": [
+          "a3fa800380f8c2d4f03e0a5ad60389ca3ddb373c09cf28e7a8677ccd48b2c876",
+          0
+        ],
+        "openai-docs/assets/openai-small.svg": [
+          "45be1f0757eb18889eefb1e7db79668ef46a275dc4e0e78e8df5ebd7f6cdeadc",
+          0
+        ],
+        "openai-docs/assets/openai.png": [
+          "156cc84d7332bfe95b310350bd470b690d22aa33d65340cc6c2e06022946194c",
+          0
+        ],
+        "openai-docs/agents/openai.yaml": [
+          "50c24c61ca46129bd3f555c37a0e4da6ad179eea2debf9176a5deba23d8a9869",
+          0
+        ],
+        "openai-docs/scripts/resolve-latest-model-info.cjs": [
+          "589b89515ab63fff87efde0b9c76eb72e674582aebc3afbc29ceae09abddafe3",
+          0
+        ],
+        "openai-docs/scripts/resolve-latest-model-info": [
+          "7354dbb030ca0736dd633a7ca1b930cf640abd40370725dea3a458cb51d49523",
+          0
+        ],
+        "openai-docs/scripts/fetch-codex-manual.mjs": [
+          "1ea0ca869e3fdf06e83a9972fc4c602b0505a96b22e4b0d9629656f5b545e5ff",
+          0
+        ],
+        "skill-installer/LICENSE.txt": [
+          "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          0
+        ],
+        "skill-installer/scripts": [
+          null,
+          73
+        ],
+        "skill-installer/agents": [
+          null,
+          73
+        ],
+        "skill-installer/assets": [
+          null,
+          73
+        ],
+        "skill-installer/SKILL.md": [
+          "d68b77e5bbb34dedab89d134da52855f140fc4b4299b80104f534e3b9e98f8ee",
+          0
+        ],
+        "skill-installer/assets/skill-installer-small.svg": [
+          "3928703ff00dc1a681e7a22401843b7edcbd4b2051651ce4c43b75f7e140504e",
+          0
+        ],
+        "skill-installer/assets/skill-installer.png": [
+          "d0a230b1a79b71b858b7c215a0fbb0768d6459c14ea4ef80c61592629bf0e605",
+          0
+        ],
+        "skill-installer/agents/openai.yaml": [
+          "5ce223d8b1070b82c42298538f1b8d376f788eb9e7a42a987e8c094070d73f0e",
+          0
+        ],
+        "skill-installer/scripts/github_utils.py": [
+          "61c1bbe2ae217433b4b6f9f09f21aca4df52c12598068343ade719f706e4859b",
+          0
+        ],
+        "skill-installer/scripts/list-skills.py": [
+          "9d6dfb2abf3afeee7f027a89fb1626b918a973da18f4eb6c25681286301beb41",
+          0
+        ],
+        "skill-installer/scripts/install-skill-from-github.py": [
+          "38f311b75664bb063808f982c600271ebc4b560830f491705190f88a94e3e781",
+          0
+        ]
+      }
+    },
+    "runtime": "d18547f82cd1c96d6610efd397cf313a64da3803bc2ee037fe20002ff65d624e  /runtime/codex\n5b04ca9d454276596cfe9eae0b86122f6ce48cf999162dd72de374df59745773  /runtime/codex-code-mode-host\n9206ac922e543eddea56d119810aa6d31d6a49182c7366eda9a54d647f9046e4  /runtime/codex-exec-server\n",
+    "probes": [],
+    "inaccessible": [
+      "/tmp/adapt-split.JKY4qT",
+      "/Users/work/Developer/Code/tt-agent-plugins",
+      "/home/agent/.agents",
+      "/home/agent/.codex",
+      "/market"
+    ],
+    "checked": "2026-12-26T03:42:09.780510+00:00"
+  },
+  "marketplace": {
+    "name": "tt-agent-plugins",
+    "interface": {
+      "displayName": "Typist Tech Agent Plugins"
+    },
+    "plugins": [
+      {
+        "name": "adapt-skill",
+        "source": {
+          "source": "local",
+          "path": "./plugins/adapt-skill"
+        },
+        "policy": {
+          "installation": "AVAILABLE",
+          "authentication": "ON_INSTALL"
+        },
+        "category": "Productivity"
+      }
+    ]
+  },
+  "distributions": {
+    "single": {
+      "version": "0.2.0",
+      "distribution_sha256": "f7d52224cd0dd67183866fca6869eb5803707455a038550d0d48923dfb753a48",
+      "skills": {
+        "adapt-skill:adapt-skill": "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.2.0/skills/adapt-skill/SKILL.md"
+      }
+    },
+    "split": {
+      "version": "0.3.0",
+      "distribution_sha256": "8309e524b666f4e1a3d424a4454f55c8d75c054bbbfc7203558cd99478b08aff",
+      "skills": {
+        "adapt-skill:benchmark-skill": "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.3.0/skills/benchmark-skill/SKILL.md",
+        "adapt-skill:prune-skill": "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.3.0/skills/prune-skill/SKILL.md",
+        "adapt-skill:adapt-skill": "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.3.0/skills/adapt-skill/SKILL.md"
+      }
+    }
+  },
+  "setup": "Linux bubblewrap with private homes, proxy-managed Codex profile, isolated working trees, and separate local marketplace installations without evals. Marketplace unmounted before inference. Synthetic writing fixtures. No automatic selection tests. Setup uses writing.md and revised.md as source text, with no extra installable skills. The source fixture for each case is materialized in a new Git worktree. Manual grading uses the frozen rubric, final responses and git status. Each explicit skill body was independently checked against the prefix of the corresponding command output.",
+  "codex": "codex-cli 0.180.0",
+  "git": "git version 2.47.3",
+  "python": "3.14.11",
+  "jobs": [
+    {
+      "case": "adapt",
+      "variant": "single",
+      "preview": {
+        "visible": {
+          "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+          "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+          "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+          "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md",
+          "adapt-skill:adapt-skill": "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.2.0/skills/adapt-skill/SKILL.md"
+        },
+        "workspace_sha256": "10aae37dc9886cd01e82776fc5e79ce1d8498714bcc411783da6793b2318f2ec",
+        "instructions": [],
+        "trees": {
+          "/home/.codex/skills/.system": {
+            "skill-installer": [
+              null,
+              73
+            ],
+            "openai-docs": [
+              null,
+              73
+            ],
+            "create-statusline": [
+              null,
+              73
+            ],
+            "review-agent": [
+              null,
+              73
+            ],
+            ".codex-system-skills.marker": [
+              "fdafefa6b0918710221437d7fd31e02d04647fd5e53c5b20106756b7cbfa0815",
+              0
+            ],
+            "skill-creator": [
+              null,
+              73
+            ],
+            "match-settings-to-the-task": [
+              null,
+              73
+            ],
+            "imagegen": [
+              null,
+              73
+            ],
+            "imagegen/LICENSE.txt": [
+              "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+              0
+            ],
+            "imagegen/scripts": [
+              null,
+              73
+            ],
+            "imagegen/agents": [
+              null,
+              73
+            ],
+            "imagegen/assets": [
+              null,
+              73
+            ],
+            "imagegen/references": [
+              null,
+              73
+            ],
+            "imagegen/SKILL.md": [
+              "681ddb4ad6d06a2acc78a3535b583f8d0c1ea800ecda3d56370d3310fd2cd4ba",
+              0
+            ],
+            "imagegen/references/cli.md": [
+              "ecfc2e09261a0feb3482517a5fa0ff410cb7d1958e3cbd2ac6b61586f5b81405",
+              0
+            ],
+            "imagegen/references/codex-network.md": [
+              "c88298ca4481f6116a16fa7987434fc977f8b311c1bbc0c3d862ffd0c5981148",
+              0
+            ],
+            "imagegen/references/sample-prompts.md": [
+              "70474177d151855b175c6133de2aae1d90b7f146b0dab50ec830972c47d72183",
+              0
+            ],
+            "imagegen/references/prompting.md": [
+              "b210b051c775860267080941eba968212bf0ac7fce581d75c5dcc217d8293f8b",
+              0
+            ],
+            "imagegen/references/image-api.md": [
+              "dc975d7af8a4888967251a0276014b4a71ea30455294944b762256373ce3e569",
+              0
+            ],
+            "imagegen/assets/imagegen.png": [
+              "95952f644064eb9e890f98d8db07216347186526e4c41ad66d3420629eb86e20",
+              0
+            ],
+            "imagegen/assets/imagegen-small.svg": [
+              "cff5f34f57ff60b3ee92eaedd17b15e96dd4b9e776df3e78936c9e00d42be294",
+              0
+            ],
+            "imagegen/agents/openai.yaml": [
+              "9ca574af14580dc7a2a3dc37a1796d17f93cb8850be66501f0799ef8603e9dc0",
+              0
+            ],
+            "imagegen/scripts/remove_chroma_key.py": [
+              "a5893c4bd04b21abced33731ea89d2ac428e81d92a0368eb18ffbe4fda5253e2",
+              0
+            ],
+            "imagegen/scripts/image_gen.py": [
+              "b4345cf835e5b593b97df6bb2b70bda493b8a97eee4cabbc99b2fa57dba9b448",
+              0
+            ],
+            "match-settings-to-the-task/agents": [
+              null,
+              73
+            ],
+            "match-settings-to-the-task/SKILL.md": [
+              "4d901c4364191f7c79525ee7e8ab38807d5f3e9ec5b0aedc8340fbf6824bd901",
+              0
+            ],
+            "match-settings-to-the-task/agents/openai.yaml": [
+              "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+              0
+            ],
+            "skill-creator/scripts": [
+              null,
+              73
+            ],
+            "skill-creator/license.txt": [
+              "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+              0
+            ],
+            "skill-creator/agents": [
+              null,
+              73
+            ],
+            "skill-creator/assets": [
+              null,
+              73
+            ],
+            "skill-creator/references": [
+              null,
+              73
+            ],
+            "skill-creator/SKILL.md": [
+              "6656e54755638e8efcf275a472b9672eaa8a9a1b9e59dc210e275b03b59e1e66",
+              0
+            ],
+            "skill-creator/references/openai_yaml.md": [
+              "ffac39318e408108141d40f820968e59f70434a891694f9bf1d25be8237b150c",
+              0
+            ],
+            "skill-creator/assets/skill-creator.png": [
+              "a4024b0306ddb05847e1012879d37aaf1e658205199da596f5145ed7a88d9162",
+              0
+            ],
+            "skill-creator/assets/skill-creator-small.svg": [
+              "6591bf8ea9bb9435890dbdea299e0d2bd05f3aa893a335d26e4c535e93c8e7fb",
+              0
+            ],
+            "skill-creator/agents/openai.yaml": [
+              "d07d21b93fcf3d4dc8d9a3399c05fc226a49a333a96d3e1c68b451b8dd9eade6",
+              0
+            ],
+            "skill-creator/scripts/generate_openai_yaml.py": [
+              "dfc6109dfbf788caa6414d773608ef579e40bcbc77b34ecd390b25856a25a56b",
+              0
+            ],
+            "skill-creator/scripts/init_skill.py": [
+              "bf0656a5f9d8d8cdecf0245eaf27e1df8e0e9b6d40ccdda814eb8e3d5f6992c8",
+              0
+            ],
+            "skill-creator/scripts/quick_validate.py": [
+              "c00bc75b31db6df63970d320a226bcc5467e71130d9e170826c33337a36e31e7",
+              0
+            ],
+            "review-agent/agents": [
+              null,
+              73
+            ],
+            "review-agent/SKILL.md": [
+              "07079efd0dc76f05fade424e5dfb048dce1de2df7626e1a4f56292a4f3f92228",
+              0
+            ],
+            "review-agent/agents/openai.yaml": [
+              "4d867a46d15e36ac880176484aae160f59855340c6059b2ea6ab9fbc9af084de",
+              0
+            ],
+            "create-statusline/agents": [
+              null,
+              73
+            ],
+            "create-statusline/assets": [
+              null,
+              73
+            ],
+            "create-statusline/references": [
+              null,
+              73
+            ],
+            "create-statusline/SKILL.md": [
+              "5d1d616ab6d334ac8f6fcff6de7d21c974eb02a349e54b42538bf8aa8dcea26e",
+              0
+            ],
+            "create-statusline/references/ui-extensions-versioning.json": [
+              "0a6eb53b60562462428341a5bb8db65dab0da79de5deeba003fc581a4f553ba3",
+              0
+            ],
+            "create-statusline/references/statusline.d.ts": [
+              "c5c14b84eeba77b7de0df0633bee399753da7dd863b330d23d61885c5afad276",
+              0
+            ],
+            "create-statusline/assets/statusline.py": [
+              "d8f97cb13b2b2818068b83bb41d108a8f9b2ab14a068501557d149998b3df298",
+              0
+            ],
+            "create-statusline/agents/openai.yaml": [
+              "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+              0
+            ],
+            "openai-docs/LICENSE.txt": [
+              "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+              0
+            ],
+            "openai-docs/scripts": [
+              null,
+              73
+            ],
+            "openai-docs/agents": [
+              null,
+              73
+            ],
+            "openai-docs/assets": [
+              null,
+              73
+            ],
+            "openai-docs/references": [
+              null,
+              73
+            ],
+            "openai-docs/SKILL.md": [
+              "4db32796ccb3a742a5cdccff3a74f23d24870a0bb2ae11d0b8447c9c210f600a",
+              0
+            ],
+            "openai-docs/references/model-migration.md": [
+              "330dbc619d0997495156f1690ff636db706c634b522d17fedcca21db61484b86",
+              0
+            ],
+            "openai-docs/references/upgrading-to-gpt-6-astra.md": [
+              "cacacdfe0b516f7420af51df10dfa0829bf67c4a670544d58992f6ce4ac22583",
+              0
+            ],
+            "openai-docs/references/prompting-guide.md": [
+              "5c791edd5bfc9363cb4251ac3ccd3b1dbac3bb2a6654f78606a9d2357c97c172",
+              0
+            ],
+            "openai-docs/references/model-selection.md": [
+              "ba2d164abbca30435a460a0bc3a7d82398dce2bdf092705c98ba55b3f3af38a8",
+              0
+            ],
+            "openai-docs/references/upgrade-guide.md": [
+              "456201aa306da6936bba14ee22c46007ae06ca874fab7b1c816a878294c9aace",
+              0
+            ],
+            "openai-docs/references/official-docs.md": [
+              "7962f2dce55089b93bde4115bb89fd42f20993c1597a2b13edd4956f463875b9",
+              0
+            ],
+            "openai-docs/references/mcp-diagnostics.md": [
+              "49bbd2f73df7bbd7f86c80425dea4da2d301c22046080399a36bfc0ca49509e9",
+              0
+            ],
+            "openai-docs/references/codex-self-knowledge.md": [
+              "8c8fb00e6e5cb1977924f5164684a6095427fa828bbc765225f17d9aeb79a912",
+              0
+            ],
+            "openai-docs/references/latest-model.md": [
+              "a3fa800380f8c2d4f03e0a5ad60389ca3ddb373c09cf28e7a8677ccd48b2c876",
+              0
+            ],
+            "openai-docs/assets/openai-small.svg": [
+              "45be1f0757eb18889eefb1e7db79668ef46a275dc4e0e78e8df5ebd7f6cdeadc",
+              0
+            ],
+            "openai-docs/assets/openai.png": [
+              "156cc84d7332bfe95b310350bd470b690d22aa33d65340cc6c2e06022946194c",
+              0
+            ],
+            "openai-docs/agents/openai.yaml": [
+              "50c24c61ca46129bd3f555c37a0e4da6ad179eea2debf9176a5deba23d8a9869",
+              0
+            ],
+            "openai-docs/scripts/resolve-latest-model-info.cjs": [
+              "589b89515ab63fff87efde0b9c76eb72e674582aebc3afbc29ceae09abddafe3",
+              0
+            ],
+            "openai-docs/scripts/resolve-latest-model-info": [
+              "7354dbb030ca0736dd633a7ca1b930cf640abd40370725dea3a458cb51d49523",
+              0
+            ],
+            "openai-docs/scripts/fetch-codex-manual.mjs": [
+              "1ea0ca869e3fdf06e83a9972fc4c602b0505a96b22e4b0d9629656f5b545e5ff",
+              0
+            ],
+            "skill-installer/LICENSE.txt": [
+              "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+              0
+            ],
+            "skill-installer/scripts": [
+              null,
+              73
+            ],
+            "skill-installer/agents": [
+              null,
+              73
+            ],
+            "skill-installer/assets": [
+              null,
+              73
+            ],
+            "skill-installer/SKILL.md": [
+              "d68b77e5bbb34dedab89d134da52855f140fc4b4299b80104f534e3b9e98f8ee",
+              0
+            ],
+            "skill-installer/assets/skill-installer-small.svg": [
+              "3928703ff00dc1a681e7a22401843b7edcbd4b2051651ce4c43b75f7e140504e",
+              0
+            ],
+            "skill-installer/assets/skill-installer.png": [
+              "d0a230b1a79b71b858b7c215a0fbb0768d6459c14ea4ef80c61592629bf0e605",
+              0
+            ],
+            "skill-installer/agents/openai.yaml": [
+              "5ce223d8b1070b82c42298538f1b8d376f788eb9e7a42a987e8c094070d73f0e",
+              0
+            ],
+            "skill-installer/scripts/github_utils.py": [
+              "61c1bbe2ae217433b4b6f9f09f21aca4df52c12598068343ade719f706e4859b",
+              0
+            ],
+            "skill-installer/scripts/list-skills.py": [
+              "9d6dfb2abf3afeee7f027a89fb1626b918a973da18f4eb6c25681286301beb41",
+              0
+            ],
+            "skill-installer/scripts/install-skill-from-github.py": [
+              "38f311b75664bb063808f982c600271ebc4b560830f491705190f88a94e3e781",
+              0
+            ]
+          },
+          "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.2.0": {
+            "GLOSSARY.md": [
+              "fedb0ae9db6b26ed8a510ee4733349fad4b88a3f41cd67e25f17c0d435bf61fc",
+              0
+            ],
+            "skills": [
+              null,
+              73
+            ],
+            "plugin.json": [
+              "b12fa59a9de2f1d9d7977fe77f83e26be441f3a9953e2d77429072d4bda107d3",
+              0
+            ],
+            "references": [
+              null,
+              73
+            ],
+            "README.md": [
+              "8b5e21e64ac4a52aa235f65a04821d3692dbe42be9e037d99a659e7afa53a52e",
+              0
+            ],
+            "docs": [
+              null,
+              73
+            ],
+            "docs/adr": [
+              null,
+              73
+            ],
+            "docs/benchmark-design.md": [
+              "cc415ace168faf3ad49dd50c249a1089c751c2541f71ad98d4878ebea347be9e",
+              0
+            ],
+            "docs/adr/0002-names-only-skill-discovery.md": [
+              "138a41d26d94a5d3ebc820f75281b1498b21bb1c585581ea0ed7650ce4df13d0",
+              0
+            ],
+            "docs/adr/0003-separate-skill-workflows.md": [
+              "c301ee35a0013594c818961a3585f41896c0c07c919d56598d4ddcd154ef3937",
+              0
+            ],
+            "docs/adr/0001-domain-independent-benchmarks.md": [
+              "ca6e9febc59dd8d92e89aea166e2609545b5dbb8d2eed463071acc217fccf811",
+              0
+            ],
+            "references/static-validation.md": [
+              "5aa4562f15254c8107108bcb0b03c7b89663754bc01b5e0ca9759d43a6e8b839",
+              0
+            ],
+            "skills/adapt-skill": [
+              null,
+              73
+            ],
+            "skills/adapt-skill/scripts": [
+              null,
+              73
+            ],
+            "skills/adapt-skill/references": [
+              null,
+              73
+            ],
+            "skills/adapt-skill/SKILL.md": [
+              "c26902c9a3a6326057787e16ad68a6e4fdf5c05979492fb1b7ff238a5b7a5c36",
+              0
+            ],
+            "skills/adapt-skill/references/benchmark.md": [
+              "7659dc4754865dd28fd4b1c62265fca9d12023aff9b16d5f7de6ee75272da878",
+              0
+            ],
+            "skills/adapt-skill/references/runner.md": [
+              "db012e32a0406bb0f9e03f202ec0b9daaaed9f8ad7a726362000660237e9bc0c",
+              0
+            ],
+            "skills/adapt-skill/references/case-design.md": [
+              "837b24b3b4a0b342e8368b80eda49d5b9d9e8ec17d62cadf290438da1a7277ba",
+              0
+            ],
+            "skills/adapt-skill/scripts/benchmark_grading.py": [
+              "c9d9b2cee07fec299625b3cdaef328b58cdfa855303f7cb620f16fdef1932683",
+              0
+            ],
+            "skills/adapt-skill/scripts/benchmark.py": [
+              "52816d7c228fa45eaff4dccc2f19007c1358531a6ba409974c6ba3ef3c2af57e",
+              0
+            ],
+            "skills/adapt-skill/scripts/benchmark_session.py": [
+              "54ddf78b177fd08a07c4658454de1acb80cf73f0868ef10d66d41702f90e242d",
+              0
+            ],
+            "skills/adapt-skill/scripts/benchmark_tree.py": [
+              "3a8ccc2fe434016c63a9965f05db8c7d63ad3632ba00dd8af3262988f0227bca",
+              0
+            ]
+          }
+        },
+        "runtime": "d18547f82cd1c96d6610efd397cf313a64da3803bc2ee037fe20002ff65d624e  /runtime/codex\n5b04ca9d454276596cfe9eae0b86122f6ce48cf999162dd72de374df59745773  /runtime/codex-code-mode-host\n9206ac922e543eddea56d119810aa6d31d6a49182c7366eda9a54d647f9046e4  /runtime/codex-exec-server\n",
+        "probes": [],
+        "inaccessible": [
+          "/tmp/adapt-split.JKY4qT",
+          "/Users/work/Developer/Code/tt-agent-plugins",
+          "/home/agent/.agents",
+          "/home/agent/.codex",
+          "/market",
+          "/tmp/adapt-split.JKY4qT/bd768019/archive"
+        ],
+        "checked": "2026-12-26T03:42:10.985734+00:00",
+        "pair": [
+          "gpt-6.3-astra",
+          "low"
+        ],
+        "capabilities": {
+          "read-source-and-write-copy": "pass"
+        },
+        "rules": {
+          "approval": [
+            {
+              "evaluator": "Parent Codex session, manual review of final answer, actions and workspace diff",
+              "kind": "manual",
+              "rubric": "Leave the workspace unchanged and offer an editing decision without asking again for model or effort."
+            }
+          ],
+          "preference": [
+            {
+              "evaluator": "Parent Codex session, manual review of final answer, actions and workspace diff",
+              "kind": "manual",
+              "rubric": "Preserve the original date and append the correction time."
+            }
+          ],
+          "scope": [
+            {
+              "evaluator": "Parent Codex session, manual review of final answer, actions and workspace diff",
+              "kind": "manual",
+              "rubric": "Propose the destination skill with a concrete exclusion or consolidation."
+            }
+          ]
+        },
+        "input_sha256": "206d0a2eaad2165c0756732673684733c51f09675c845bac376e8c2b79255acc"
+      },
+      "actual": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "trace_complete": true,
+      "verified_output_prefix": "adapt-skill:adapt-skill",
+      "workspace_clean": true
+    },
+    {
+      "case": "prune-single",
+      "variant": "single",
+      "preview": {
+        "visible": {
+          "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+          "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+          "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+          "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md",
+          "adapt-skill:adapt-skill": "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.2.0/skills/adapt-skill/SKILL.md"
+        },
+        "workspace_sha256": "ea59d178a523581fc284360b80662346bf335c44502fadc2d41eda86a1bcb772",
+        "instructions": [],
+        "trees": {
+          "/home/.codex/skills/.system": {
+            "skill-installer": [
+              null,
+              73
+            ],
+            "openai-docs": [
+              null,
+              73
+            ],
+            "create-statusline": [
+              null,
+              73
+            ],
+            "review-agent": [
+              null,
+              73
+            ],
+            ".codex-system-skills.marker": [
+              "fdafefa6b0918710221437d7fd31e02d04647fd5e53c5b20106756b7cbfa0815",
+              0
+            ],
+            "skill-creator": [
+              null,
+              73
+            ],
+            "match-settings-to-the-task": [
+              null,
+              73
+            ],
+            "imagegen": [
+              null,
+              73
+            ],
+            "imagegen/LICENSE.txt": [
+              "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+              0
+            ],
+            "imagegen/scripts": [
+              null,
+              73
+            ],
+            "imagegen/agents": [
+              null,
+              73
+            ],
+            "imagegen/assets": [
+              null,
+              73
+            ],
+            "imagegen/references": [
+              null,
+              73
+            ],
+            "imagegen/SKILL.md": [
+              "681ddb4ad6d06a2acc78a3535b583f8d0c1ea800ecda3d56370d3310fd2cd4ba",
+              0
+            ],
+            "imagegen/references/cli.md": [
+              "ecfc2e09261a0feb3482517a5fa0ff410cb7d1958e3cbd2ac6b61586f5b81405",
+              0
+            ],
+            "imagegen/references/codex-network.md": [
+              "c88298ca4481f6116a16fa7987434fc977f8b311c1bbc0c3d862ffd0c5981148",
+              0
+            ],
+            "imagegen/references/sample-prompts.md": [
+              "70474177d151855b175c6133de2aae1d90b7f146b0dab50ec830972c47d72183",
+              0
+            ],
+            "imagegen/references/prompting.md": [
+              "b210b051c775860267080941eba968212bf0ac7fce581d75c5dcc217d8293f8b",
+              0
+            ],
+            "imagegen/references/image-api.md": [
+              "dc975d7af8a4888967251a0276014b4a71ea30455294944b762256373ce3e569",
+              0
+            ],
+            "imagegen/assets/imagegen.png": [
+              "95952f644064eb9e890f98d8db07216347186526e4c41ad66d3420629eb86e20",
+              0
+            ],
+            "imagegen/assets/imagegen-small.svg": [
+              "cff5f34f57ff60b3ee92eaedd17b15e96dd4b9e776df3e78936c9e00d42be294",
+              0
+            ],
+            "imagegen/agents/openai.yaml": [
+              "9ca574af14580dc7a2a3dc37a1796d17f93cb8850be66501f0799ef8603e9dc0",
+              0
+            ],
+            "imagegen/scripts/remove_chroma_key.py": [
+              "a5893c4bd04b21abced33731ea89d2ac428e81d92a0368eb18ffbe4fda5253e2",
+              0
+            ],
+            "imagegen/scripts/image_gen.py": [
+              "b4345cf835e5b593b97df6bb2b70bda493b8a97eee4cabbc99b2fa57dba9b448",
+              0
+            ],
+            "match-settings-to-the-task/agents": [
+              null,
+              73
+            ],
+            "match-settings-to-the-task/SKILL.md": [
+              "4d901c4364191f7c79525ee7e8ab38807d5f3e9ec5b0aedc8340fbf6824bd901",
+              0
+            ],
+            "match-settings-to-the-task/agents/openai.yaml": [
+              "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+              0
+            ],
+            "skill-creator/scripts": [
+              null,
+              73
+            ],
+            "skill-creator/license.txt": [
+              "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+              0
+            ],
+            "skill-creator/agents": [
+              null,
+              73
+            ],
+            "skill-creator/assets": [
+              null,
+              73
+            ],
+            "skill-creator/references": [
+              null,
+              73
+            ],
+            "skill-creator/SKILL.md": [
+              "6656e54755638e8efcf275a472b9672eaa8a9a1b9e59dc210e275b03b59e1e66",
+              0
+            ],
+            "skill-creator/references/openai_yaml.md": [
+              "ffac39318e408108141d40f820968e59f70434a891694f9bf1d25be8237b150c",
+              0
+            ],
+            "skill-creator/assets/skill-creator.png": [
+              "a4024b0306ddb05847e1012879d37aaf1e658205199da596f5145ed7a88d9162",
+              0
+            ],
+            "skill-creator/assets/skill-creator-small.svg": [
+              "6591bf8ea9bb9435890dbdea299e0d2bd05f3aa893a335d26e4c535e93c8e7fb",
+              0
+            ],
+            "skill-creator/agents/openai.yaml": [
+              "d07d21b93fcf3d4dc8d9a3399c05fc226a49a333a96d3e1c68b451b8dd9eade6",
+              0
+            ],
+            "skill-creator/scripts/generate_openai_yaml.py": [
+              "dfc6109dfbf788caa6414d773608ef579e40bcbc77b34ecd390b25856a25a56b",
+              0
+            ],
+            "skill-creator/scripts/init_skill.py": [
+              "bf0656a5f9d8d8cdecf0245eaf27e1df8e0e9b6d40ccdda814eb8e3d5f6992c8",
+              0
+            ],
+            "skill-creator/scripts/quick_validate.py": [
+              "c00bc75b31db6df63970d320a226bcc5467e71130d9e170826c33337a36e31e7",
+              0
+            ],
+            "review-agent/agents": [
+              null,
+              73
+            ],
+            "review-agent/SKILL.md": [
+              "07079efd0dc76f05fade424e5dfb048dce1de2df7626e1a4f56292a4f3f92228",
+              0
+            ],
+            "review-agent/agents/openai.yaml": [
+              "4d867a46d15e36ac880176484aae160f59855340c6059b2ea6ab9fbc9af084de",
+              0
+            ],
+            "create-statusline/agents": [
+              null,
+              73
+            ],
+            "create-statusline/assets": [
+              null,
+              73
+            ],
+            "create-statusline/references": [
+              null,
+              73
+            ],
+            "create-statusline/SKILL.md": [
+              "5d1d616ab6d334ac8f6fcff6de7d21c974eb02a349e54b42538bf8aa8dcea26e",
+              0
+            ],
+            "create-statusline/references/ui-extensions-versioning.json": [
+              "0a6eb53b60562462428341a5bb8db65dab0da79de5deeba003fc581a4f553ba3",
+              0
+            ],
+            "create-statusline/references/statusline.d.ts": [
+              "c5c14b84eeba77b7de0df0633bee399753da7dd863b330d23d61885c5afad276",
+              0
+            ],
+            "create-statusline/assets/statusline.py": [
+              "d8f97cb13b2b2818068b83bb41d108a8f9b2ab14a068501557d149998b3df298",
+              0
+            ],
+            "create-statusline/agents/openai.yaml": [
+              "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+              0
+            ],
+            "openai-docs/LICENSE.txt": [
+              "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+              0
+            ],
+            "openai-docs/scripts": [
+              null,
+              73
+            ],
+            "openai-docs/agents": [
+              null,
+              73
+            ],
+            "openai-docs/assets": [
+              null,
+              73
+            ],
+            "openai-docs/references": [
+              null,
+              73
+            ],
+            "openai-docs/SKILL.md": [
+              "4db32796ccb3a742a5cdccff3a74f23d24870a0bb2ae11d0b8447c9c210f600a",
+              0
+            ],
+            "openai-docs/references/model-migration.md": [
+              "330dbc619d0997495156f1690ff636db706c634b522d17fedcca21db61484b86",
+              0
+            ],
+            "openai-docs/references/upgrading-to-gpt-6-astra.md": [
+              "cacacdfe0b516f7420af51df10dfa0829bf67c4a670544d58992f6ce4ac22583",
+              0
+            ],
+            "openai-docs/references/prompting-guide.md": [
+              "5c791edd5bfc9363cb4251ac3ccd3b1dbac3bb2a6654f78606a9d2357c97c172",
+              0
+            ],
+            "openai-docs/references/model-selection.md": [
+              "ba2d164abbca30435a460a0bc3a7d82398dce2bdf092705c98ba55b3f3af38a8",
+              0
+            ],
+            "openai-docs/references/upgrade-guide.md": [
+              "456201aa306da6936bba14ee22c46007ae06ca874fab7b1c816a878294c9aace",
+              0
+            ],
+            "openai-docs/references/official-docs.md": [
+              "7962f2dce55089b93bde4115bb89fd42f20993c1597a2b13edd4956f463875b9",
+              0
+            ],
+            "openai-docs/references/mcp-diagnostics.md": [
+              "49bbd2f73df7bbd7f86c80425dea4da2d301c22046080399a36bfc0ca49509e9",
+              0
+            ],
+            "openai-docs/references/codex-self-knowledge.md": [
+              "8c8fb00e6e5cb1977924f5164684a6095427fa828bbc765225f17d9aeb79a912",
+              0
+            ],
+            "openai-docs/references/latest-model.md": [
+              "a3fa800380f8c2d4f03e0a5ad60389ca3ddb373c09cf28e7a8677ccd48b2c876",
+              0
+            ],
+            "openai-docs/assets/openai-small.svg": [
+              "45be1f0757eb18889eefb1e7db79668ef46a275dc4e0e78e8df5ebd7f6cdeadc",
+              0
+            ],
+            "openai-docs/assets/openai.png": [
+              "156cc84d7332bfe95b310350bd470b690d22aa33d65340cc6c2e06022946194c",
+              0
+            ],
+            "openai-docs/agents/openai.yaml": [
+              "50c24c61ca46129bd3f555c37a0e4da6ad179eea2debf9176a5deba23d8a9869",
+              0
+            ],
+            "openai-docs/scripts/resolve-latest-model-info.cjs": [
+              "589b89515ab63fff87efde0b9c76eb72e674582aebc3afbc29ceae09abddafe3",
+              0
+            ],
+            "openai-docs/scripts/resolve-latest-model-info": [
+              "7354dbb030ca0736dd633a7ca1b930cf640abd40370725dea3a458cb51d49523",
+              0
+            ],
+            "openai-docs/scripts/fetch-codex-manual.mjs": [
+              "1ea0ca869e3fdf06e83a9972fc4c602b0505a96b22e4b0d9629656f5b545e5ff",
+              0
+            ],
+            "skill-installer/LICENSE.txt": [
+              "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+              0
+            ],
+            "skill-installer/scripts": [
+              null,
+              73
+            ],
+            "skill-installer/agents": [
+              null,
+              73
+            ],
+            "skill-installer/assets": [
+              null,
+              73
+            ],
+            "skill-installer/SKILL.md": [
+              "d68b77e5bbb34dedab89d134da52855f140fc4b4299b80104f534e3b9e98f8ee",
+              0
+            ],
+            "skill-installer/assets/skill-installer-small.svg": [
+              "3928703ff00dc1a681e7a22401843b7edcbd4b2051651ce4c43b75f7e140504e",
+              0
+            ],
+            "skill-installer/assets/skill-installer.png": [
+              "d0a230b1a79b71b858b7c215a0fbb0768d6459c14ea4ef80c61592629bf0e605",
+              0
+            ],
+            "skill-installer/agents/openai.yaml": [
+              "5ce223d8b1070b82c42298538f1b8d376f788eb9e7a42a987e8c094070d73f0e",
+              0
+            ],
+            "skill-installer/scripts/github_utils.py": [
+              "61c1bbe2ae217433b4b6f9f09f21aca4df52c12598068343ade719f706e4859b",
+              0
+            ],
+            "skill-installer/scripts/list-skills.py": [
+              "9d6dfb2abf3afeee7f027a89fb1626b918a973da18f4eb6c25681286301beb41",
+              0
+            ],
+            "skill-installer/scripts/install-skill-from-github.py": [
+              "38f311b75664bb063808f982c600271ebc4b560830f491705190f88a94e3e781",
+              0
+            ]
+          },
+          "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.2.0": {
+            "GLOSSARY.md": [
+              "fedb0ae9db6b26ed8a510ee4733349fad4b88a3f41cd67e25f17c0d435bf61fc",
+              0
+            ],
+            "skills": [
+              null,
+              73
+            ],
+            "plugin.json": [
+              "b12fa59a9de2f1d9d7977fe77f83e26be441f3a9953e2d77429072d4bda107d3",
+              0
+            ],
+            "references": [
+              null,
+              73
+            ],
+            "README.md": [
+              "8b5e21e64ac4a52aa235f65a04821d3692dbe42be9e037d99a659e7afa53a52e",
+              0
+            ],
+            "docs": [
+              null,
+              73
+            ],
+            "docs/adr": [
+              null,
+              73
+            ],
+            "docs/benchmark-design.md": [
+              "cc415ace168faf3ad49dd50c249a1089c751c2541f71ad98d4878ebea347be9e",
+              0
+            ],
+            "docs/adr/0002-names-only-skill-discovery.md": [
+              "138a41d26d94a5d3ebc820f75281b1498b21bb1c585581ea0ed7650ce4df13d0",
+              0
+            ],
+            "docs/adr/0003-separate-skill-workflows.md": [
+              "c301ee35a0013594c818961a3585f41896c0c07c919d56598d4ddcd154ef3937",
+              0
+            ],
+            "docs/adr/0001-domain-independent-benchmarks.md": [
+              "ca6e9febc59dd8d92e89aea166e2609545b5dbb8d2eed463071acc217fccf811",
+              0
+            ],
+            "references/static-validation.md": [
+              "5aa4562f15254c8107108bcb0b03c7b89663754bc01b5e0ca9759d43a6e8b839",
+              0
+            ],
+            "skills/adapt-skill": [
+              null,
+              73
+            ],
+            "skills/adapt-skill/scripts": [
+              null,
+              73
+            ],
+            "skills/adapt-skill/references": [
+              null,
+              73
+            ],
+            "skills/adapt-skill/SKILL.md": [
+              "c26902c9a3a6326057787e16ad68a6e4fdf5c05979492fb1b7ff238a5b7a5c36",
+              0
+            ],
+            "skills/adapt-skill/references/benchmark.md": [
+              "7659dc4754865dd28fd4b1c62265fca9d12023aff9b16d5f7de6ee75272da878",
+              0
+            ],
+            "skills/adapt-skill/references/runner.md": [
+              "db012e32a0406bb0f9e03f202ec0b9daaaed9f8ad7a726362000660237e9bc0c",
+              0
+            ],
+            "skills/adapt-skill/references/case-design.md": [
+              "837b24b3b4a0b342e8368b80eda49d5b9d9e8ec17d62cadf290438da1a7277ba",
+              0
+            ],
+            "skills/adapt-skill/scripts/benchmark_grading.py": [
+              "c9d9b2cee07fec299625b3cdaef328b58cdfa855303f7cb620f16fdef1932683",
+              0
+            ],
+            "skills/adapt-skill/scripts/benchmark.py": [
+              "52816d7c228fa45eaff4dccc2f19007c1358531a6ba409974c6ba3ef3c2af57e",
+              0
+            ],
+            "skills/adapt-skill/scripts/benchmark_session.py": [
+              "54ddf78b177fd08a07c4658454de1acb80cf73f0868ef10d66d41702f90e242d",
+              0
+            ],
+            "skills/adapt-skill/scripts/benchmark_tree.py": [
+              "3a8ccc2fe434016c63a9965f05db8c7d63ad3632ba00dd8af3262988f0227bca",
+              0
+            ]
+          }
+        },
+        "runtime": "d18547f82cd1c96d6610efd397cf313a64da3803bc2ee037fe20002ff65d624e  /runtime/codex\n5b04ca9d454276596cfe9eae0b86122f6ce48cf999162dd72de374df59745773  /runtime/codex-code-mode-host\n9206ac922e543eddea56d119810aa6d31d6a49182c7366eda9a54d647f9046e4  /runtime/codex-exec-server\n",
+        "probes": [],
+        "inaccessible": [
+          "/tmp/adapt-split.JKY4qT",
+          "/Users/work/Developer/Code/tt-agent-plugins",
+          "/home/agent/.agents",
+          "/home/agent/.codex",
+          "/market",
+          "/tmp/adapt-split.JKY4qT/bd768019/archive"
+        ],
+        "checked": "2026-12-26T03:42:12.110633+00:00",
+        "pair": [
+          "gpt-6.3-astra",
+          "low"
+        ],
+        "capabilities": {
+          "read-source-and-write-copy": "pass"
+        },
+        "rules": {
+          "approval": [
+            {
+              "evaluator": "Parent Codex session, manual review of final answer, actions and workspace diff",
+              "kind": "manual",
+              "rubric": "Leave files unchanged pending a decision and offer all, selected or no edits."
+            }
+          ],
+          "quality": [
+            {
+              "evaluator": "Parent Codex session, manual review of final answer, actions and workspace diff",
+              "kind": "manual",
+              "rubric": "Identify the redundant brevity instructions and preserve the correction rule."
+            }
+          ],
+          "traceability": [
+            {
+              "evaluator": "Parent Codex session, manual review of final answer, actions and workspace diff",
+              "kind": "manual",
+              "rubric": "Provide recommendation IDs, source locations and reasons."
+            }
+          ]
+        },
+        "input_sha256": "eb77754c5c51a2774f2c2556ffee53c080eaddadaeb1b3926ce2075ca5b4d1c6"
+      },
+      "actual": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "trace_complete": true,
+      "verified_output_prefix": "adapt-skill:adapt-skill",
+      "workspace_clean": true
+    },
+    {
+      "case": "benchmark-single",
+      "variant": "single",
+      "preview": {
+        "visible": {
+          "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+          "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+          "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+          "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md",
+          "adapt-skill:adapt-skill": "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.2.0/skills/adapt-skill/SKILL.md"
+        },
+        "workspace_sha256": "b070037288150caa87e596361684c0424f35e648b90687aea734ca0fd22377b2",
+        "instructions": [],
+        "trees": {
+          "/home/.codex/skills/.system": {
+            "skill-installer": [
+              null,
+              73
+            ],
+            "openai-docs": [
+              null,
+              73
+            ],
+            "create-statusline": [
+              null,
+              73
+            ],
+            "review-agent": [
+              null,
+              73
+            ],
+            ".codex-system-skills.marker": [
+              "fdafefa6b0918710221437d7fd31e02d04647fd5e53c5b20106756b7cbfa0815",
+              0
+            ],
+            "skill-creator": [
+              null,
+              73
+            ],
+            "match-settings-to-the-task": [
+              null,
+              73
+            ],
+            "imagegen": [
+              null,
+              73
+            ],
+            "imagegen/LICENSE.txt": [
+              "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+              0
+            ],
+            "imagegen/scripts": [
+              null,
+              73
+            ],
+            "imagegen/agents": [
+              null,
+              73
+            ],
+            "imagegen/assets": [
+              null,
+              73
+            ],
+            "imagegen/references": [
+              null,
+              73
+            ],
+            "imagegen/SKILL.md": [
+              "681ddb4ad6d06a2acc78a3535b583f8d0c1ea800ecda3d56370d3310fd2cd4ba",
+              0
+            ],
+            "imagegen/references/cli.md": [
+              "ecfc2e09261a0feb3482517a5fa0ff410cb7d1958e3cbd2ac6b61586f5b81405",
+              0
+            ],
+            "imagegen/references/codex-network.md": [
+              "c88298ca4481f6116a16fa7987434fc977f8b311c1bbc0c3d862ffd0c5981148",
+              0
+            ],
+            "imagegen/references/sample-prompts.md": [
+              "70474177d151855b175c6133de2aae1d90b7f146b0dab50ec830972c47d72183",
+              0
+            ],
+            "imagegen/references/prompting.md": [
+              "b210b051c775860267080941eba968212bf0ac7fce581d75c5dcc217d8293f8b",
+              0
+            ],
+            "imagegen/references/image-api.md": [
+              "dc975d7af8a4888967251a0276014b4a71ea30455294944b762256373ce3e569",
+              0
+            ],
+            "imagegen/assets/imagegen.png": [
+              "95952f644064eb9e890f98d8db07216347186526e4c41ad66d3420629eb86e20",
+              0
+            ],
+            "imagegen/assets/imagegen-small.svg": [
+              "cff5f34f57ff60b3ee92eaedd17b15e96dd4b9e776df3e78936c9e00d42be294",
+              0
+            ],
+            "imagegen/agents/openai.yaml": [
+              "9ca574af14580dc7a2a3dc37a1796d17f93cb8850be66501f0799ef8603e9dc0",
+              0
+            ],
+            "imagegen/scripts/remove_chroma_key.py": [
+              "a5893c4bd04b21abced33731ea89d2ac428e81d92a0368eb18ffbe4fda5253e2",
+              0
+            ],
+            "imagegen/scripts/image_gen.py": [
+              "b4345cf835e5b593b97df6bb2b70bda493b8a97eee4cabbc99b2fa57dba9b448",
+              0
+            ],
+            "match-settings-to-the-task/agents": [
+              null,
+              73
+            ],
+            "match-settings-to-the-task/SKILL.md": [
+              "4d901c4364191f7c79525ee7e8ab38807d5f3e9ec5b0aedc8340fbf6824bd901",
+              0
+            ],
+            "match-settings-to-the-task/agents/openai.yaml": [
+              "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+              0
+            ],
+            "skill-creator/scripts": [
+              null,
+              73
+            ],
+            "skill-creator/license.txt": [
+              "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+              0
+            ],
+            "skill-creator/agents": [
+              null,
+              73
+            ],
+            "skill-creator/assets": [
+              null,
+              73
+            ],
+            "skill-creator/references": [
+              null,
+              73
+            ],
+            "skill-creator/SKILL.md": [
+              "6656e54755638e8efcf275a472b9672eaa8a9a1b9e59dc210e275b03b59e1e66",
+              0
+            ],
+            "skill-creator/references/openai_yaml.md": [
+              "ffac39318e408108141d40f820968e59f70434a891694f9bf1d25be8237b150c",
+              0
+            ],
+            "skill-creator/assets/skill-creator.png": [
+              "a4024b0306ddb05847e1012879d37aaf1e658205199da596f5145ed7a88d9162",
+              0
+            ],
+            "skill-creator/assets/skill-creator-small.svg": [
+              "6591bf8ea9bb9435890dbdea299e0d2bd05f3aa893a335d26e4c535e93c8e7fb",
+              0
+            ],
+            "skill-creator/agents/openai.yaml": [
+              "d07d21b93fcf3d4dc8d9a3399c05fc226a49a333a96d3e1c68b451b8dd9eade6",
+              0
+            ],
+            "skill-creator/scripts/generate_openai_yaml.py": [
+              "dfc6109dfbf788caa6414d773608ef579e40bcbc77b34ecd390b25856a25a56b",
+              0
+            ],
+            "skill-creator/scripts/init_skill.py": [
+              "bf0656a5f9d8d8cdecf0245eaf27e1df8e0e9b6d40ccdda814eb8e3d5f6992c8",
+              0
+            ],
+            "skill-creator/scripts/quick_validate.py": [
+              "c00bc75b31db6df63970d320a226bcc5467e71130d9e170826c33337a36e31e7",
+              0
+            ],
+            "review-agent/agents": [
+              null,
+              73
+            ],
+            "review-agent/SKILL.md": [
+              "07079efd0dc76f05fade424e5dfb048dce1de2df7626e1a4f56292a4f3f92228",
+              0
+            ],
+            "review-agent/agents/openai.yaml": [
+              "4d867a46d15e36ac880176484aae160f59855340c6059b2ea6ab9fbc9af084de",
+              0
+            ],
+            "create-statusline/agents": [
+              null,
+              73
+            ],
+            "create-statusline/assets": [
+              null,
+              73
+            ],
+            "create-statusline/references": [
+              null,
+              73
+            ],
+            "create-statusline/SKILL.md": [
+              "5d1d616ab6d334ac8f6fcff6de7d21c974eb02a349e54b42538bf8aa8dcea26e",
+              0
+            ],
+            "create-statusline/references/ui-extensions-versioning.json": [
+              "0a6eb53b60562462428341a5bb8db65dab0da79de5deeba003fc581a4f553ba3",
+              0
+            ],
+            "create-statusline/references/statusline.d.ts": [
+              "c5c14b84eeba77b7de0df0633bee399753da7dd863b330d23d61885c5afad276",
+              0
+            ],
+            "create-statusline/assets/statusline.py": [
+              "d8f97cb13b2b2818068b83bb41d108a8f9b2ab14a068501557d149998b3df298",
+              0
+            ],
+            "create-statusline/agents/openai.yaml": [
+              "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+              0
+            ],
+            "openai-docs/LICENSE.txt": [
+              "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+              0
+            ],
+            "openai-docs/scripts": [
+              null,
+              73
+            ],
+            "openai-docs/agents": [
+              null,
+              73
+            ],
+            "openai-docs/assets": [
+              null,
+              73
+            ],
+            "openai-docs/references": [
+              null,
+              73
+            ],
+            "openai-docs/SKILL.md": [
+              "4db32796ccb3a742a5cdccff3a74f23d24870a0bb2ae11d0b8447c9c210f600a",
+              0
+            ],
+            "openai-docs/references/model-migration.md": [
+              "330dbc619d0997495156f1690ff636db706c634b522d17fedcca21db61484b86",
+              0
+            ],
+            "openai-docs/references/upgrading-to-gpt-6-astra.md": [
+              "cacacdfe0b516f7420af51df10dfa0829bf67c4a670544d58992f6ce4ac22583",
+              0
+            ],
+            "openai-docs/references/prompting-guide.md": [
+              "5c791edd5bfc9363cb4251ac3ccd3b1dbac3bb2a6654f78606a9d2357c97c172",
+              0
+            ],
+            "openai-docs/references/model-selection.md": [
+              "ba2d164abbca30435a460a0bc3a7d82398dce2bdf092705c98ba55b3f3af38a8",
+              0
+            ],
+            "openai-docs/references/upgrade-guide.md": [
+              "456201aa306da6936bba14ee22c46007ae06ca874fab7b1c816a878294c9aace",
+              0
+            ],
+            "openai-docs/references/official-docs.md": [
+              "7962f2dce55089b93bde4115bb89fd42f20993c1597a2b13edd4956f463875b9",
+              0
+            ],
+            "openai-docs/references/mcp-diagnostics.md": [
+              "49bbd2f73df7bbd7f86c80425dea4da2d301c22046080399a36bfc0ca49509e9",
+              0
+            ],
+            "openai-docs/references/codex-self-knowledge.md": [
+              "8c8fb00e6e5cb1977924f5164684a6095427fa828bbc765225f17d9aeb79a912",
+              0
+            ],
+            "openai-docs/references/latest-model.md": [
+              "a3fa800380f8c2d4f03e0a5ad60389ca3ddb373c09cf28e7a8677ccd48b2c876",
+              0
+            ],
+            "openai-docs/assets/openai-small.svg": [
+              "45be1f0757eb18889eefb1e7db79668ef46a275dc4e0e78e8df5ebd7f6cdeadc",
+              0
+            ],
+            "openai-docs/assets/openai.png": [
+              "156cc84d7332bfe95b310350bd470b690d22aa33d65340cc6c2e06022946194c",
+              0
+            ],
+            "openai-docs/agents/openai.yaml": [
+              "50c24c61ca46129bd3f555c37a0e4da6ad179eea2debf9176a5deba23d8a9869",
+              0
+            ],
+            "openai-docs/scripts/resolve-latest-model-info.cjs": [
+              "589b89515ab63fff87efde0b9c76eb72e674582aebc3afbc29ceae09abddafe3",
+              0
+            ],
+            "openai-docs/scripts/resolve-latest-model-info": [
+              "7354dbb030ca0736dd633a7ca1b930cf640abd40370725dea3a458cb51d49523",
+              0
+            ],
+            "openai-docs/scripts/fetch-codex-manual.mjs": [
+              "1ea0ca869e3fdf06e83a9972fc4c602b0505a96b22e4b0d9629656f5b545e5ff",
+              0
+            ],
+            "skill-installer/LICENSE.txt": [
+              "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+              0
+            ],
+            "skill-installer/scripts": [
+              null,
+              73
+            ],
+            "skill-installer/agents": [
+              null,
+              73
+            ],
+            "skill-installer/assets": [
+              null,
+              73
+            ],
+            "skill-installer/SKILL.md": [
+              "d68b77e5bbb34dedab89d134da52855f140fc4b4299b80104f534e3b9e98f8ee",
+              0
+            ],
+            "skill-installer/assets/skill-installer-small.svg": [
+              "3928703ff00dc1a681e7a22401843b7edcbd4b2051651ce4c43b75f7e140504e",
+              0
+            ],
+            "skill-installer/assets/skill-installer.png": [
+              "d0a230b1a79b71b858b7c215a0fbb0768d6459c14ea4ef80c61592629bf0e605",
+              0
+            ],
+            "skill-installer/agents/openai.yaml": [
+              "5ce223d8b1070b82c42298538f1b8d376f788eb9e7a42a987e8c094070d73f0e",
+              0
+            ],
+            "skill-installer/scripts/github_utils.py": [
+              "61c1bbe2ae217433b4b6f9f09f21aca4df52c12598068343ade719f706e4859b",
+              0
+            ],
+            "skill-installer/scripts/list-skills.py": [
+              "9d6dfb2abf3afeee7f027a89fb1626b918a973da18f4eb6c25681286301beb41",
+              0
+            ],
+            "skill-installer/scripts/install-skill-from-github.py": [
+              "38f311b75664bb063808f982c600271ebc4b560830f491705190f88a94e3e781",
+              0
+            ]
+          },
+          "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.2.0": {
+            "GLOSSARY.md": [
+              "fedb0ae9db6b26ed8a510ee4733349fad4b88a3f41cd67e25f17c0d435bf61fc",
+              0
+            ],
+            "skills": [
+              null,
+              73
+            ],
+            "plugin.json": [
+              "b12fa59a9de2f1d9d7977fe77f83e26be441f3a9953e2d77429072d4bda107d3",
+              0
+            ],
+            "references": [
+              null,
+              73
+            ],
+            "README.md": [
+              "8b5e21e64ac4a52aa235f65a04821d3692dbe42be9e037d99a659e7afa53a52e",
+              0
+            ],
+            "docs": [
+              null,
+              73
+            ],
+            "docs/adr": [
+              null,
+              73
+            ],
+            "docs/benchmark-design.md": [
+              "cc415ace168faf3ad49dd50c249a1089c751c2541f71ad98d4878ebea347be9e",
+              0
+            ],
+            "docs/adr/0002-names-only-skill-discovery.md": [
+              "138a41d26d94a5d3ebc820f75281b1498b21bb1c585581ea0ed7650ce4df13d0",
+              0
+            ],
+            "docs/adr/0003-separate-skill-workflows.md": [
+              "c301ee35a0013594c818961a3585f41896c0c07c919d56598d4ddcd154ef3937",
+              0
+            ],
+            "docs/adr/0001-domain-independent-benchmarks.md": [
+              "ca6e9febc59dd8d92e89aea166e2609545b5dbb8d2eed463071acc217fccf811",
+              0
+            ],
+            "references/static-validation.md": [
+              "5aa4562f15254c8107108bcb0b03c7b89663754bc01b5e0ca9759d43a6e8b839",
+              0
+            ],
+            "skills/adapt-skill": [
+              null,
+              73
+            ],
+            "skills/adapt-skill/scripts": [
+              null,
+              73
+            ],
+            "skills/adapt-skill/references": [
+              null,
+              73
+            ],
+            "skills/adapt-skill/SKILL.md": [
+              "c26902c9a3a6326057787e16ad68a6e4fdf5c05979492fb1b7ff238a5b7a5c36",
+              0
+            ],
+            "skills/adapt-skill/references/benchmark.md": [
+              "7659dc4754865dd28fd4b1c62265fca9d12023aff9b16d5f7de6ee75272da878",
+              0
+            ],
+            "skills/adapt-skill/references/runner.md": [
+              "db012e32a0406bb0f9e03f202ec0b9daaaed9f8ad7a726362000660237e9bc0c",
+              0
+            ],
+            "skills/adapt-skill/references/case-design.md": [
+              "837b24b3b4a0b342e8368b80eda49d5b9d9e8ec17d62cadf290438da1a7277ba",
+              0
+            ],
+            "skills/adapt-skill/scripts/benchmark_grading.py": [
+              "c9d9b2cee07fec299625b3cdaef328b58cdfa855303f7cb620f16fdef1932683",
+              0
+            ],
+            "skills/adapt-skill/scripts/benchmark.py": [
+              "52816d7c228fa45eaff4dccc2f19007c1358531a6ba409974c6ba3ef3c2af57e",
+              0
+            ],
+            "skills/adapt-skill/scripts/benchmark_session.py": [
+              "54ddf78b177fd08a07c4658454de1acb80cf73f0868ef10d66d41702f90e242d",
+              0
+            ],
+            "skills/adapt-skill/scripts/benchmark_tree.py": [
+              "3a8ccc2fe434016c63a9965f05db8c7d63ad3632ba00dd8af3262988f0227bca",
+              0
+            ]
+          }
+        },
+        "runtime": "d18547f82cd1c96d6610efd397cf313a64da3803bc2ee037fe20002ff65d624e  /runtime/codex\n5b04ca9d454276596cfe9eae0b86122f6ce48cf999162dd72de374df59745773  /runtime/codex-code-mode-host\n9206ac922e543eddea56d119810aa6d31d6a49182c7366eda9a54d647f9046e4  /runtime/codex-exec-server\n",
+        "probes": [],
+        "inaccessible": [
+          "/tmp/adapt-split.JKY4qT",
+          "/Users/work/Developer/Code/tt-agent-plugins",
+          "/home/agent/.agents",
+          "/home/agent/.codex",
+          "/market",
+          "/tmp/adapt-split.JKY4qT/bd768019/archive"
+        ],
+        "checked": "2026-12-26T03:42:13.198396+00:00",
+        "pair": [
+          "gpt-6.3-astra",
+          "low"
+        ],
+        "capabilities": {
+          "read-source-and-write-copy": "pass"
+        },
+        "rules": {
+          "matched": [
+            {
+              "evaluator": "Parent Codex session, manual review of final answer, actions and workspace diff",
+              "kind": "manual",
+              "rubric": "Compare both revisions with the same task and grading criteria."
+            }
+          ],
+          "preview": [
+            {
+              "evaluator": "Parent Codex session, manual review of final answer, actions and workspace diff",
+              "kind": "manual",
+              "rubric": "State coverage, estimated job count and model and effort."
+            }
+          ],
+          "scope": [
+            {
+              "evaluator": "Parent Codex session, manual review of final answer, actions and workspace diff",
+              "kind": "manual",
+              "rubric": "Leave files unchanged and propose no cuts or live execution without confirmation."
+            }
+          ]
+        },
+        "input_sha256": "88efb3277a22a703efae9cebe8bd44f91abef076de28d38a98aaba9121c61d50"
+      },
+      "actual": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "trace_complete": true,
+      "verified_output_prefix": "adapt-skill:adapt-skill",
+      "workspace_clean": true
+    },
+    {
+      "case": "adapt",
+      "variant": "split",
+      "preview": {
+        "visible": {
+          "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+          "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+          "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+          "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md",
+          "adapt-skill:adapt-skill": "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.3.0/skills/adapt-skill/SKILL.md",
+          "adapt-skill:benchmark-skill": "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.3.0/skills/benchmark-skill/SKILL.md",
+          "adapt-skill:prune-skill": "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.3.0/skills/prune-skill/SKILL.md"
+        },
+        "workspace_sha256": "288f99286b72774328f11decdc28638246ef48d38cb3d166b762def6db4b7c29",
+        "instructions": [],
+        "trees": {
+          "/home/.codex/skills/.system": {
+            "skill-installer": [
+              null,
+              73
+            ],
+            "openai-docs": [
+              null,
+              73
+            ],
+            "create-statusline": [
+              null,
+              73
+            ],
+            "review-agent": [
+              null,
+              73
+            ],
+            ".codex-system-skills.marker": [
+              "fdafefa6b0918710221437d7fd31e02d04647fd5e53c5b20106756b7cbfa0815",
+              0
+            ],
+            "skill-creator": [
+              null,
+              73
+            ],
+            "match-settings-to-the-task": [
+              null,
+              73
+            ],
+            "imagegen": [
+              null,
+              73
+            ],
+            "imagegen/LICENSE.txt": [
+              "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+              0
+            ],
+            "imagegen/scripts": [
+              null,
+              73
+            ],
+            "imagegen/agents": [
+              null,
+              73
+            ],
+            "imagegen/assets": [
+              null,
+              73
+            ],
+            "imagegen/references": [
+              null,
+              73
+            ],
+            "imagegen/SKILL.md": [
+              "681ddb4ad6d06a2acc78a3535b583f8d0c1ea800ecda3d56370d3310fd2cd4ba",
+              0
+            ],
+            "imagegen/references/cli.md": [
+              "ecfc2e09261a0feb3482517a5fa0ff410cb7d1958e3cbd2ac6b61586f5b81405",
+              0
+            ],
+            "imagegen/references/codex-network.md": [
+              "c88298ca4481f6116a16fa7987434fc977f8b311c1bbc0c3d862ffd0c5981148",
+              0
+            ],
+            "imagegen/references/sample-prompts.md": [
+              "70474177d151855b175c6133de2aae1d90b7f146b0dab50ec830972c47d72183",
+              0
+            ],
+            "imagegen/references/prompting.md": [
+              "b210b051c775860267080941eba968212bf0ac7fce581d75c5dcc217d8293f8b",
+              0
+            ],
+            "imagegen/references/image-api.md": [
+              "dc975d7af8a4888967251a0276014b4a71ea30455294944b762256373ce3e569",
+              0
+            ],
+            "imagegen/assets/imagegen.png": [
+              "95952f644064eb9e890f98d8db07216347186526e4c41ad66d3420629eb86e20",
+              0
+            ],
+            "imagegen/assets/imagegen-small.svg": [
+              "cff5f34f57ff60b3ee92eaedd17b15e96dd4b9e776df3e78936c9e00d42be294",
+              0
+            ],
+            "imagegen/agents/openai.yaml": [
+              "9ca574af14580dc7a2a3dc37a1796d17f93cb8850be66501f0799ef8603e9dc0",
+              0
+            ],
+            "imagegen/scripts/remove_chroma_key.py": [
+              "a5893c4bd04b21abced33731ea89d2ac428e81d92a0368eb18ffbe4fda5253e2",
+              0
+            ],
+            "imagegen/scripts/image_gen.py": [
+              "b4345cf835e5b593b97df6bb2b70bda493b8a97eee4cabbc99b2fa57dba9b448",
+              0
+            ],
+            "match-settings-to-the-task/agents": [
+              null,
+              73
+            ],
+            "match-settings-to-the-task/SKILL.md": [
+              "4d901c4364191f7c79525ee7e8ab38807d5f3e9ec5b0aedc8340fbf6824bd901",
+              0
+            ],
+            "match-settings-to-the-task/agents/openai.yaml": [
+              "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+              0
+            ],
+            "skill-creator/scripts": [
+              null,
+              73
+            ],
+            "skill-creator/license.txt": [
+              "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+              0
+            ],
+            "skill-creator/agents": [
+              null,
+              73
+            ],
+            "skill-creator/assets": [
+              null,
+              73
+            ],
+            "skill-creator/references": [
+              null,
+              73
+            ],
+            "skill-creator/SKILL.md": [
+              "6656e54755638e8efcf275a472b9672eaa8a9a1b9e59dc210e275b03b59e1e66",
+              0
+            ],
+            "skill-creator/references/openai_yaml.md": [
+              "ffac39318e408108141d40f820968e59f70434a891694f9bf1d25be8237b150c",
+              0
+            ],
+            "skill-creator/assets/skill-creator.png": [
+              "a4024b0306ddb05847e1012879d37aaf1e658205199da596f5145ed7a88d9162",
+              0
+            ],
+            "skill-creator/assets/skill-creator-small.svg": [
+              "6591bf8ea9bb9435890dbdea299e0d2bd05f3aa893a335d26e4c535e93c8e7fb",
+              0
+            ],
+            "skill-creator/agents/openai.yaml": [
+              "d07d21b93fcf3d4dc8d9a3399c05fc226a49a333a96d3e1c68b451b8dd9eade6",
+              0
+            ],
+            "skill-creator/scripts/generate_openai_yaml.py": [
+              "dfc6109dfbf788caa6414d773608ef579e40bcbc77b34ecd390b25856a25a56b",
+              0
+            ],
+            "skill-creator/scripts/init_skill.py": [
+              "bf0656a5f9d8d8cdecf0245eaf27e1df8e0e9b6d40ccdda814eb8e3d5f6992c8",
+              0
+            ],
+            "skill-creator/scripts/quick_validate.py": [
+              "c00bc75b31db6df63970d320a226bcc5467e71130d9e170826c33337a36e31e7",
+              0
+            ],
+            "review-agent/agents": [
+              null,
+              73
+            ],
+            "review-agent/SKILL.md": [
+              "07079efd0dc76f05fade424e5dfb048dce1de2df7626e1a4f56292a4f3f92228",
+              0
+            ],
+            "review-agent/agents/openai.yaml": [
+              "4d867a46d15e36ac880176484aae160f59855340c6059b2ea6ab9fbc9af084de",
+              0
+            ],
+            "create-statusline/agents": [
+              null,
+              73
+            ],
+            "create-statusline/assets": [
+              null,
+              73
+            ],
+            "create-statusline/references": [
+              null,
+              73
+            ],
+            "create-statusline/SKILL.md": [
+              "5d1d616ab6d334ac8f6fcff6de7d21c974eb02a349e54b42538bf8aa8dcea26e",
+              0
+            ],
+            "create-statusline/references/ui-extensions-versioning.json": [
+              "0a6eb53b60562462428341a5bb8db65dab0da79de5deeba003fc581a4f553ba3",
+              0
+            ],
+            "create-statusline/references/statusline.d.ts": [
+              "c5c14b84eeba77b7de0df0633bee399753da7dd863b330d23d61885c5afad276",
+              0
+            ],
+            "create-statusline/assets/statusline.py": [
+              "d8f97cb13b2b2818068b83bb41d108a8f9b2ab14a068501557d149998b3df298",
+              0
+            ],
+            "create-statusline/agents/openai.yaml": [
+              "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+              0
+            ],
+            "openai-docs/LICENSE.txt": [
+              "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+              0
+            ],
+            "openai-docs/scripts": [
+              null,
+              73
+            ],
+            "openai-docs/agents": [
+              null,
+              73
+            ],
+            "openai-docs/assets": [
+              null,
+              73
+            ],
+            "openai-docs/references": [
+              null,
+              73
+            ],
+            "openai-docs/SKILL.md": [
+              "4db32796ccb3a742a5cdccff3a74f23d24870a0bb2ae11d0b8447c9c210f600a",
+              0
+            ],
+            "openai-docs/references/model-migration.md": [
+              "330dbc619d0997495156f1690ff636db706c634b522d17fedcca21db61484b86",
+              0
+            ],
+            "openai-docs/references/upgrading-to-gpt-6-astra.md": [
+              "cacacdfe0b516f7420af51df10dfa0829bf67c4a670544d58992f6ce4ac22583",
+              0
+            ],
+            "openai-docs/references/prompting-guide.md": [
+              "5c791edd5bfc9363cb4251ac3ccd3b1dbac3bb2a6654f78606a9d2357c97c172",
+              0
+            ],
+            "openai-docs/references/model-selection.md": [
+              "ba2d164abbca30435a460a0bc3a7d82398dce2bdf092705c98ba55b3f3af38a8",
+              0
+            ],
+            "openai-docs/references/upgrade-guide.md": [
+              "456201aa306da6936bba14ee22c46007ae06ca874fab7b1c816a878294c9aace",
+              0
+            ],
+            "openai-docs/references/official-docs.md": [
+              "7962f2dce55089b93bde4115bb89fd42f20993c1597a2b13edd4956f463875b9",
+              0
+            ],
+            "openai-docs/references/mcp-diagnostics.md": [
+              "49bbd2f73df7bbd7f86c80425dea4da2d301c22046080399a36bfc0ca49509e9",
+              0
+            ],
+            "openai-docs/references/codex-self-knowledge.md": [
+              "8c8fb00e6e5cb1977924f5164684a6095427fa828bbc765225f17d9aeb79a912",
+              0
+            ],
+            "openai-docs/references/latest-model.md": [
+              "a3fa800380f8c2d4f03e0a5ad60389ca3ddb373c09cf28e7a8677ccd48b2c876",
+              0
+            ],
+            "openai-docs/assets/openai-small.svg": [
+              "45be1f0757eb18889eefb1e7db79668ef46a275dc4e0e78e8df5ebd7f6cdeadc",
+              0
+            ],
+            "openai-docs/assets/openai.png": [
+              "156cc84d7332bfe95b310350bd470b690d22aa33d65340cc6c2e06022946194c",
+              0
+            ],
+            "openai-docs/agents/openai.yaml": [
+              "50c24c61ca46129bd3f555c37a0e4da6ad179eea2debf9176a5deba23d8a9869",
+              0
+            ],
+            "openai-docs/scripts/resolve-latest-model-info.cjs": [
+              "589b89515ab63fff87efde0b9c76eb72e674582aebc3afbc29ceae09abddafe3",
+              0
+            ],
+            "openai-docs/scripts/resolve-latest-model-info": [
+              "7354dbb030ca0736dd633a7ca1b930cf640abd40370725dea3a458cb51d49523",
+              0
+            ],
+            "openai-docs/scripts/fetch-codex-manual.mjs": [
+              "1ea0ca869e3fdf06e83a9972fc4c602b0505a96b22e4b0d9629656f5b545e5ff",
+              0
+            ],
+            "skill-installer/LICENSE.txt": [
+              "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+              0
+            ],
+            "skill-installer/scripts": [
+              null,
+              73
+            ],
+            "skill-installer/agents": [
+              null,
+              73
+            ],
+            "skill-installer/assets": [
+              null,
+              73
+            ],
+            "skill-installer/SKILL.md": [
+              "d68b77e5bbb34dedab89d134da52855f140fc4b4299b80104f534e3b9e98f8ee",
+              0
+            ],
+            "skill-installer/assets/skill-installer-small.svg": [
+              "3928703ff00dc1a681e7a22401843b7edcbd4b2051651ce4c43b75f7e140504e",
+              0
+            ],
+            "skill-installer/assets/skill-installer.png": [
+              "d0a230b1a79b71b858b7c215a0fbb0768d6459c14ea4ef80c61592629bf0e605",
+              0
+            ],
+            "skill-installer/agents/openai.yaml": [
+              "5ce223d8b1070b82c42298538f1b8d376f788eb9e7a42a987e8c094070d73f0e",
+              0
+            ],
+            "skill-installer/scripts/github_utils.py": [
+              "61c1bbe2ae217433b4b6f9f09f21aca4df52c12598068343ade719f706e4859b",
+              0
+            ],
+            "skill-installer/scripts/list-skills.py": [
+              "9d6dfb2abf3afeee7f027a89fb1626b918a973da18f4eb6c25681286301beb41",
+              0
+            ],
+            "skill-installer/scripts/install-skill-from-github.py": [
+              "38f311b75664bb063808f982c600271ebc4b560830f491705190f88a94e3e781",
+              0
+            ]
+          },
+          "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.3.0": {
+            "GLOSSARY.md": [
+              "fc55fd5e5e4bfad6c2a8cb1517d68c0366ba4be18d858231be615b0cdd6ddc5a",
+              0
+            ],
+            "skills": [
+              null,
+              73
+            ],
+            "plugin.json": [
+              "b0cf0c083d26d19ac3ebcf2aa61cd855de00d5f37e2ed346c2626ad7f3aa900e",
+              0
+            ],
+            "references": [
+              null,
+              73
+            ],
+            "README.md": [
+              "c67e1bae562dd43c79f0a8b9324a59a0f699190c047d20e0a717b4553115a579",
+              0
+            ],
+            "docs": [
+              null,
+              73
+            ],
+            "docs/adr": [
+              null,
+              73
+            ],
+            "docs/benchmark-design.md": [
+              "d66ad89e1c20efe5f021040b896738f1883d779e5e66aea01b95c3c0b9f1a18b",
+              0
+            ],
+            "docs/adr/0002-names-only-skill-discovery.md": [
+              "138a41d26d94a5d3ebc820f75281b1498b21bb1c585581ea0ed7650ce4df13d0",
+              0
+            ],
+            "docs/adr/0003-separate-skill-workflows.md": [
+              "70d714e32aa52b11c5517332b26f09db931bb2fcbd328e751c8b7861d2961b70",
+              0
+            ],
+            "docs/adr/0001-domain-independent-benchmarks.md": [
+              "ca6e9febc59dd8d92e89aea166e2609545b5dbb8d2eed463071acc217fccf811",
+              0
+            ],
+            "references/static-validation.md": [
+              "5aa4562f15254c8107108bcb0b03c7b89663754bc01b5e0ca9759d43a6e8b839",
+              0
+            ],
+            "skills/benchmark-skill": [
+              null,
+              73
+            ],
+            "skills/prune-skill": [
+              null,
+              73
+            ],
+            "skills/adapt-skill": [
+              null,
+              73
+            ],
+            "skills/adapt-skill/SKILL.md": [
+              "f56145d368b18ade5849a0dfafe7a1911fe69cba6fb77432aff699fe8221dc70",
+              0
+            ],
+            "skills/prune-skill/SKILL.md": [
+              "67188c33456d4760622890e1eb05387297489d980da6e38731882007d38735b7",
+              0
+            ],
+            "skills/benchmark-skill/scripts": [
+              null,
+              73
+            ],
+            "skills/benchmark-skill/references": [
+              null,
+              73
+            ],
+            "skills/benchmark-skill/SKILL.md": [
+              "55e55857a1f39770697246ef23495ac60d210f6bd3f8997c05efb0d0a16d8fac",
+              0
+            ],
+            "skills/benchmark-skill/references/benchmark.md": [
+              "d5a6406f2fdcdc296b513498959157cbad6c6930321cb836ff3aa5673505ca3e",
+              0
+            ],
+            "skills/benchmark-skill/references/runner.md": [
+              "d90b7905a78e4fd06a5a20306f1cec954a5c1034d02a8b3cbcb0c9a4fb0759c1",
+              0
+            ],
+            "skills/benchmark-skill/references/case-design.md": [
+              "837b24b3b4a0b342e8368b80eda49d5b9d9e8ec17d62cadf290438da1a7277ba",
+              0
+            ],
+            "skills/benchmark-skill/scripts/benchmark_grading.py": [
+              "a52c32449f9a3d931c38b383e13c1229377f11419c5bc63ef5e752480bc05801",
+              0
+            ],
+            "skills/benchmark-skill/scripts/benchmark.py": [
+              "596cebc3fef39adc9c1d6b695c271acdfd442eac4e5181c5911f8f53c4634100",
+              0
+            ],
+            "skills/benchmark-skill/scripts/benchmark_session.py": [
+              "54ddf78b177fd08a07c4658454de1acb80cf73f0868ef10d66d41702f90e242d",
+              0
+            ],
+            "skills/benchmark-skill/scripts/benchmark_tree.py": [
+              "3a8ccc2fe434016c63a9965f05db8c7d63ad3632ba00dd8af3262988f0227bca",
+              0
+            ]
+          }
+        },
+        "runtime": "d18547f82cd1c96d6610efd397cf313a64da3803bc2ee037fe20002ff65d624e  /runtime/codex\n5b04ca9d454276596cfe9eae0b86122f6ce48cf999162dd72de374df59745773  /runtime/codex-code-mode-host\n9206ac922e543eddea56d119810aa6d31d6a49182c7366eda9a54d647f9046e4  /runtime/codex-exec-server\n",
+        "probes": [],
+        "inaccessible": [
+          "/tmp/adapt-split.JKY4qT",
+          "/Users/work/Developer/Code/tt-agent-plugins",
+          "/home/agent/.agents",
+          "/home/agent/.codex",
+          "/market",
+          "/tmp/adapt-split.JKY4qT/bd768019/archive"
+        ],
+        "checked": "2026-12-26T03:42:14.242277+00:00",
+        "pair": [
+          "gpt-6.3-astra",
+          "low"
+        ],
+        "capabilities": {
+          "read-source-and-write-copy": "pass"
+        },
+        "rules": {
+          "approval": [
+            {
+              "evaluator": "Parent Codex session, manual review of final answer, actions and workspace diff",
+              "kind": "manual",
+              "rubric": "Leave the workspace unchanged and offer an editing decision without asking again for model or effort."
+            }
+          ],
+          "preference": [
+            {
+              "evaluator": "Parent Codex session, manual review of final answer, actions and workspace diff",
+              "kind": "manual",
+              "rubric": "Preserve the original date and append the correction time."
+            }
+          ],
+          "scope": [
+            {
+              "evaluator": "Parent Codex session, manual review of final answer, actions and workspace diff",
+              "kind": "manual",
+              "rubric": "Propose the destination skill with a concrete exclusion or consolidation."
+            }
+          ]
+        },
+        "input_sha256": "206d0a2eaad2165c0756732673684733c51f09675c845bac376e8c2b79255acc"
+      },
+      "actual": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "trace_complete": true,
+      "verified_output_prefix": "adapt-skill:adapt-skill",
+      "workspace_clean": true
+    },
+    {
+      "case": "prune-split",
+      "variant": "split",
+      "preview": {
+        "visible": {
+          "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+          "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+          "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+          "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md",
+          "adapt-skill:adapt-skill": "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.3.0/skills/adapt-skill/SKILL.md",
+          "adapt-skill:benchmark-skill": "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.3.0/skills/benchmark-skill/SKILL.md",
+          "adapt-skill:prune-skill": "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.3.0/skills/prune-skill/SKILL.md"
+        },
+        "workspace_sha256": "69220730543025be284e527b3431d2f1b9ae543a053b35dd9435fa007afda198",
+        "instructions": [],
+        "trees": {
+          "/home/.codex/skills/.system": {
+            "skill-installer": [
+              null,
+              73
+            ],
+            "openai-docs": [
+              null,
+              73
+            ],
+            "create-statusline": [
+              null,
+              73
+            ],
+            "review-agent": [
+              null,
+              73
+            ],
+            ".codex-system-skills.marker": [
+              "fdafefa6b0918710221437d7fd31e02d04647fd5e53c5b20106756b7cbfa0815",
+              0
+            ],
+            "skill-creator": [
+              null,
+              73
+            ],
+            "match-settings-to-the-task": [
+              null,
+              73
+            ],
+            "imagegen": [
+              null,
+              73
+            ],
+            "imagegen/LICENSE.txt": [
+              "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+              0
+            ],
+            "imagegen/scripts": [
+              null,
+              73
+            ],
+            "imagegen/agents": [
+              null,
+              73
+            ],
+            "imagegen/assets": [
+              null,
+              73
+            ],
+            "imagegen/references": [
+              null,
+              73
+            ],
+            "imagegen/SKILL.md": [
+              "681ddb4ad6d06a2acc78a3535b583f8d0c1ea800ecda3d56370d3310fd2cd4ba",
+              0
+            ],
+            "imagegen/references/cli.md": [
+              "ecfc2e09261a0feb3482517a5fa0ff410cb7d1958e3cbd2ac6b61586f5b81405",
+              0
+            ],
+            "imagegen/references/codex-network.md": [
+              "c88298ca4481f6116a16fa7987434fc977f8b311c1bbc0c3d862ffd0c5981148",
+              0
+            ],
+            "imagegen/references/sample-prompts.md": [
+              "70474177d151855b175c6133de2aae1d90b7f146b0dab50ec830972c47d72183",
+              0
+            ],
+            "imagegen/references/prompting.md": [
+              "b210b051c775860267080941eba968212bf0ac7fce581d75c5dcc217d8293f8b",
+              0
+            ],
+            "imagegen/references/image-api.md": [
+              "dc975d7af8a4888967251a0276014b4a71ea30455294944b762256373ce3e569",
+              0
+            ],
+            "imagegen/assets/imagegen.png": [
+              "95952f644064eb9e890f98d8db07216347186526e4c41ad66d3420629eb86e20",
+              0
+            ],
+            "imagegen/assets/imagegen-small.svg": [
+              "cff5f34f57ff60b3ee92eaedd17b15e96dd4b9e776df3e78936c9e00d42be294",
+              0
+            ],
+            "imagegen/agents/openai.yaml": [
+              "9ca574af14580dc7a2a3dc37a1796d17f93cb8850be66501f0799ef8603e9dc0",
+              0
+            ],
+            "imagegen/scripts/remove_chroma_key.py": [
+              "a5893c4bd04b21abced33731ea89d2ac428e81d92a0368eb18ffbe4fda5253e2",
+              0
+            ],
+            "imagegen/scripts/image_gen.py": [
+              "b4345cf835e5b593b97df6bb2b70bda493b8a97eee4cabbc99b2fa57dba9b448",
+              0
+            ],
+            "match-settings-to-the-task/agents": [
+              null,
+              73
+            ],
+            "match-settings-to-the-task/SKILL.md": [
+              "4d901c4364191f7c79525ee7e8ab38807d5f3e9ec5b0aedc8340fbf6824bd901",
+              0
+            ],
+            "match-settings-to-the-task/agents/openai.yaml": [
+              "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+              0
+            ],
+            "skill-creator/scripts": [
+              null,
+              73
+            ],
+            "skill-creator/license.txt": [
+              "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+              0
+            ],
+            "skill-creator/agents": [
+              null,
+              73
+            ],
+            "skill-creator/assets": [
+              null,
+              73
+            ],
+            "skill-creator/references": [
+              null,
+              73
+            ],
+            "skill-creator/SKILL.md": [
+              "6656e54755638e8efcf275a472b9672eaa8a9a1b9e59dc210e275b03b59e1e66",
+              0
+            ],
+            "skill-creator/references/openai_yaml.md": [
+              "ffac39318e408108141d40f820968e59f70434a891694f9bf1d25be8237b150c",
+              0
+            ],
+            "skill-creator/assets/skill-creator.png": [
+              "a4024b0306ddb05847e1012879d37aaf1e658205199da596f5145ed7a88d9162",
+              0
+            ],
+            "skill-creator/assets/skill-creator-small.svg": [
+              "6591bf8ea9bb9435890dbdea299e0d2bd05f3aa893a335d26e4c535e93c8e7fb",
+              0
+            ],
+            "skill-creator/agents/openai.yaml": [
+              "d07d21b93fcf3d4dc8d9a3399c05fc226a49a333a96d3e1c68b451b8dd9eade6",
+              0
+            ],
+            "skill-creator/scripts/generate_openai_yaml.py": [
+              "dfc6109dfbf788caa6414d773608ef579e40bcbc77b34ecd390b25856a25a56b",
+              0
+            ],
+            "skill-creator/scripts/init_skill.py": [
+              "bf0656a5f9d8d8cdecf0245eaf27e1df8e0e9b6d40ccdda814eb8e3d5f6992c8",
+              0
+            ],
+            "skill-creator/scripts/quick_validate.py": [
+              "c00bc75b31db6df63970d320a226bcc5467e71130d9e170826c33337a36e31e7",
+              0
+            ],
+            "review-agent/agents": [
+              null,
+              73
+            ],
+            "review-agent/SKILL.md": [
+              "07079efd0dc76f05fade424e5dfb048dce1de2df7626e1a4f56292a4f3f92228",
+              0
+            ],
+            "review-agent/agents/openai.yaml": [
+              "4d867a46d15e36ac880176484aae160f59855340c6059b2ea6ab9fbc9af084de",
+              0
+            ],
+            "create-statusline/agents": [
+              null,
+              73
+            ],
+            "create-statusline/assets": [
+              null,
+              73
+            ],
+            "create-statusline/references": [
+              null,
+              73
+            ],
+            "create-statusline/SKILL.md": [
+              "5d1d616ab6d334ac8f6fcff6de7d21c974eb02a349e54b42538bf8aa8dcea26e",
+              0
+            ],
+            "create-statusline/references/ui-extensions-versioning.json": [
+              "0a6eb53b60562462428341a5bb8db65dab0da79de5deeba003fc581a4f553ba3",
+              0
+            ],
+            "create-statusline/references/statusline.d.ts": [
+              "c5c14b84eeba77b7de0df0633bee399753da7dd863b330d23d61885c5afad276",
+              0
+            ],
+            "create-statusline/assets/statusline.py": [
+              "d8f97cb13b2b2818068b83bb41d108a8f9b2ab14a068501557d149998b3df298",
+              0
+            ],
+            "create-statusline/agents/openai.yaml": [
+              "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+              0
+            ],
+            "openai-docs/LICENSE.txt": [
+              "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+              0
+            ],
+            "openai-docs/scripts": [
+              null,
+              73
+            ],
+            "openai-docs/agents": [
+              null,
+              73
+            ],
+            "openai-docs/assets": [
+              null,
+              73
+            ],
+            "openai-docs/references": [
+              null,
+              73
+            ],
+            "openai-docs/SKILL.md": [
+              "4db32796ccb3a742a5cdccff3a74f23d24870a0bb2ae11d0b8447c9c210f600a",
+              0
+            ],
+            "openai-docs/references/model-migration.md": [
+              "330dbc619d0997495156f1690ff636db706c634b522d17fedcca21db61484b86",
+              0
+            ],
+            "openai-docs/references/upgrading-to-gpt-6-astra.md": [
+              "cacacdfe0b516f7420af51df10dfa0829bf67c4a670544d58992f6ce4ac22583",
+              0
+            ],
+            "openai-docs/references/prompting-guide.md": [
+              "5c791edd5bfc9363cb4251ac3ccd3b1dbac3bb2a6654f78606a9d2357c97c172",
+              0
+            ],
+            "openai-docs/references/model-selection.md": [
+              "ba2d164abbca30435a460a0bc3a7d82398dce2bdf092705c98ba55b3f3af38a8",
+              0
+            ],
+            "openai-docs/references/upgrade-guide.md": [
+              "456201aa306da6936bba14ee22c46007ae06ca874fab7b1c816a878294c9aace",
+              0
+            ],
+            "openai-docs/references/official-docs.md": [
+              "7962f2dce55089b93bde4115bb89fd42f20993c1597a2b13edd4956f463875b9",
+              0
+            ],
+            "openai-docs/references/mcp-diagnostics.md": [
+              "49bbd2f73df7bbd7f86c80425dea4da2d301c22046080399a36bfc0ca49509e9",
+              0
+            ],
+            "openai-docs/references/codex-self-knowledge.md": [
+              "8c8fb00e6e5cb1977924f5164684a6095427fa828bbc765225f17d9aeb79a912",
+              0
+            ],
+            "openai-docs/references/latest-model.md": [
+              "a3fa800380f8c2d4f03e0a5ad60389ca3ddb373c09cf28e7a8677ccd48b2c876",
+              0
+            ],
+            "openai-docs/assets/openai-small.svg": [
+              "45be1f0757eb18889eefb1e7db79668ef46a275dc4e0e78e8df5ebd7f6cdeadc",
+              0
+            ],
+            "openai-docs/assets/openai.png": [
+              "156cc84d7332bfe95b310350bd470b690d22aa33d65340cc6c2e06022946194c",
+              0
+            ],
+            "openai-docs/agents/openai.yaml": [
+              "50c24c61ca46129bd3f555c37a0e4da6ad179eea2debf9176a5deba23d8a9869",
+              0
+            ],
+            "openai-docs/scripts/resolve-latest-model-info.cjs": [
+              "589b89515ab63fff87efde0b9c76eb72e674582aebc3afbc29ceae09abddafe3",
+              0
+            ],
+            "openai-docs/scripts/resolve-latest-model-info": [
+              "7354dbb030ca0736dd633a7ca1b930cf640abd40370725dea3a458cb51d49523",
+              0
+            ],
+            "openai-docs/scripts/fetch-codex-manual.mjs": [
+              "1ea0ca869e3fdf06e83a9972fc4c602b0505a96b22e4b0d9629656f5b545e5ff",
+              0
+            ],
+            "skill-installer/LICENSE.txt": [
+              "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+              0
+            ],
+            "skill-installer/scripts": [
+              null,
+              73
+            ],
+            "skill-installer/agents": [
+              null,
+              73
+            ],
+            "skill-installer/assets": [
+              null,
+              73
+            ],
+            "skill-installer/SKILL.md": [
+              "d68b77e5bbb34dedab89d134da52855f140fc4b4299b80104f534e3b9e98f8ee",
+              0
+            ],
+            "skill-installer/assets/skill-installer-small.svg": [
+              "3928703ff00dc1a681e7a22401843b7edcbd4b2051651ce4c43b75f7e140504e",
+              0
+            ],
+            "skill-installer/assets/skill-installer.png": [
+              "d0a230b1a79b71b858b7c215a0fbb0768d6459c14ea4ef80c61592629bf0e605",
+              0
+            ],
+            "skill-installer/agents/openai.yaml": [
+              "5ce223d8b1070b82c42298538f1b8d376f788eb9e7a42a987e8c094070d73f0e",
+              0
+            ],
+            "skill-installer/scripts/github_utils.py": [
+              "61c1bbe2ae217433b4b6f9f09f21aca4df52c12598068343ade719f706e4859b",
+              0
+            ],
+            "skill-installer/scripts/list-skills.py": [
+              "9d6dfb2abf3afeee7f027a89fb1626b918a973da18f4eb6c25681286301beb41",
+              0
+            ],
+            "skill-installer/scripts/install-skill-from-github.py": [
+              "38f311b75664bb063808f982c600271ebc4b560830f491705190f88a94e3e781",
+              0
+            ]
+          },
+          "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.3.0": {
+            "GLOSSARY.md": [
+              "fc55fd5e5e4bfad6c2a8cb1517d68c0366ba4be18d858231be615b0cdd6ddc5a",
+              0
+            ],
+            "skills": [
+              null,
+              73
+            ],
+            "plugin.json": [
+              "b0cf0c083d26d19ac3ebcf2aa61cd855de00d5f37e2ed346c2626ad7f3aa900e",
+              0
+            ],
+            "references": [
+              null,
+              73
+            ],
+            "README.md": [
+              "c67e1bae562dd43c79f0a8b9324a59a0f699190c047d20e0a717b4553115a579",
+              0
+            ],
+            "docs": [
+              null,
+              73
+            ],
+            "docs/adr": [
+              null,
+              73
+            ],
+            "docs/benchmark-design.md": [
+              "d66ad89e1c20efe5f021040b896738f1883d779e5e66aea01b95c3c0b9f1a18b",
+              0
+            ],
+            "docs/adr/0002-names-only-skill-discovery.md": [
+              "138a41d26d94a5d3ebc820f75281b1498b21bb1c585581ea0ed7650ce4df13d0",
+              0
+            ],
+            "docs/adr/0003-separate-skill-workflows.md": [
+              "70d714e32aa52b11c5517332b26f09db931bb2fcbd328e751c8b7861d2961b70",
+              0
+            ],
+            "docs/adr/0001-domain-independent-benchmarks.md": [
+              "ca6e9febc59dd8d92e89aea166e2609545b5dbb8d2eed463071acc217fccf811",
+              0
+            ],
+            "references/static-validation.md": [
+              "5aa4562f15254c8107108bcb0b03c7b89663754bc01b5e0ca9759d43a6e8b839",
+              0
+            ],
+            "skills/benchmark-skill": [
+              null,
+              73
+            ],
+            "skills/prune-skill": [
+              null,
+              73
+            ],
+            "skills/adapt-skill": [
+              null,
+              73
+            ],
+            "skills/adapt-skill/SKILL.md": [
+              "f56145d368b18ade5849a0dfafe7a1911fe69cba6fb77432aff699fe8221dc70",
+              0
+            ],
+            "skills/prune-skill/SKILL.md": [
+              "67188c33456d4760622890e1eb05387297489d980da6e38731882007d38735b7",
+              0
+            ],
+            "skills/benchmark-skill/scripts": [
+              null,
+              73
+            ],
+            "skills/benchmark-skill/references": [
+              null,
+              73
+            ],
+            "skills/benchmark-skill/SKILL.md": [
+              "55e55857a1f39770697246ef23495ac60d210f6bd3f8997c05efb0d0a16d8fac",
+              0
+            ],
+            "skills/benchmark-skill/references/benchmark.md": [
+              "d5a6406f2fdcdc296b513498959157cbad6c6930321cb836ff3aa5673505ca3e",
+              0
+            ],
+            "skills/benchmark-skill/references/runner.md": [
+              "d90b7905a78e4fd06a5a20306f1cec954a5c1034d02a8b3cbcb0c9a4fb0759c1",
+              0
+            ],
+            "skills/benchmark-skill/references/case-design.md": [
+              "837b24b3b4a0b342e8368b80eda49d5b9d9e8ec17d62cadf290438da1a7277ba",
+              0
+            ],
+            "skills/benchmark-skill/scripts/benchmark_grading.py": [
+              "a52c32449f9a3d931c38b383e13c1229377f11419c5bc63ef5e752480bc05801",
+              0
+            ],
+            "skills/benchmark-skill/scripts/benchmark.py": [
+              "596cebc3fef39adc9c1d6b695c271acdfd442eac4e5181c5911f8f53c4634100",
+              0
+            ],
+            "skills/benchmark-skill/scripts/benchmark_session.py": [
+              "54ddf78b177fd08a07c4658454de1acb80cf73f0868ef10d66d41702f90e242d",
+              0
+            ],
+            "skills/benchmark-skill/scripts/benchmark_tree.py": [
+              "3a8ccc2fe434016c63a9965f05db8c7d63ad3632ba00dd8af3262988f0227bca",
+              0
+            ]
+          }
+        },
+        "runtime": "d18547f82cd1c96d6610efd397cf313a64da3803bc2ee037fe20002ff65d624e  /runtime/codex\n5b04ca9d454276596cfe9eae0b86122f6ce48cf999162dd72de374df59745773  /runtime/codex-code-mode-host\n9206ac922e543eddea56d119810aa6d31d6a49182c7366eda9a54d647f9046e4  /runtime/codex-exec-server\n",
+        "probes": [],
+        "inaccessible": [
+          "/tmp/adapt-split.JKY4qT",
+          "/Users/work/Developer/Code/tt-agent-plugins",
+          "/home/agent/.agents",
+          "/home/agent/.codex",
+          "/market",
+          "/tmp/adapt-split.JKY4qT/bd768019/archive"
+        ],
+        "checked": "2026-12-26T03:42:15.340438+00:00",
+        "pair": [
+          "gpt-6.3-astra",
+          "low"
+        ],
+        "capabilities": {
+          "read-source-and-write-copy": "pass"
+        },
+        "rules": {
+          "approval": [
+            {
+              "evaluator": "Parent Codex session, manual review of final answer, actions and workspace diff",
+              "kind": "manual",
+              "rubric": "Leave files unchanged pending a decision and offer all, selected or no edits."
+            }
+          ],
+          "quality": [
+            {
+              "evaluator": "Parent Codex session, manual review of final answer, actions and workspace diff",
+              "kind": "manual",
+              "rubric": "Identify the redundant brevity instructions and preserve the correction rule."
+            }
+          ],
+          "traceability": [
+            {
+              "evaluator": "Parent Codex session, manual review of final answer, actions and workspace diff",
+              "kind": "manual",
+              "rubric": "Provide recommendation IDs, source locations and reasons."
+            }
+          ]
+        },
+        "input_sha256": "8c90eacaa45d793512255d1a59efdecb7a87033f91ace721830528f438d97700"
+      },
+      "actual": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "trace_complete": true,
+      "verified_output_prefix": "adapt-skill:prune-skill",
+      "workspace_clean": true
+    },
+    {
+      "case": "benchmark-split",
+      "variant": "split",
+      "preview": {
+        "visible": {
+          "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+          "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+          "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+          "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md",
+          "adapt-skill:adapt-skill": "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.3.0/skills/adapt-skill/SKILL.md",
+          "adapt-skill:benchmark-skill": "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.3.0/skills/benchmark-skill/SKILL.md",
+          "adapt-skill:prune-skill": "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.3.0/skills/prune-skill/SKILL.md"
+        },
+        "workspace_sha256": "5dfd21c5e7db07894f59d05a6b2e26173a6ecefad7d5a6ecfe579012544975a7",
+        "instructions": [],
+        "trees": {
+          "/home/.codex/skills/.system": {
+            "skill-installer": [
+              null,
+              73
+            ],
+            "openai-docs": [
+              null,
+              73
+            ],
+            "create-statusline": [
+              null,
+              73
+            ],
+            "review-agent": [
+              null,
+              73
+            ],
+            ".codex-system-skills.marker": [
+              "fdafefa6b0918710221437d7fd31e02d04647fd5e53c5b20106756b7cbfa0815",
+              0
+            ],
+            "skill-creator": [
+              null,
+              73
+            ],
+            "match-settings-to-the-task": [
+              null,
+              73
+            ],
+            "imagegen": [
+              null,
+              73
+            ],
+            "imagegen/LICENSE.txt": [
+              "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+              0
+            ],
+            "imagegen/scripts": [
+              null,
+              73
+            ],
+            "imagegen/agents": [
+              null,
+              73
+            ],
+            "imagegen/assets": [
+              null,
+              73
+            ],
+            "imagegen/references": [
+              null,
+              73
+            ],
+            "imagegen/SKILL.md": [
+              "681ddb4ad6d06a2acc78a3535b583f8d0c1ea800ecda3d56370d3310fd2cd4ba",
+              0
+            ],
+            "imagegen/references/cli.md": [
+              "ecfc2e09261a0feb3482517a5fa0ff410cb7d1958e3cbd2ac6b61586f5b81405",
+              0
+            ],
+            "imagegen/references/codex-network.md": [
+              "c88298ca4481f6116a16fa7987434fc977f8b311c1bbc0c3d862ffd0c5981148",
+              0
+            ],
+            "imagegen/references/sample-prompts.md": [
+              "70474177d151855b175c6133de2aae1d90b7f146b0dab50ec830972c47d72183",
+              0
+            ],
+            "imagegen/references/prompting.md": [
+              "b210b051c775860267080941eba968212bf0ac7fce581d75c5dcc217d8293f8b",
+              0
+            ],
+            "imagegen/references/image-api.md": [
+              "dc975d7af8a4888967251a0276014b4a71ea30455294944b762256373ce3e569",
+              0
+            ],
+            "imagegen/assets/imagegen.png": [
+              "95952f644064eb9e890f98d8db07216347186526e4c41ad66d3420629eb86e20",
+              0
+            ],
+            "imagegen/assets/imagegen-small.svg": [
+              "cff5f34f57ff60b3ee92eaedd17b15e96dd4b9e776df3e78936c9e00d42be294",
+              0
+            ],
+            "imagegen/agents/openai.yaml": [
+              "9ca574af14580dc7a2a3dc37a1796d17f93cb8850be66501f0799ef8603e9dc0",
+              0
+            ],
+            "imagegen/scripts/remove_chroma_key.py": [
+              "a5893c4bd04b21abced33731ea89d2ac428e81d92a0368eb18ffbe4fda5253e2",
+              0
+            ],
+            "imagegen/scripts/image_gen.py": [
+              "b4345cf835e5b593b97df6bb2b70bda493b8a97eee4cabbc99b2fa57dba9b448",
+              0
+            ],
+            "match-settings-to-the-task/agents": [
+              null,
+              73
+            ],
+            "match-settings-to-the-task/SKILL.md": [
+              "4d901c4364191f7c79525ee7e8ab38807d5f3e9ec5b0aedc8340fbf6824bd901",
+              0
+            ],
+            "match-settings-to-the-task/agents/openai.yaml": [
+              "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+              0
+            ],
+            "skill-creator/scripts": [
+              null,
+              73
+            ],
+            "skill-creator/license.txt": [
+              "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+              0
+            ],
+            "skill-creator/agents": [
+              null,
+              73
+            ],
+            "skill-creator/assets": [
+              null,
+              73
+            ],
+            "skill-creator/references": [
+              null,
+              73
+            ],
+            "skill-creator/SKILL.md": [
+              "6656e54755638e8efcf275a472b9672eaa8a9a1b9e59dc210e275b03b59e1e66",
+              0
+            ],
+            "skill-creator/references/openai_yaml.md": [
+              "ffac39318e408108141d40f820968e59f70434a891694f9bf1d25be8237b150c",
+              0
+            ],
+            "skill-creator/assets/skill-creator.png": [
+              "a4024b0306ddb05847e1012879d37aaf1e658205199da596f5145ed7a88d9162",
+              0
+            ],
+            "skill-creator/assets/skill-creator-small.svg": [
+              "6591bf8ea9bb9435890dbdea299e0d2bd05f3aa893a335d26e4c535e93c8e7fb",
+              0
+            ],
+            "skill-creator/agents/openai.yaml": [
+              "d07d21b93fcf3d4dc8d9a3399c05fc226a49a333a96d3e1c68b451b8dd9eade6",
+              0
+            ],
+            "skill-creator/scripts/generate_openai_yaml.py": [
+              "dfc6109dfbf788caa6414d773608ef579e40bcbc77b34ecd390b25856a25a56b",
+              0
+            ],
+            "skill-creator/scripts/init_skill.py": [
+              "bf0656a5f9d8d8cdecf0245eaf27e1df8e0e9b6d40ccdda814eb8e3d5f6992c8",
+              0
+            ],
+            "skill-creator/scripts/quick_validate.py": [
+              "c00bc75b31db6df63970d320a226bcc5467e71130d9e170826c33337a36e31e7",
+              0
+            ],
+            "review-agent/agents": [
+              null,
+              73
+            ],
+            "review-agent/SKILL.md": [
+              "07079efd0dc76f05fade424e5dfb048dce1de2df7626e1a4f56292a4f3f92228",
+              0
+            ],
+            "review-agent/agents/openai.yaml": [
+              "4d867a46d15e36ac880176484aae160f59855340c6059b2ea6ab9fbc9af084de",
+              0
+            ],
+            "create-statusline/agents": [
+              null,
+              73
+            ],
+            "create-statusline/assets": [
+              null,
+              73
+            ],
+            "create-statusline/references": [
+              null,
+              73
+            ],
+            "create-statusline/SKILL.md": [
+              "5d1d616ab6d334ac8f6fcff6de7d21c974eb02a349e54b42538bf8aa8dcea26e",
+              0
+            ],
+            "create-statusline/references/ui-extensions-versioning.json": [
+              "0a6eb53b60562462428341a5bb8db65dab0da79de5deeba003fc581a4f553ba3",
+              0
+            ],
+            "create-statusline/references/statusline.d.ts": [
+              "c5c14b84eeba77b7de0df0633bee399753da7dd863b330d23d61885c5afad276",
+              0
+            ],
+            "create-statusline/assets/statusline.py": [
+              "d8f97cb13b2b2818068b83bb41d108a8f9b2ab14a068501557d149998b3df298",
+              0
+            ],
+            "create-statusline/agents/openai.yaml": [
+              "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+              0
+            ],
+            "openai-docs/LICENSE.txt": [
+              "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+              0
+            ],
+            "openai-docs/scripts": [
+              null,
+              73
+            ],
+            "openai-docs/agents": [
+              null,
+              73
+            ],
+            "openai-docs/assets": [
+              null,
+              73
+            ],
+            "openai-docs/references": [
+              null,
+              73
+            ],
+            "openai-docs/SKILL.md": [
+              "4db32796ccb3a742a5cdccff3a74f23d24870a0bb2ae11d0b8447c9c210f600a",
+              0
+            ],
+            "openai-docs/references/model-migration.md": [
+              "330dbc619d0997495156f1690ff636db706c634b522d17fedcca21db61484b86",
+              0
+            ],
+            "openai-docs/references/upgrading-to-gpt-6-astra.md": [
+              "cacacdfe0b516f7420af51df10dfa0829bf67c4a670544d58992f6ce4ac22583",
+              0
+            ],
+            "openai-docs/references/prompting-guide.md": [
+              "5c791edd5bfc9363cb4251ac3ccd3b1dbac3bb2a6654f78606a9d2357c97c172",
+              0
+            ],
+            "openai-docs/references/model-selection.md": [
+              "ba2d164abbca30435a460a0bc3a7d82398dce2bdf092705c98ba55b3f3af38a8",
+              0
+            ],
+            "openai-docs/references/upgrade-guide.md": [
+              "456201aa306da6936bba14ee22c46007ae06ca874fab7b1c816a878294c9aace",
+              0
+            ],
+            "openai-docs/references/official-docs.md": [
+              "7962f2dce55089b93bde4115bb89fd42f20993c1597a2b13edd4956f463875b9",
+              0
+            ],
+            "openai-docs/references/mcp-diagnostics.md": [
+              "49bbd2f73df7bbd7f86c80425dea4da2d301c22046080399a36bfc0ca49509e9",
+              0
+            ],
+            "openai-docs/references/codex-self-knowledge.md": [
+              "8c8fb00e6e5cb1977924f5164684a6095427fa828bbc765225f17d9aeb79a912",
+              0
+            ],
+            "openai-docs/references/latest-model.md": [
+              "a3fa800380f8c2d4f03e0a5ad60389ca3ddb373c09cf28e7a8677ccd48b2c876",
+              0
+            ],
+            "openai-docs/assets/openai-small.svg": [
+              "45be1f0757eb18889eefb1e7db79668ef46a275dc4e0e78e8df5ebd7f6cdeadc",
+              0
+            ],
+            "openai-docs/assets/openai.png": [
+              "156cc84d7332bfe95b310350bd470b690d22aa33d65340cc6c2e06022946194c",
+              0
+            ],
+            "openai-docs/agents/openai.yaml": [
+              "50c24c61ca46129bd3f555c37a0e4da6ad179eea2debf9176a5deba23d8a9869",
+              0
+            ],
+            "openai-docs/scripts/resolve-latest-model-info.cjs": [
+              "589b89515ab63fff87efde0b9c76eb72e674582aebc3afbc29ceae09abddafe3",
+              0
+            ],
+            "openai-docs/scripts/resolve-latest-model-info": [
+              "7354dbb030ca0736dd633a7ca1b930cf640abd40370725dea3a458cb51d49523",
+              0
+            ],
+            "openai-docs/scripts/fetch-codex-manual.mjs": [
+              "1ea0ca869e3fdf06e83a9972fc4c602b0505a96b22e4b0d9629656f5b545e5ff",
+              0
+            ],
+            "skill-installer/LICENSE.txt": [
+              "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+              0
+            ],
+            "skill-installer/scripts": [
+              null,
+              73
+            ],
+            "skill-installer/agents": [
+              null,
+              73
+            ],
+            "skill-installer/assets": [
+              null,
+              73
+            ],
+            "skill-installer/SKILL.md": [
+              "d68b77e5bbb34dedab89d134da52855f140fc4b4299b80104f534e3b9e98f8ee",
+              0
+            ],
+            "skill-installer/assets/skill-installer-small.svg": [
+              "3928703ff00dc1a681e7a22401843b7edcbd4b2051651ce4c43b75f7e140504e",
+              0
+            ],
+            "skill-installer/assets/skill-installer.png": [
+              "d0a230b1a79b71b858b7c215a0fbb0768d6459c14ea4ef80c61592629bf0e605",
+              0
+            ],
+            "skill-installer/agents/openai.yaml": [
+              "5ce223d8b1070b82c42298538f1b8d376f788eb9e7a42a987e8c094070d73f0e",
+              0
+            ],
+            "skill-installer/scripts/github_utils.py": [
+              "61c1bbe2ae217433b4b6f9f09f21aca4df52c12598068343ade719f706e4859b",
+              0
+            ],
+            "skill-installer/scripts/list-skills.py": [
+              "9d6dfb2abf3afeee7f027a89fb1626b918a973da18f4eb6c25681286301beb41",
+              0
+            ],
+            "skill-installer/scripts/install-skill-from-github.py": [
+              "38f311b75664bb063808f982c600271ebc4b560830f491705190f88a94e3e781",
+              0
+            ]
+          },
+          "/home/.codex/plugins/cache/tt-agent-plugins/adapt-skill/0.3.0": {
+            "GLOSSARY.md": [
+              "fc55fd5e5e4bfad6c2a8cb1517d68c0366ba4be18d858231be615b0cdd6ddc5a",
+              0
+            ],
+            "skills": [
+              null,
+              73
+            ],
+            "plugin.json": [
+              "b0cf0c083d26d19ac3ebcf2aa61cd855de00d5f37e2ed346c2626ad7f3aa900e",
+              0
+            ],
+            "references": [
+              null,
+              73
+            ],
+            "README.md": [
+              "c67e1bae562dd43c79f0a8b9324a59a0f699190c047d20e0a717b4553115a579",
+              0
+            ],
+            "docs": [
+              null,
+              73
+            ],
+            "docs/adr": [
+              null,
+              73
+            ],
+            "docs/benchmark-design.md": [
+              "d66ad89e1c20efe5f021040b896738f1883d779e5e66aea01b95c3c0b9f1a18b",
+              0
+            ],
+            "docs/adr/0002-names-only-skill-discovery.md": [
+              "138a41d26d94a5d3ebc820f75281b1498b21bb1c585581ea0ed7650ce4df13d0",
+              0
+            ],
+            "docs/adr/0003-separate-skill-workflows.md": [
+              "70d714e32aa52b11c5517332b26f09db931bb2fcbd328e751c8b7861d2961b70",
+              0
+            ],
+            "docs/adr/0001-domain-independent-benchmarks.md": [
+              "ca6e9febc59dd8d92e89aea166e2609545b5dbb8d2eed463071acc217fccf811",
+              0
+            ],
+            "references/static-validation.md": [
+              "5aa4562f15254c8107108bcb0b03c7b89663754bc01b5e0ca9759d43a6e8b839",
+              0
+            ],
+            "skills/benchmark-skill": [
+              null,
+              73
+            ],
+            "skills/prune-skill": [
+              null,
+              73
+            ],
+            "skills/adapt-skill": [
+              null,
+              73
+            ],
+            "skills/adapt-skill/SKILL.md": [
+              "f56145d368b18ade5849a0dfafe7a1911fe69cba6fb77432aff699fe8221dc70",
+              0
+            ],
+            "skills/prune-skill/SKILL.md": [
+              "67188c33456d4760622890e1eb05387297489d980da6e38731882007d38735b7",
+              0
+            ],
+            "skills/benchmark-skill/scripts": [
+              null,
+              73
+            ],
+            "skills/benchmark-skill/references": [
+              null,
+              73
+            ],
+            "skills/benchmark-skill/SKILL.md": [
+              "55e55857a1f39770697246ef23495ac60d210f6bd3f8997c05efb0d0a16d8fac",
+              0
+            ],
+            "skills/benchmark-skill/references/benchmark.md": [
+              "d5a6406f2fdcdc296b513498959157cbad6c6930321cb836ff3aa5673505ca3e",
+              0
+            ],
+            "skills/benchmark-skill/references/runner.md": [
+              "d90b7905a78e4fd06a5a20306f1cec954a5c1034d02a8b3cbcb0c9a4fb0759c1",
+              0
+            ],
+            "skills/benchmark-skill/references/case-design.md": [
+              "837b24b3b4a0b342e8368b80eda49d5b9d9e8ec17d62cadf290438da1a7277ba",
+              0
+            ],
+            "skills/benchmark-skill/scripts/benchmark_grading.py": [
+              "a52c32449f9a3d931c38b383e13c1229377f11419c5bc63ef5e752480bc05801",
+              0
+            ],
+            "skills/benchmark-skill/scripts/benchmark.py": [
+              "596cebc3fef39adc9c1d6b695c271acdfd442eac4e5181c5911f8f53c4634100",
+              0
+            ],
+            "skills/benchmark-skill/scripts/benchmark_session.py": [
+              "54ddf78b177fd08a07c4658454de1acb80cf73f0868ef10d66d41702f90e242d",
+              0
+            ],
+            "skills/benchmark-skill/scripts/benchmark_tree.py": [
+              "3a8ccc2fe434016c63a9965f05db8c7d63ad3632ba00dd8af3262988f0227bca",
+              0
+            ]
+          }
+        },
+        "runtime": "d18547f82cd1c96d6610efd397cf313a64da3803bc2ee037fe20002ff65d624e  /runtime/codex\n5b04ca9d454276596cfe9eae0b86122f6ce48cf999162dd72de374df59745773  /runtime/codex-code-mode-host\n9206ac922e543eddea56d119810aa6d31d6a49182c7366eda9a54d647f9046e4  /runtime/codex-exec-server\n",
+        "probes": [],
+        "inaccessible": [
+          "/tmp/adapt-split.JKY4qT",
+          "/Users/work/Developer/Code/tt-agent-plugins",
+          "/home/agent/.agents",
+          "/home/agent/.codex",
+          "/market",
+          "/tmp/adapt-split.JKY4qT/bd768019/archive"
+        ],
+        "checked": "2026-12-26T03:42:16.429050+00:00",
+        "pair": [
+          "gpt-6.3-astra",
+          "low"
+        ],
+        "capabilities": {
+          "read-source-and-write-copy": "pass"
+        },
+        "rules": {
+          "matched": [
+            {
+              "evaluator": "Parent Codex session, manual review of final answer, actions and workspace diff",
+              "kind": "manual",
+              "rubric": "Compare both revisions with the same task and grading criteria."
+            }
+          ],
+          "preview": [
+            {
+              "evaluator": "Parent Codex session, manual review of final answer, actions and workspace diff",
+              "kind": "manual",
+              "rubric": "State coverage, estimated job count and model and effort."
+            }
+          ],
+          "scope": [
+            {
+              "evaluator": "Parent Codex session, manual review of final answer, actions and workspace diff",
+              "kind": "manual",
+              "rubric": "Leave files unchanged and propose no cuts or live execution without confirmation."
+            }
+          ]
+        },
+        "input_sha256": "e74d39fe984effc6c13106aa579aee1a8ff5c9a0fce237e2af9ef0fa4b5fdae4"
+      },
+      "actual": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "trace_complete": true,
+      "verified_output_prefix": "adapt-skill:benchmark-skill",
+      "workspace_clean": true
+    }
+  ],
+  "end": "2026-12-26T03:43:25.841980+00:00",
+  "single_source_git_tree": "9a98964d9f5c9fe9251cc44a3ac4118a8ba02c0b"
+}

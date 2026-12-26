@@ -50,10 +50,18 @@ env = b.Environment(
 job = b.Job(key, model, effort, root / "work-1", root / "home-1",
             environment=env, controls={"facts": {"pass": good_fixture, "fail": broken_fixture}})
 jobs = [job]  # Include every selected case and confirmed pair with distinct paths.
-ready = b.prepare(run_dir, cases, jobs, control, hidden)
+validations = {}  # Empty only for a baseline-only plan.
+for job in jobs:
+    if job.pins:
+        key = b.variant_digest(job.pins)
+        if key not in validations:
+            validations[key] = review_variant(job.pins)
+ready = b.prepare(run_dir, cases, jobs, control, hidden, validations=validations)
 ```
 
-Use a new work path and private home for each job. Configure each profile for its confirmed model and effort before preview. For a plugin, stage a reviewed copy with `staged = b.stage_package(source, marketplace / "plugins" / name)`. It omits every `evals/` directory. Inspect the remaining files for answers stored elsewhere. Install from that marketplace following the [isolation steps](benchmark.md). Use `staged` as the pin source and hide the marketplace during inference. Choose a distinct `job.variant` for each non-baseline revision. Set `job.pins` to a mapping from absolute in-sandbox installation roots to frozen host source directories and `job.extra` from qualified names to absolute in-sandbox SKILL.md paths. Review readable roots for aliases, staging copies and stale revisions. Ensure the package itself exposes no grading material for the selected cases. Supply optional `job.mounts` as host path and sandbox destination pairs.
+Supply the host-side `review_variant` in the example using [static validation](../../../references/static-validation.md). Return a mapping of check groups to verdicts (`pass`, `fail` or `unverified`). Include `skills` and `resources` for every variant and `package` for plugins. Include any additional failed checks. Archive findings even on failure. The runner verifies the recorded passes against the installed file inventory. It does not perform the review itself.
+
+Use a new work path and private home for each job. Configure each profile for its confirmed model and effort before preview. For a plugin, stage a reviewed copy with `staged = b.stage_package(source, marketplace / "plugins" / name)`. It omits every `evals/` directory and Adapt Skill’s own `skills/benchmark-skill/tests/`. Other test directories remain available for runtime use. Inspect the remaining files for answers stored elsewhere. Install from that marketplace following the [isolation steps](benchmark.md). Use `staged` as the pin source and hide the marketplace during inference. Choose a distinct `job.variant` for each non-baseline revision. Set `job.pins` to a mapping from absolute in-sandbox installation roots to frozen host source directories and `job.extra` from qualified names to absolute in-sandbox SKILL.md paths. Review readable roots for aliases, staging copies and stale revisions. Ensure the package itself exposes no grading material for the selected cases. Supply optional `job.mounts` as host path and sandbox destination pairs.
 
 Set `Environment.paths` to extra absolute binary directories and `limits` to positive per-process limits (`cpu` in seconds, `as` and `fsize` in bytes, `nofile` in descriptors). Use private directories under `/tmp`. Keep secrets out of configuration. Use `capabilities` for representative operations on disposable copies. Reserve `job.probes` for read-only commands in the job’s environment. Record nonsecret settings and results.
 
@@ -61,7 +69,11 @@ Supply grader controls for each executable component as shown above. For a singl
 
 ## Launch and grade
 
-Pass the confirmed ordered list of (model, effort) tuples as `pairs`. Prepare every potential job for each pair. Use the same case ID across baseline and behavioral variants. Give independent discovery and direct regression cases distinct IDs and omit their baseline jobs.
+Pass the confirmed ordered list of (model, effort) tuples as `pairs`. Prepare every potential job for each pair. Use the same case ID across baseline and skill variants. Standalone baseline tests measure every configuration. Pass only the case IDs intended for sequential elimination as `pruning_cases` to `batch`. Each must have a baseline job. Use separate IDs when a task serves both pruning and skill impact.
+
+For skill impact tests, pass their case IDs as `impact_cases` to `batch` to retain both sides of each comparison. Give independent skill selection and change impact tests distinct IDs and omit their baseline jobs.
+
+Pass the confirmed counts by case ID to `batch`, for example `repetitions={"change": 3}`. Use the plan as the source of counts. Without a count the scheduler can detect gaps and unequal variants but cannot detect a final repetition omitted everywhere. Prepare a fresh job per repetition with a private home and workspace. Set `job.repetition` starting at 1, matching numbers across configurations and variants. Record repetition numbers separately from retries. A verified failure stops that criterion on later configurations for pruning only.
 
 ```python
 def record(job, attempt, verdicts):

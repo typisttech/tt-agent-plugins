@@ -1,6 +1,6 @@
 # Benchmark design
 
-The [runner](../skills/adapt-skill/references/runner.md) handles preflight, scheduling, session verification and grading. The agent supplies domain-specific tasks, probes and judgments. The [architecture decision](adr/0001-domain-independent-benchmarks.md) explains this boundary. See the [glossary](../GLOSSARY.md) for the vocabulary.
+The [runner](../skills/benchmark-skill/references/runner.md) handles preflight, scheduling, session verification and grading. The agent supplies domain-specific tasks, probes and judgments. The [architecture decision](adr/0001-domain-independent-benchmarks.md) explains this boundary. See the [glossary](../GLOSSARY.md) for the vocabulary.
 
 ## What counts as one measurement?
 
@@ -12,7 +12,7 @@ A benchmark plan combines three independent choices with grading rules and a con
 | Skill variant | Which instructions are available? | Baseline and the adapted plugin at a pinned revision |
 | Benchmark case | What work is requested? | Draft release notes from a list of changes |
 
-Two configurations, two revisions and one direct regression case yield four jobs. If one job runs twice because its first attempt used the wrong revision, the run has five attempts. Only the four completed attempts contribute scores. Repeating this plan tomorrow starts a second run with its own attempts.
+Two configurations, two revisions and one change impact test yield four jobs. If one job runs twice because its first attempt used the wrong revision, the run has five attempts. Only the four completed attempts contribute scores. Repeating this plan tomorrow starts a second run with its own attempts.
 
 The clean runtime used to establish the built-in inventory is a preflight reference. A baseline job uses that inventory to answer a real prompt. Grader controls test the grader without a model call.
 
@@ -38,7 +38,7 @@ Suppose one release-note case tests two pruning candidates. Each has one criteri
 | Group changes by audience | Pass | Pass | Eligible to prune |
 | Disclose breaking changes | Fail | Skipped | Keep the instruction |
 
-The second job still runs because grouping remains undecided. If both criteria had failed on the first configuration, the second job would have no attempt. Only disclosure remains eligible for an upstream comparison. Discovery and direct revision cases without a baseline run independently.
+The second job still runs because grouping remains undecided. If both criteria had failed on the first configuration, the second job would have no attempt. Only disclosure remains undecided for pruning. A skill impact test compares both criteria against a matched baseline. Skill selection and change impact tests without a baseline run independently.
 
 ## Which evidence is missing?
 
@@ -46,11 +46,11 @@ The second job still runs because grouping remains undecided. If both criteria h
 | --- | --- |
 | The session used a different model or saw an unexpected skill | Invalidate the attempt and exclude all its scores |
 | The skill was available but the complete trace shows no activation | Fail a required activation or pass an expected non-activation |
-| The trace cannot establish activation | Leave discovery unverified and preserve independent behavior scores |
+| The trace cannot establish activation | Leave skill selection unverified and preserve independent behavior scores |
 | A grader failed to execute | Leave the affected criterion unverified |
 | A verified answer missed a requirement | Fail that criterion |
 | Token counts are missing | Report the cost gap and keep valid scores |
 
 An invalid attempt leaves every active criterion unverified. A completed attempt can have a mix of verdicts. Only passes and failures contribute to comparisons. Skipping a whole job creates no attempt.
 
-For the operational steps, see [evaluation choices and isolation](../skills/adapt-skill/references/benchmark.md) and [case design](../skills/adapt-skill/references/case-design.md).
+For the operational steps, see [evaluation choices and isolation](../skills/benchmark-skill/references/benchmark.md) and [case design](../skills/benchmark-skill/references/case-design.md).

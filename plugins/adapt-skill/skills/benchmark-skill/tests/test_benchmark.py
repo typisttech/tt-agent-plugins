@@ -1,4 +1,4 @@
-"""Run with python3 -B evals/test_benchmark.py. No live calls."""
+"""Run with python3 -B skills/benchmark-skill/tests/test_benchmark.py. No live calls."""
 
 import json
 import subprocess
@@ -8,8 +8,21 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/adapt-skill/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import benchmark as b
+
+
+def row(kind, **kw):
+    return {"type": kind, "payload": kw}
+
+
+def message(role, text):
+    return row(
+        "response_item",
+        type="message",
+        role=role,
+        content=[{"type": "input_text", "text": text}],
+    )
 
 
 class Benchmark(unittest.TestCase):
@@ -241,6 +254,68 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             with self.assertRaises(ValueError):
                 b._launch(["isolated"], "task", "example-model", "low")
 
+    def test_static_validation_blocks_the_whole_plan(self):
+        baseline = b.Job("sample", "m", "low", self.root / "base", self.root / "home")
+        source = self.root / "plugin"
+        source.mkdir()
+        manifest = source / "plugin.json"
+        manifest.write_text("{}")
+        pins = {"/home/plugin": source}
+        job = b.Job("sample", "m", "low", None, None, pins=pins, variant="new")
+        key = b.variant_digest(pins)
+        passed = {"skills": "pass", "resources": "pass", "package": "pass"}
+        with patch.object(b, "preflight") as preflight:
+            for result in (
+                None,
+                {},
+                {"skills": "pass", "resources": "pass"},
+                passed | {"resources": "fail"},
+                passed | {"package": "unverified"},
+                passed | {"other": "fail"},
+            ):
+                with (
+                    self.subTest(result=result),
+                    self.assertRaisesRegex(ValueError, "static validation.*new"),
+                ):
+                    b.prepare(self.root, {}, [baseline, job], {}, [], validations={key: result})
+            manifest.write_text('{"name":"changed"}')
+            with self.assertRaisesRegex(ValueError, "static validation"):
+                b.prepare(self.root, {}, [job], {}, [], validations={key: passed})
+            preflight.assert_not_called()
+
+    def test_staging_and_preflight_exclude_only_runner_development_tests(self):
+        def check_installation(package):
+            root = "/home/plugin"
+            system = "/home/builtins"
+            control = {"runtime": "same", "trees": {system: {}}, "visible": {}}
+            visible = {"example": root + "/skills/benchmark-skill/SKILL.md"}
+            installed = {system: {}, root: b.tree(package)}
+            b._check_installation(
+                control, "same", system, installed, visible, {root: package}, visible
+            )
+
+        source = self.root / "checkout"
+        runner_tests = Path("skills/benchmark-skill/tests")
+        runtime_test = Path("skills/other/tests/verify.py")
+        for rel in (runner_tests / "test_benchmark.py", runtime_test):
+            (source / rel).parent.mkdir(parents=True)
+            (source / rel).write_text("test data")
+        (source / runner_tests.parent / "SKILL.md").write_text("example")
+        manifest = source / "plugin.json"
+        manifest.write_text('{"name":"adapt-skill"}')
+        # Manually staged files can match their pin and still leak test data.
+        with self.assertRaisesRegex(ValueError, "skills/benchmark-skill/tests"):
+            check_installation(source)
+        staged = b.stage_package(source, self.root / "staged")
+        check_installation(staged)
+        self.assertFalse((staged / runner_tests).exists())
+        self.assertEqual((staged / runtime_test).read_text(), "test data")
+
+        manifest.write_text('{"name":"another-plugin"}')
+        other = b.stage_package(source, self.root / "other")
+        self.assertEqual(b.tree(other), b.tree(source))
+        check_installation(other)
+
     def test_pinned_variant(self):
         work = self.root / "empty"
         work.mkdir()
@@ -265,6 +340,32 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             {"example": path + "/SKILL.md"},
         )
         b.preflight(*args)
+        run = self.root / "validated"
+        case = b.freeze(
+            run,
+            "sample",
+            "hello",
+            "example",
+            "criterion",
+            self.good,
+            {"kind": "manual", "rubric": "clear", "evaluator": "reviewer"},
+        )
+        job = b.Job(
+            "sample",
+            "mock",
+            "low",
+            self.root / "fixture",
+            home,
+            pins=args[5],
+            extra=args[6],
+            variant="installed",
+        )
+        key = b.variant_digest(job.pins)
+        checks = {"skills": "pass", "resources": "pass"}
+        (prepared,) = b.prepare(
+            run, {"sample": case}, [job], control, hidden, validations={key: checks}
+        )
+        self.assertEqual(prepared[1]["static_validation"], {"sha256": key, "checks": checks})
         for folder in (source, installed):
             (folder / "evals").mkdir()
             (folder / "evals/answers.md").write_text("secret rubric")
@@ -307,7 +408,70 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         with self.assertRaises(ValueError):
             b.sandbox(job.work, environment=env)
 
-    def test_matrix(self):
+    def test_standalone_baseline_measures_every_configuration(self):
+        pairs = [("a", "low"), ("b", "low")]
+        jobs = [(b.Job("measure", m, e, None, None), {"rules": {"k": []}}, ()) for m, e in pairs]
+
+        def evaluate(prepared, active):
+            return {"k": "fail" if prepared[0].model == "a" else "pass"}
+
+        rows = list(b.schedule(jobs, pairs, evaluate))
+        self.assertEqual([row["k"] for _, row in rows], ["fail", "pass"])
+
+    def test_mixed_plan_eliminates_only_pruning_cases(self):
+        pairs = [("a", "low"), ("b", "low")]
+        jobs = [
+            (b.Job(case, m, e, None, None, variant=variant), {"rules": {"k": []}}, ())
+            for m, e in pairs
+            for case, variant in (
+                ("prune", "baseline"),
+                ("measure", "baseline"),
+                ("impact", "baseline"),
+                ("impact", "installed"),
+            )
+        ]
+        with (
+            patch.object(b, "launch", return_value={}) as launch,
+            patch.object(b, "score", return_value={"k": "fail"}),
+        ):
+            rows = b.batch(
+                jobs,
+                pairs,
+                None,
+                {},
+                lambda *_: None,
+                pruning_cases=iter(["prune"]),
+                impact_cases=iter(["impact"]),
+            )
+        self.assertEqual(launch.call_count, 7)
+        skipped = [(j.case, j.model) for j, row in rows if row["k"] == "skipped"]
+        self.assertEqual(skipped, [("prune", "b")])
+
+    def test_invalid_pruning_scope_cannot_launch(self):
+        jobs = [
+            (b.Job("impact", "a", "low", None, None, variant=v), {"rules": {"k": []}}, ())
+            for v in ("baseline", "installed")
+        ]
+        for plan, case, impact in [
+            (jobs, "impact", {"impact"}),
+            (jobs, "typo", set()),
+            (jobs[1:], "impact", set()),
+        ]:
+            with (
+                self.subTest(case=case, impact=impact),
+                self.assertRaisesRegex(ValueError, "pruning"),
+            ):
+                list(
+                    b.schedule(
+                        plan,
+                        [("a", "low")],
+                        self.fail_if_evaluated,
+                        pruning_cases={case},
+                        impact_cases=impact,
+                    )
+                )
+
+    def test_pruning_matrix(self):
         pairs = [("a", "low"), ("b", "low"), ("b", "high")]
         ready = [
             (b.Job("case", m, e, None, None), {"rules": {"one": [], "two": []}}, ())
@@ -319,7 +483,7 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             seen.append(active)
             return {"one": "fail", "two": "unverified" if len(seen) == 1 else "fail"}
 
-        rows = list(b.schedule(ready[::-1], pairs, evaluate))
+        rows = list(b.schedule(ready[::-1], pairs, evaluate, pruning_cases={"case"}))
         self.assertEqual(seen, [["one", "two"], ["two"]])
         self.assertEqual(rows[0][1], {"one": "fail", "two": "unverified"})
         self.assertEqual(rows[1][1], {"one": "skipped", "two": "fail"})
@@ -357,7 +521,7 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
                 for k in active
             }
 
-        rows = list(b.schedule(jobs, pairs, evaluate))
+        rows = list(b.schedule(jobs, pairs, evaluate, pruning_cases={"writing", "redundant"}))
         self.assertEqual([x[2] for x in calls[:4]], ["baseline"] * 4)
         self.assertEqual(calls[2], ("writing", "b", "baseline", ["one"]))
         self.assertEqual([x[3] for x in calls[4:] if x[0] == "writing"], [["two"]] * 4)
@@ -370,7 +534,88 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         )
         self.assertFalse(any(x[0] == "redundant" and x[2] == "adapted" for x in calls))
 
-    def test_session_and_grading(self):
+    def test_impact_iterator_keeps_installed_regression(self):
+        jobs = [
+            (b.Job("impact", "a", "low", None, None, variant=v), {"rules": {"one": []}}, ())
+            for v in ("baseline", "installed")
+        ]
+
+        def evaluate(prepared, active):
+            return {"one": "pass" if prepared[0].variant == "baseline" else "fail"}
+
+        rows = b.schedule(jobs, [("a", "low")], evaluate, impact_cases=iter(["impact"]))
+        self.assertEqual([scores["one"] for _, scores in rows], ["pass", "fail"])
+
+    def test_change_impact_repetition_plan(self):
+        pairs = [("a", "low"), ("b", "high")]
+
+        def matrix(old, new):
+            return [
+                (
+                    b.Job("change", m, e, None, None, variant=v, repetition=r),
+                    {"rules": {"k": []}},
+                    (),
+                )
+                for m, e in pairs
+                for v, repeats in (("old", old), ("new", new))
+                for r in repeats
+            ]
+
+        for old, new in [
+            ([1, 2], [1]),
+            ([2], [2]),
+            ([1, 3], [1, 3]),
+            ([True], [True]),
+            ([1.5], [1.5]),
+        ]:
+            with self.subTest(old=old, new=new), self.assertRaisesRegex(ValueError, "repetition"):
+                list(b.schedule(matrix(old, new), pairs, self.fail_if_evaluated))
+
+        with patch.object(b, "launch") as launch:
+            with self.assertRaisesRegex(ValueError, "repetition"):
+                b.batch(matrix([1], [1]), pairs, None, {}, None, repetitions={"change": 2})
+            launch.assert_not_called()
+
+        rows = list(
+            b.schedule(
+                matrix([2, 1], [1, 2]), pairs, lambda *_: {"k": "pass"}, repetitions={"change": 2}
+            )
+        )
+        self.assertEqual(len(rows), 8)
+
+    def fail_if_evaluated(self, *_):
+        self.fail("invalid plan reached evaluation")
+
+    def test_repeated_baselines_and_matched_impact(self):
+        pairs = [("a", "low"), ("b", "low")]
+        jobs = [
+            (
+                b.Job("case", m, e, None, None, variant=v, repetition=r),
+                {"rules": {"one": [], "two": []}},
+                (),
+            )
+            for m, e in pairs
+            for v in ("baseline", "installed")
+            for r in (1, 2)
+        ]
+
+        def evaluate(prepared, active):
+            job = prepared[0]
+            failed = job.model == "a" and job.repetition == 1
+            return {k: "fail" if failed and k == "one" else "pass" for k in active}
+
+        rows = [row for _, row in b.schedule(jobs, pairs, evaluate, pruning_cases={"case"})]
+        self.assertEqual([row["one"] for row in rows[:4]], ["fail", "pass", "skipped", "skipped"])
+        self.assertTrue(
+            all(row["two"] == "skipped" and row["one"] in ("pass", "fail") for row in rows[4:])
+        )
+        matched = list(b.schedule(jobs, pairs, evaluate, impact_cases={"case"}))
+        self.assertEqual(len(matched), 8)
+        self.assertFalse(any("skipped" in row.values() for _, row in matched))
+        with self.assertRaisesRegex(ValueError, "unmatched"):
+            list(b.schedule(jobs[:3], pairs[:1], evaluate, impact_cases={"case"}))
+
+    def prepare_session(self):
         run = self.root / "run"
         components = {
             "edit": [
@@ -407,18 +652,18 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         prepared = (job, evidence, (None, "rewrite"))
         path = folder / "sessions/rollout-abc.jsonl"
         path.parent.mkdir()
-        inventory = "<skills_instructions>\n- `r0` = `/home/.codex/skills`\n### Available skills\n- example: (file: r0/example/SKILL.md)\n</skills_instructions>"
+        return prepared, cases, skill, path
 
-        def row(kind, **kw):
-            return {"type": kind, "payload": kw}
-
-        def message(role, text):
-            return row(
-                "response_item",
-                type="message",
-                role=role,
-                content=[{"type": "input_text", "text": text}],
-            )
+    def test_session_and_grading(self):
+        run = self.root / "run"
+        prepared, cases, skill, path = self.prepare_session()
+        components = prepared[1]["rules"]
+        file = prepared[1]["visible"]["example"]
+        inventory = (
+            "<skills_instructions>\n- `r0` = `/home/.codex/skills`\n"
+            "### Available skills\n- example: (file: r0/example/SKILL.md)\n"
+            "</skills_instructions>"
+        )
 
         rows = [
             row("session_meta", id="abc"),
@@ -463,22 +708,7 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.assertEqual(
             b.score(prepared, incomplete, run, cases, components)["discovery"], "unverified"
         )
-        attempt["events"].insert(
-            1,
-            {
-                "type": "item.completed",
-                "item": {
-                    "type": "command_execution",
-                    "exit_code": 0,
-                    "command": "cat " + file,
-                    "aggregated_output": skill.read_text(),
-                },
-            },
-        )
-        self.assertEqual(check(rows[:6] + rows[7:])["activation"]["example"], "loaded")
-        attempt["events"][1]["item"]["exit_code"] = 1
-        self.assertEqual(check(rows[:6] + rows[7:])["activation"]["example"], "unverified")
-        attempt["events"].pop(1)
+        self.check_command_reads(attempt, rows, check, file, skill)
         unused = check(rows[:5] + rows[-1:])
         self.assertEqual(b.score(prepared, unused, run, cases, components)["discovery"], "fail")
         for mutation in [
@@ -497,7 +727,37 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         skill.write_text("changed")
         self.assertEqual(check(rows)["status"], "invalid")
 
-    def test_batch_end_to_end(self):
+    def check_command_reads(self, attempt, rows, check, file, skill):
+        attempt["events"].insert(
+            1,
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "exit_code": 0,
+                    "command": "cat " + file,
+                    "aggregated_output": skill.read_text(),
+                },
+            },
+        )
+        self.assertEqual(check(rows[:6] + rows[7:])["activation"]["example"], "loaded")
+        attempt["events"][1]["item"]["exit_code"] = 1
+        self.assertEqual(check(rows[:6] + rows[7:])["activation"]["example"], "unverified")
+        command = attempt["events"][1]["item"]
+        command["command"] = f"/usr/bin/bash -lc 'cat {file}; diff -u old new'"
+        command["aggregated_output"] = skill.read_text() + "\n--- old\n+++ new"
+        self.assertEqual(check(rows[:6] + rows[7:])["activation"]["example"], "loaded")
+        for shell, output in [
+            (f"cat {file}; false", "pinned"),
+            (f"cat {file}.bak; false", skill.read_text()),
+            (f"echo {file}; false", skill.read_text()),
+            (f"cat {file} >/dev/null; false", skill.read_text()),
+        ]:
+            command.update(command=shell, aggregated_output=output)
+            self.assertEqual(check(rows[:6] + rows[7:])["activation"]["example"], "unverified")
+        attempt["events"].pop(1)
+
+    def prepare_batch(self):
         fixture = json.loads(self.good.read_text())
         fixture["files"]["AGENTS.md"] = "Keep the draft local."
         self.good.write_text(json.dumps(fixture))
@@ -539,6 +799,10 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         ]
         ready = b.prepare(run, {"sample": case}, jobs, control, hidden)
 
+        return run, case, pairs, jobs, ready
+
+    def test_batch_end_to_end(self):
+        run, case, pairs, jobs, ready = self.prepare_batch()
         self.assertTrue(ready[0][1]["instructions"])
 
         def simulate(prefix, prompt, model, effort, timeout):
@@ -576,6 +840,7 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
                 {"sample": case},
                 lambda job, a, s: saved.append(a),
                 lambda *args: ("fail", "unclear"),
+                pruning_cases={"sample"},
             )
         self.assertTrue(all(a["status"] == "completed" and "events" not in a for a in saved), saved)
         self.assertEqual(
