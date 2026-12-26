@@ -6,7 +6,7 @@ Measure every requested configuration for standalone baseline tests. Use sequent
 
 Design [realistic tasks and graders](case-design.md) before running. Map each meaningful instruction to at least one criterion. Group independent criteria in realistic tasks and reuse compatible cases and graders across test types. Keep domain-specific cases, fixtures, capability requirements and grading logic with the evaluated project.
 
-For reruns, offer the archived inputs or the current suite if the choice is unclear. Treat history as reference material. For replay, check the selected inputs against their recorded hashes. Disclose missing or reconstructed inputs, including unpinned graders. Leave older runs intact. Never silently substitute current cases.
+For reruns, offer the archived inputs or the current suite if the choice is unclear. Treat history as reference material. For replay, include hash verification in the plan. Verify selected inputs against their recorded hashes before execution. Disclose missing or reconstructed inputs, including unpinned graders. Leave older runs intact. Never silently substitute current cases.
 
 Run fresh unless explicitly asked to reuse verified results matching configurations, inputs, fixtures, criteria and graders. Cite reused evidence and original timestamps.
 

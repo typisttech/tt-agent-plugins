@@ -10,7 +10,7 @@ Reuse the caller's scope and configurations. If scope is open, offer any combina
 | Test | Measurement |
 | --- | --- |
 | Baseline test | Check behavior with only verified runtime built-ins. For pruning, report verdicts by instruction and criterion. |
-| Skill selection test | Use natural prompts without skill names or injected guidance. Score activation and near misses separately from task success. |
+| Skill selection test | Plan and run selection tests with natural prompts that omit skill names and injected guidance. Score activation and near misses separately from task success. |
 | Skill impact test | Compare matched tasks across the baseline and each requested variant. |
 | Change impact test | Compare two revisions on changed cases or the full suite. Report improvements, regressions and unchanged outcomes. |
 
