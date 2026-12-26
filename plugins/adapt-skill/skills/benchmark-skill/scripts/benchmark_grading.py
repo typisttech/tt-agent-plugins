@@ -21,23 +21,28 @@ def grading_rules(criteria, grading, checks):
             if kind in seen or kind not in {"manual", "executable", "trace"}:
                 raise ValueError("unknown or duplicate grading component")
             seen.add(kind)
-            if kind == "manual" and not (part.get("evaluator") and part.get("rubric")):
-                raise ValueError("missing evaluator or rubric")
-            if kind == "executable":
-                script = part.get("script", "verify")
-                if (
-                    Path(script).name != script
-                    or not (checks / script).is_file()
-                    or not os.access(checks / script, os.X_OK)
-                ):
-                    raise ValueError("missing executable grader")
-            if kind == "trace":
-                if "skill" in part:
-                    if not part["skill"] or part.get("expect") not in ("loaded", "unused"):
-                        raise ValueError("invalid activation rule")
-                elif not (part.get("order") or part.get("forbid")):
-                    raise ValueError("missing trace expectation")
+            _validate_component(part, checks)
     return rules
+
+
+def _validate_component(part, checks):
+    kind = part["kind"]
+    if kind == "manual" and not (part.get("evaluator") and part.get("rubric")):
+        raise ValueError("missing evaluator or rubric")
+    if kind == "executable":
+        script = part.get("script", "verify")
+        if (
+            Path(script).name != script
+            or not (checks / script).is_file()
+            or not os.access(checks / script, os.X_OK)
+        ):
+            raise ValueError("missing executable grader")
+    if kind == "trace":
+        if "skill" in part:
+            if not part["skill"] or part.get("expect") not in ("loaded", "unused"):
+                raise ValueError("invalid activation rule")
+        elif not (part.get("order") or part.get("forbid")):
+            raise ValueError("missing trace expectation")
 
 
 def trace_grade(part, attempt):
@@ -105,6 +110,15 @@ def _check_repetitions(keys, impact_cases, repetitions):
             raise ValueError(f"unmatched repetitions for {case}")
 
 
+def _active_criteria(case, rules, matched, baseline, prior_failures, remaining):
+    if matched:
+        return list(rules)
+    elif baseline:
+        return [k for k in rules if (case, k) not in prior_failures]
+    else:
+        return [k for k in rules if (case, k) in remaining]
+
+
 def schedule(ready, pairs, evaluate, *, impact_cases=(), repetitions=None):
     """Resolve every baseline before running eligible variants in confirmed order."""
     impact_cases = frozenset(impact_cases)
@@ -123,12 +137,14 @@ def schedule(ready, pairs, evaluate, *, impact_cases=(), repetitions=None):
                 if (variant == "baseline") != baseline:
                     continue
                 rules = prepared[1]["rules"]
-                if case in impact_cases or case not in baseline_cases:
-                    active = list(rules)
-                elif baseline:
-                    active = [k for k in rules if (case, k) not in prior_failures]
-                else:
-                    active = [k for k in rules if (case, k) in remaining]
+                active = _active_criteria(
+                    case,
+                    rules,
+                    case in impact_cases or case not in baseline_cases,
+                    baseline,
+                    prior_failures,
+                    remaining,
+                )
                 verdicts = evaluate(prepared, active) if active else {}
                 row = {}
                 for k in rules:

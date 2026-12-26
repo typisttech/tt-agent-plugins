@@ -120,6 +120,31 @@ class Environment:
     capabilities: dict = field(default_factory=dict)
 
 
+def _configure_environment(prefix, env):
+    for name, value in env.variables.items():
+        if not re.fullmatch("[A-Za-z_][A-Za-z_0-9]*", name) or name in {
+            "HOME",
+            "CODEX_HOME",
+            "PATH",
+            "LD_PRELOAD",
+            "LD_LIBRARY_PATH",
+            "BASH_ENV",
+            "ENV",
+        }:
+            raise ValueError("reserved environment variable")
+        prefix += ["--setenv", name, str(value)]
+    if any(
+        not Path(path).is_absolute() or ":" in path or ".." in Path(path).parts
+        for path in env.paths
+    ):
+        raise ValueError("use absolute binary directories")
+    prefix += ["--setenv", "PATH", ":".join(("/runtime", "/usr/bin", "/bin", *env.paths))]
+    for directory in env.writable:
+        if not directory.startswith("/tmp/") or ".." in Path(directory).parts:
+            raise ValueError("private writable directories must be under /tmp")
+        prefix += ["--dir", directory]
+
+
 def sandbox(work, *, home=None, checks=None, mounts=(), environment=None):
     """Linux command prefix. Use a dedicated home for inference, no home for grading."""
     prefix = [
@@ -184,36 +209,19 @@ def sandbox(work, *, home=None, checks=None, mounts=(), environment=None):
     for source, dest in mounts:
         prefix += ["--ro-bind", str(Path(source).resolve()), dest]
     env = environment or Environment()
-    for name, value in env.variables.items():
-        if not re.fullmatch("[A-Za-z_][A-Za-z_0-9]*", name) or name in {
-            "HOME",
-            "CODEX_HOME",
-            "PATH",
-            "LD_PRELOAD",
-            "LD_LIBRARY_PATH",
-            "BASH_ENV",
-            "ENV",
-        }:
-            raise ValueError("reserved environment variable")
-        prefix += ["--setenv", name, str(value)]
-    if any(
-        not Path(path).is_absolute() or ":" in path or ".." in Path(path).parts
-        for path in env.paths
-    ):
-        raise ValueError("use absolute binary directories")
-    prefix += ["--setenv", "PATH", ":".join(("/runtime", "/usr/bin", "/bin", *env.paths))]
-    for directory in env.writable:
-        if not directory.startswith("/tmp/") or ".." in Path(directory).parts:
-            raise ValueError("private writable directories must be under /tmp")
-        prefix += ["--dir", directory]
-    if env.limits:
-        limits = []
-        for key, value in env.limits.items():
-            if key not in {"cpu", "as", "nofile", "fsize"} or type(value) is not int or value <= 0:
-                raise ValueError("invalid process limit")
-            limits.append(f"--{key}={value}:{value}")
-        prefix = ["prlimit", *limits, "--", *prefix]
-    return prefix
+    _configure_environment(prefix, env)
+    return _apply_limits(prefix, env.limits)
+
+
+def _apply_limits(prefix, limits):
+    if not limits:
+        return prefix
+    options = []
+    for key, value in limits.items():
+        if key not in {"cpu", "as", "nofile", "fsize"} or type(value) is not int or value <= 0:
+            raise ValueError("invalid process limit")
+        options.append(f"--{key}={value}:{value}")
+    return ["prlimit", *options, "--", *prefix]
 
 
 def run(prefix, *argv, timeout=60, stdin_text=""):
@@ -260,6 +268,49 @@ def check_grader(case, checks, controls, mounts=(), environment=None, script="ve
                 raise ValueError(f"{case} control expected {outcome}, got {actual}")
 
 
+def _check_skill_paths(prefix, trees, visible):
+    found = run(
+        prefix,
+        "find",
+        "/",
+        "(",
+        "-path",
+        "/proc",
+        "-o",
+        "-path",
+        "/dev",
+        ")",
+        "-prune",
+        "-o",
+        "-iname",
+        "SKILL.md",
+        "-print",
+    ).splitlines()
+    expected = {
+        root + "/" + name
+        for root, files in trees.items()
+        for name in files
+        if name.endswith("/SKILL.md") or name == "SKILL.md"
+    }
+    if set(found) != expected or not set(visible.values()) <= expected:
+        raise ValueError(f"unexpected skills: {set(found) ^ expected}, visible={visible}")
+
+
+def _check_installation(control, runtime, system, trees, visible, pins, extra):
+    extra = extra or {}
+    if control["runtime"] != runtime or trees[system] != control["trees"][system]:
+        raise ValueError("runtime or built-ins changed")
+    if control["visible"].keys() & extra.keys() or visible != control["visible"] | extra:
+        raise ValueError(f"unexpected prompt inventory: {visible}")
+    if bool(pins) != bool(extra):
+        raise ValueError("missing expected skills")
+    for root, source in pins.items():
+        if any("evals" in Path(path).parts for path in trees[root]):
+            raise ValueError("remove evals from the staged package before installation")
+        if trees[root] != tree(source):
+            raise ValueError(f"installation differs from {source}")
+
+
 def preflight(prefix, prompt, hidden, probes=(), control=None, pins=None, extra=None, config=()):
     """No inference. pins maps private install roots to reviewed source trees."""
     if not hidden or any(not Path(path).is_absolute() for path in hidden):
@@ -299,31 +350,7 @@ def preflight(prefix, prompt, hidden, probes=(), control=None, pins=None, extra=
     workspace = trees.pop("/work")
     if not all(trees.values()):
         raise ValueError("empty skill installation")
-    found = run(
-        prefix,
-        "find",
-        "/",
-        "(",
-        "-path",
-        "/proc",
-        "-o",
-        "-path",
-        "/dev",
-        ")",
-        "-prune",
-        "-o",
-        "-iname",
-        "SKILL.md",
-        "-print",
-    ).splitlines()
-    expected = {
-        root + "/" + name
-        for root, files in trees.items()
-        for name in files
-        if name.endswith("/SKILL.md") or name == "SKILL.md"
-    }
-    if set(found) != expected or not set(visible.values()) <= expected:
-        raise ValueError(f"unexpected skills: {set(found) ^ expected}, visible={visible}")
+    _check_skill_paths(prefix, trees, visible)
     if control is None:
         if (
             pins
@@ -333,18 +360,7 @@ def preflight(prefix, prompt, hidden, probes=(), control=None, pins=None, extra=
         ):
             raise ValueError("expected clean system control")
     else:
-        extra = extra or {}
-        if control["runtime"] != runtime or trees[system] != control["trees"][system]:
-            raise ValueError("runtime or built-ins changed")
-        if control["visible"].keys() & extra.keys() or visible != control["visible"] | extra:
-            raise ValueError(f"unexpected prompt inventory: {visible}")
-        if bool(pins) != bool(extra):
-            raise ValueError("missing expected skills")
-        for root, source in pins.items():
-            if any("evals" in Path(path).parts for path in trees[root]):
-                raise ValueError("remove evals from the staged package before installation")
-            if trees[root] != tree(source):
-                raise ValueError(f"installation differs from {source}")
+        _check_installation(control, runtime, system, trees, visible, pins, extra)
     return {
         "visible": visible,
         "workspace_sha256": digest(canonical(workspace)),
@@ -429,36 +445,65 @@ def variant_digest(pins):
     return digest(canonical({root: tree(source) for root, source in pins.items()}))
 
 
+def _static_validation(job, validations):
+    if bool(job.pins) == (job.variant == "baseline"):
+        raise ValueError("baseline must be unpinned and variants must have pins")
+    if not job.pins:
+        return None
+    fingerprint = variant_digest(job.pins)
+    checks = (validations or {}).get(fingerprint)
+    required = {"skills", "resources"}
+    if any(
+        (Path(source) / manifest).exists()
+        for source in job.pins.values()
+        for manifest in ("plugin.json", ".codex-plugin/plugin.json")
+    ):
+        required.add("package")
+    if (
+        not isinstance(checks, dict)
+        or not required.issubset(checks)
+        or any(verdict != "pass" for verdict in checks.values())
+    ):
+        raise ValueError(f"static validation missing or unsuccessful for {job.variant}")
+    return {"sha256": fingerprint, "checks": checks.copy()}
+
+
+def _verify_case(run_dir, job, case):
+    if (
+        digest(canonical({k: v for k, v in case.items() if k != "input_sha256"}))
+        != case["input_sha256"]
+    ):
+        raise ValueError("case changed after freezing")
+    fixture = run_dir / "fixtures" / (job.case + ".json")
+    checks = run_dir / "checks" / job.case
+    if digest(fixture.read_bytes()) != case["fixture_sha256"]:
+        raise ValueError("fixture changed")
+    if digest(canonical(tree(checks))) != case["grader_sha256"]:
+        raise ValueError("grader changed")
+    grading = json.loads((checks / "grading.json").read_bytes())
+    rules = grading_rules(case["criteria"], grading, checks)
+    for key, parts in rules.items():
+        for part in parts:
+            if part["kind"] == "executable":
+                controls = job.controls if grading["kind"] == "executable" else job.controls[key]
+                check_grader(
+                    job.case,
+                    checks,
+                    controls,
+                    job.mounts,
+                    job.environment,
+                    part.get("script", "verify"),
+                )
+    return fixture, rules
+
+
 def prepare(run_dir, cases, jobs, control, hidden, *, validations=None):
     """Return launchers only after every instance and grader passes preflight."""
     run_dir = Path(run_dir)
     ready = []
     jobs = list(jobs)
     # Require validation for the entire plan before preparing even the baseline.
-    validated = []
-    for job in jobs:
-        if bool(job.pins) == (job.variant == "baseline"):
-            raise ValueError("baseline must be unpinned and variants must have pins")
-        if not job.pins:
-            validated.append(None)
-            continue
-        fingerprint = variant_digest(job.pins)
-        checks = (validations or {}).get(fingerprint)
-        required = {"skills", "resources"}
-        if any(
-            (Path(source) / manifest).exists()
-            for source in job.pins.values()
-            for manifest in ("plugin.json", ".codex-plugin/plugin.json")
-        ):
-            required.add("package")
-        if (
-            not isinstance(checks, dict)
-            or not required.issubset(checks)
-            or any(verdict != "pass" for verdict in checks.values())
-        ):
-            raise ValueError(f"static validation missing or unsuccessful for {job.variant}")
-        validated.append({"sha256": fingerprint, "checks": checks.copy()})
-
+    validated = [_static_validation(job, validations) for job in jobs]
     homes = set()
     for job, validation in zip(jobs, validated, strict=True):
         home = Path(job.home).resolve()
@@ -468,33 +513,7 @@ def prepare(run_dir, cases, jobs, control, hidden, *, validations=None):
         if not job.model or not job.effort:
             raise ValueError("missing model or effort")
         case = cases[job.case]
-        if (
-            digest(canonical({k: v for k, v in case.items() if k != "input_sha256"}))
-            != case["input_sha256"]
-        ):
-            raise ValueError("case changed after freezing")
-        fixture = run_dir / "fixtures" / (job.case + ".json")
-        checks = run_dir / "checks" / job.case
-        if digest(fixture.read_bytes()) != case["fixture_sha256"]:
-            raise ValueError("fixture changed")
-        if digest(canonical(tree(checks))) != case["grader_sha256"]:
-            raise ValueError("grader changed")
-        grading = json.loads((checks / "grading.json").read_bytes())
-        rules = grading_rules(case["criteria"], grading, checks)
-        for key, parts in rules.items():
-            for part in parts:
-                if part["kind"] == "executable":
-                    controls = (
-                        job.controls if grading["kind"] == "executable" else job.controls[key]
-                    )
-                    check_grader(
-                        job.case,
-                        checks,
-                        controls,
-                        job.mounts,
-                        job.environment,
-                        part.get("script", "verify"),
-                    )
+        fixture, rules = _verify_case(run_dir, job, case)
         materialize(fixture, job.work)
         workspace_sha256 = digest(canonical(tree(job.work, modes=0o777)))
         prefix = sandbox(job.work, home=job.home, mounts=job.mounts, environment=job.environment)
