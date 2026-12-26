@@ -2,7 +2,7 @@
 
 ## Compatibility and scope
 
-Assume Go 1.26 or later. Check the owning module's `go.mod` and each file's build constraints. The installed toolchain can be newer than the module minimum. Verify unfamiliar features with `go doc` on the target release or the [Go release notes](https://go.dev/doc/devel/release). Get explicit approval before raising the minimum, including through dependencies.
+These rules apply to projects targeting Go 1.26 or later. Check the owning module's `go.mod` and each file's build constraints. The installed toolchain can be newer than the module minimum. Verify unfamiliar features with `go doc` on the target release or the [Go release notes](https://go.dev/doc/devel/release). Get explicit approval before raising the minimum, including through dependencies.
 
 ## Modernize Go code
 

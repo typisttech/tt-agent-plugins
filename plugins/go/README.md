@@ -30,4 +30,4 @@ See [evaluation cases](evals/cases.md) and [sources and changes](SOURCES.md).
 
 - [December 22–23, 2026 — Baseline, upstream and adapted skills](evals/runs/20261222T225639Z-full/report.md)
 - [December 23, 2026 — Regression check for five affected cases](evals/runs/20261223T041808Z-regression/report.md)
-- [December 26, 2026. Scoped go fix checks on Sol and Astra](evals/runs/20261226T205017Z-gofix-final/report.md)
+- [December 26, 2026. Package and single-file `go fix` checks](evals/runs/20261226T205017Z-gofix-final/report.md)
