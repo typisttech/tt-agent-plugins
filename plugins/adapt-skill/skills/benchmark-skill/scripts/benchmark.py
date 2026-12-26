@@ -717,3 +717,38 @@ def batch(
             repetitions=repetitions,
         )
     )
+
+
+def consistency(rows):
+    """Format repeated batch results for report.md, using one final row per job."""
+    groups = {}
+    for job, verdicts in rows:
+        key = job.case, job.variant, job.model, job.effort
+        group = groups.setdefault(key, {})
+        if job.repetition in group:
+            raise ValueError("resolve retries before reporting a repetition")
+        group[job.repetition] = verdicts
+
+    lines = []
+    for key, group in sorted(groups.items()):
+        if len(group) < 2:
+            continue
+        scores = []
+        outcomes = {}
+        for number, verdicts in sorted(group.items()):
+            for criterion, verdict in verdicts.items():
+                outcomes.setdefault(criterion, set()).add(verdict)
+            values = list(verdicts.values())
+            passed = values.count("pass")
+            graded = passed + values.count("fail")
+            score = f"{passed}/{graded}" if graded else "no verified verdicts"
+            for status in ("unverified", "skipped"):
+                if count := values.count(status):
+                    score += f" ({count} {status})"
+            scores.append(f"R{number} {score}")
+        mixed = [cid for cid, seen in outcomes.items() if {"pass", "fail"} <= seen]
+        lines.append(
+            f"- {' / '.join(key)} — {', '.join(scores)}. "
+            f"Criteria with both passes and failures — {', '.join(mixed) or 'none observed'}."
+        )
+    return "\n".join(lines)

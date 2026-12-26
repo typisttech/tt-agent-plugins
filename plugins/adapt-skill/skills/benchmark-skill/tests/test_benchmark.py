@@ -609,6 +609,27 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
     def fail_if_evaluated(self, *_):
         self.fail("invalid plan reached evaluation")
 
+    def test_consistency_shows_changes_even_when_scores_match(self):
+        def result(n, variant, **verdicts):
+            return b.Job(
+                "plan", "model", "low", None, None, variant=variant, repetition=n
+            ), verdicts
+
+        rows = [
+            result(2, "current", c4="fail", c5="pass"),
+            result(1, "current", c4="pass", c5="fail"),
+            result(1, "old", c4="pass", c5="fail"),
+            result(2, "old", c4="unverified", c5="skipped"),
+        ]
+        current, old = b.consistency(rows).splitlines()
+        self.assertIn("R1 1/2, R2 1/2", current)
+        self.assertIn("c4, c5", current)
+        self.assertIn("R2 no verified verdicts (1 unverified) (1 skipped)", old)
+        self.assertIn("none observed", old)
+        self.assertEqual(b.consistency(rows[:1]), "")
+        with self.assertRaisesRegex(ValueError, "retries"):
+            b.consistency([*rows, rows[0]])
+
     def test_repeated_baselines_and_matched_impact(self):
         pairs = [("a", "low"), ("b", "low")]
         jobs = [

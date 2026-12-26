@@ -85,6 +85,8 @@ def record(job, attempt, verdicts):
 rows = b.batch(ready, pairs, run_dir, cases, record, manual=review)
 ```
 
+Include `b.consistency(rows)` in the report for repeated cases. Pass the final batch rows, replacing invalid rows with their verified retries while retaining every attempt in the archive. The summary groups by case, variant, model and effort. It counts skips and unverified verdicts separately. A lack of mixed verdicts gives no evidence of consistency when fewer than two verdicts were verified.
+
 Provide a host-side `review(criterion_id, component, prepared, attempt)` callback for rubric grading. Inspect private `attempt["events"]` and `prepared[0].work`, then return `("pass", evidence)` or `("fail", evidence)`. For human or agent review, pause the driver for the verdict. Keep raw events private.
 
 Read `attempt["status"]` for `completed` or `invalid`. This replaces the former `verified` boolean. The record callback receives the attempt without raw events and a verdict for each active criterion. Component details use `verdict` and manual judgments include `evidence`. The returned rows also include `skipped` for criteria omitted by the scheduler. A fully skipped job has no record callback. See the [glossary](../../../GLOSSARY.md#grading) for verdict meanings.
