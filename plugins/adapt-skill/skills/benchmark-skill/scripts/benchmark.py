@@ -93,8 +93,20 @@ def materialize(fixture, work):
     spec = json.loads(Path(fixture).read_bytes())
     work = Path(work)
     work.mkdir(parents=True)
-    if spec.keys() - {"files", "working_tree_changes", "modes"}:
+    if spec.keys() - {"files", "working_tree_changes", "modes", "skill_inputs"}:
         raise ValueError("unsupported fixture fields")
+    inputs = spec.get("skill_inputs", [])
+    if not isinstance(inputs, list) or not all(isinstance(p, str) for p in inputs):
+        raise ValueError("expected a list of skill input paths")
+    for name in inputs:
+        path = Path(name)
+        if (
+            path.name != "SKILL.md"
+            or not isinstance(spec["files"].get(name), str)
+            or name in spec.get("working_tree_changes", {})
+            or {".agents", ".codex", ".git"} & set(path.parts)
+        ):
+            raise ValueError(f"invalid skill input: {name}")
     modes = spec.get("modes", {})
 
     def write(files):
@@ -127,6 +139,7 @@ def materialize(fixture, work):
     git("add", "-f", ".")
     git("commit", "-qm", "fixture", "--allow-empty")
     write(spec.get("working_tree_changes", {}))
+    return tuple(inputs)
 
 
 @dataclass
@@ -286,7 +299,7 @@ def check_grader(case, checks, controls, mounts=(), environment=None, script="ve
                 raise ValueError(f"{case} control expected {outcome}, got {actual}")
 
 
-def _check_skill_paths(prefix, trees, visible):
+def _check_skill_paths(prefix, trees, visible, skill_inputs=()):
     found = run(
         prefix,
         "find",
@@ -310,8 +323,10 @@ def _check_skill_paths(prefix, trees, visible):
         for name in files
         if name.endswith("/SKILL.md") or name == "SKILL.md"
     }
-    if set(found) != expected or not set(visible.values()) <= expected:
-        raise ValueError(f"unexpected skills: {set(found) ^ expected}, visible={visible}")
+    # Reviewed task inputs may be read as files, never discovered as installed skills.
+    allowed = expected | {"/work/" + name for name in skill_inputs}
+    if set(found) != allowed or not set(visible.values()) <= expected:
+        raise ValueError(f"unexpected skills: {set(found) ^ allowed}, visible={visible}")
 
 
 def _check_installation(control, runtime, system, trees, visible, pins, extra):
@@ -330,7 +345,17 @@ def _check_installation(control, runtime, system, trees, visible, pins, extra):
                 raise ValueError(f"remove {path} from the staged package before installation")
 
 
-def preflight(prefix, prompt, hidden, probes=(), control=None, pins=None, extra=None, config=()):
+def preflight(
+    prefix,
+    prompt,
+    hidden,
+    probes=(),
+    control=None,
+    pins=None,
+    extra=None,
+    config=(),
+    skill_inputs=(),
+):
     """No inference. pins maps private install roots to reviewed source trees."""
     if not hidden or any(not Path(path).is_absolute() for path in hidden):
         raise ValueError("specify forbidden host paths")
@@ -369,7 +394,17 @@ def preflight(prefix, prompt, hidden, probes=(), control=None, pins=None, extra=
     workspace = trees.pop("/work")
     if not all(trees.values()):
         raise ValueError("empty skill installation")
-    _check_skill_paths(prefix, trees, visible)
+    _check_skill_paths(prefix, trees, visible, skill_inputs)
+    input_hashes = {name: workspace[name][0] for name in skill_inputs}
+    if input_hashes:
+        installed = {
+            entry[0]
+            for files in trees.values()
+            for name, entry in files.items()
+            if Path(name).name == "SKILL.md"
+        }
+        if control is None or installed.intersection(input_hashes.values()):
+            raise ValueError("skill inputs must be independent of the installed skills")
     if control is None:
         if (
             pins
@@ -382,6 +417,7 @@ def preflight(prefix, prompt, hidden, probes=(), control=None, pins=None, extra=
         _check_installation(control, runtime, system, trees, visible, pins, extra)
     return {
         "visible": visible,
+        "skill_inputs": input_hashes,
         "workspace_sha256": digest(canonical(workspace)),
         "instructions": instruction_hashes(preview),
         "trees": trees,
@@ -530,7 +566,7 @@ def prepare(run_dir, cases, jobs, control, hidden, *, validations=None):
             raise ValueError("missing model or effort")
         case = cases[job.case]
         fixture, rules = _verify_case(run_dir, job, case)
-        materialize(fixture, job.work)
+        skill_inputs = materialize(fixture, job.work)
         workspace_sha256 = digest(canonical(tree(job.work, modes=0o777)))
         prefix = sandbox(job.work, home=job.home, mounts=job.mounts, environment=job.environment)
         args = (
@@ -547,6 +583,7 @@ def prepare(run_dir, cases, jobs, control, hidden, *, validations=None):
                 "-c",
                 "model_reasoning_effort=" + json.dumps(job.effort),
             ),
+            skill_inputs,
         )
         evidence = preflight(*args)
         if validation:

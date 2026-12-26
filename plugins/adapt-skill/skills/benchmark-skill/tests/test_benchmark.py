@@ -204,6 +204,23 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         with self.assertRaises(ValueError):
             b.materialize(self.bad, self.root / "other")
 
+    def test_skill_inputs_are_never_discoverable(self):
+        path = "sample/SKILL.md"
+        with patch.object(b, "run", return_value="/work/" + path + "\n"):
+            with self.assertRaisesRegex(ValueError, "unexpected skills"):
+                b._check_skill_paths([], {}, {})
+            with self.assertRaisesRegex(ValueError, "unexpected skills"):
+                b._check_skill_paths([], {}, {"sample": "/work/" + path}, (path,))
+
+    def test_skill_inputs_require_reviewed_files(self):
+        for index, name in enumerate(
+            (".agents/skills/x/SKILL.md", "x/source.md", "missing/SKILL.md")
+        ):
+            files = {} if name.startswith("missing") else {name: "sample"}
+            self.bad.write_text(json.dumps({"files": files, "skill_inputs": [name]}))
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "invalid skill input"):
+                b.materialize(self.bad, self.root / str(index))
+
     def test_controls(self):
         controls = {"pass": self.good, "fail": self.bad}
         b.check_grader("sample", self.checks, controls)
@@ -340,6 +357,12 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             {"example": path + "/SKILL.md"},
         )
         b.preflight(*args)
+        duplicate = work / "sample/SKILL.md"
+        duplicate.parent.mkdir()
+        duplicate.write_bytes((source / "SKILL.md").read_bytes())
+        with self.assertRaisesRegex(ValueError, "independent"):
+            b.preflight(*args, skill_inputs=("sample/SKILL.md",))
+        duplicate.unlink()
         run = self.root / "validated"
         case = b.freeze(
             run,

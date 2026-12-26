@@ -89,6 +89,7 @@ From the plugin root, run the Python tests without making model calls.
 
 ```sh
 python3 -B skills/benchmark-skill/tests/test_benchmark.py
+python3 -B evals/test_planning.py
 ```
 
 The runner excludes its development tests and the plugin’s `evals/` directory from staged benchmark installations.
