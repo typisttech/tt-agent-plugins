@@ -5,10 +5,10 @@
   },
   "plugins": [
     {
-      "name": "rtk",
+      "name": "rtk-codex",
       "source": {
         "source": "local",
-        "path": "./plugins/rtk"
+        "path": "./plugins/rtk-codex"
       },
       "policy": {
         "installation": "INSTALLED_BY_DEFAULT",

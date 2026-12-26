@@ -10,7 +10,7 @@ the hook twice. Skip this step for a fresh installation.
 After [adding the marketplace](../../README.md), run
 
 ```sh
-codex plugin add rtk@tt-agent-plugins
+codex plugin add rtk-codex@tt-agent-plugins
 ```
 
 Open Codex, review and trust the RTK hook in `/hooks`, then start a new session.

@@ -1,5 +1,5 @@
 {
-  "name": "rtk",
+  "name": "rtk-codex",
   "version": "0.1.0",
   "description": "Condense shell output with RTK",
     "author": {
@@ -17,7 +17,7 @@
   "skills": "./skills/",
   "hooks": "./hooks.json",
   "interface": {
-    "displayName": "Rust Token Killer (rtk)",
+    "displayName": "RTK for Codex",
     "shortDescription": "Condense shell output with RTK",
     "longDescription": "Use RTK to condense shell output and reduce token usage in Codex.",
     "developerName": "Typist Tech Limited",
