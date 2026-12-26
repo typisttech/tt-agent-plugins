@@ -22,7 +22,15 @@ class Planning(unittest.TestCase):
         impact = planning.CRITERIA["compare-impact-plan"]
         self.assertNotIn("c8", direct)
         self.assertEqual(set(impact) - set(direct), {"c8"})
-        self.assertEqual(len(direct), 12)
+        self.assertEqual(len(direct), 13)
+        self.assertEqual(len(impact), 14)
+
+    def test_fixture_completeness_applies_only_to_comparisons(self):
+        for key, criteria in planning.CRITERIA.items():
+            with self.subTest(key=key):
+                self.assertEqual(
+                    "c14" in criteria, key in {"compare-plan", "compare-impact-plan"}
+                )
 
     def test_offline_validation(self):
         with tempfile.TemporaryDirectory() as folder:

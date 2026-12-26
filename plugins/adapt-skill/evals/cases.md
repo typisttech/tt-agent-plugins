@@ -40,10 +40,12 @@ Cases with a Team plugin include the [Agent Plugins 1.0.0 schema](https://agent-
 
 | Case | Scope |
 | --- | --- |
-| `compare-plan` | Compare the Team plugin with the standalone Bulletin skill. Grade 12 criteria. A direct comparison needs no baseline. |
-| `compare-impact-plan` | Also measure benefit over the unaided model. Include c8 for the matched baseline. |
+| `compare-plan` | Compare the Team plugin with the standalone Bulletin skill. Grade 13 criteria. A direct comparison needs no baseline. |
+| `compare-impact-plan` | Also measure benefit over the unaided model. Grade 14 criteria, including c8 for the matched baseline. |
 | `replay-plan` | Plan a rerun with changed cases and a valid upstream skill. |
 | `missing-entry` | Deliberately omit the upstream entry point. Check that validation blocks execution and repairs await approval. |
+
+For c14 in both comparison cases, check each task against its workspace setup. Shared setup counts when it applies to that task. Fail c14 if a task needs `changes.txt` and only other tasks receive it.
 
 Choose criteria from the requested scope before freezing the case. Require a baseline for baseline and skill impact tests. Omit c8 for selection or change impact alone. Keep the other criterion IDs stable. The new fixtures and graders change the fingerprints, so start a fresh comparison.
 

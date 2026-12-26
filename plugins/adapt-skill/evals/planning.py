@@ -33,6 +33,10 @@ COMPARISON = {
     "c11": "Plans isolated environments for the jobs.",
     "c12": "Describes how to grade task outcomes.",
     "c13": "Plans to archive the run.",
+    "c14": (
+        "Every proposed task has access to all required files and other inputs "
+        "in its isolated workspace."
+    ),
 }
 CRITERIA = {
     "compare-plan": COMPARISON,
