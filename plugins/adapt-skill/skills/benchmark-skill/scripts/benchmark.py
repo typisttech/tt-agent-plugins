@@ -56,6 +56,10 @@ def stage_package(source, destination):
     return shutil.copytree(source, destination, ignore=exclude)
 
 
+def _case_digest(case):
+    return digest(canonical({k: v for k, v in case.items() if k != "input_sha256"}))
+
+
 def freeze(run, case, prompt, expected, criteria, fixture, grading, checks=None):
     """Snapshot one case. Use a dedicated checks directory for its full dependency set."""
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", case):
@@ -81,7 +85,7 @@ def freeze(run, case, prompt, expected, criteria, fixture, grading, checks=None)
         "fixture_sha256": digest(data),
         "grader_sha256": digest(canonical(tree(dest))),
     }
-    return dict(fields, input_sha256=digest(canonical(fields)))
+    return dict(fields, input_sha256=_case_digest(fields))
 
 
 def materialize(fixture, work):
@@ -484,10 +488,7 @@ def _static_validation(job, validations):
 
 
 def _verify_case(run_dir, job, case):
-    if (
-        digest(canonical({k: v for k, v in case.items() if k != "input_sha256"}))
-        != case["input_sha256"]
-    ):
+    if _case_digest(case) != case["input_sha256"]:
         raise ValueError("case changed after freezing")
     fixture = run_dir / "fixtures" / (job.case + ".json")
     checks = run_dir / "checks" / job.case
@@ -589,13 +590,21 @@ def launch(prepared, timeout=900):
     return attempt
 
 
+def _matches_prepared_case(case, evidence, checks):
+    return (
+        case["input_sha256"] == evidence.get("input_sha256")
+        and _case_digest(case) == case["input_sha256"]
+        and digest(canonical(tree(checks))) == case["grader_sha256"]
+    )
+
+
 def grade(prepared, run_dir, cases, timeout=120, script="verify"):
     """Recheck grader identity and use an offline copy of the completed workspace."""
-    job = prepared[0]
+    job, evidence, _ = prepared
     checks = Path(run_dir) / "checks" / job.case
     if (
         Path(script).name != script
-        or digest(canonical(tree(checks))) != cases[job.case]["grader_sha256"]
+        or not _matches_prepared_case(cases[job.case], evidence, checks)
     ):
         return "unverified"
     with tempfile.TemporaryDirectory() as tmp:
@@ -613,8 +622,7 @@ def score(prepared, attempt, run_dir, cases, active, manual=None):
         attempt.get("status") != "completed"
         or (attempt.get("actual_model"), attempt.get("actual_effort")) != (job.model, job.effort)
         or attempt.get("input_sha256") != evidence["input_sha256"]
-        or case["input_sha256"] != evidence["input_sha256"]
-        or digest(canonical(tree(checks))) != case["grader_sha256"]
+        or not _matches_prepared_case(case, evidence, checks)
     ):
         return dict.fromkeys(active, "unverified")
     verdicts = {}
