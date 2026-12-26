@@ -7,6 +7,6 @@ Read project rules (`../../references/project.md`) and performance measurement (
 
 When measurement is unavailable, explain the trade-off and what remains uncertain. Give a concise before-and-after comparison plan naming a representative workload and the metrics that would settle the question.
 
-Check versions (`../../references/versions.md`) for benchmark APIs, library semantics (`../../references/stdlib.md`) for allocation-saving alternatives and concurrency (`../../references/concurrency.md`) before changing synchronization.
+Check library semantics (`../../references/stdlib.md`) for allocation-saving alternatives and concurrency (`../../references/concurrency.md`) before changing synchronization.
 
 Repeat the same measurement and verify correctness separately with the project checks. Report commands, conditions, results, variance and trade-offs. Label inconclusive results. Never claim a speedup from code inspection alone.
