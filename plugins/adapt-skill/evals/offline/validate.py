@@ -37,7 +37,7 @@ def check(value, rule, path):
         not rule.get("minLength", 0) <= len(value) <= rule.get("maxLength", len(value))
     ):
         raise ValueError(f"{path} has invalid length")
-    elif "pattern" in rule and not re.search(rule["pattern"], value):
+    elif "pattern" in rule and not re.fullmatch(rule["pattern"], value):
         raise ValueError(f"{path} must match {rule['pattern']}")
 
 

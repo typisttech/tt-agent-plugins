@@ -630,6 +630,21 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         with self.assertRaisesRegex(ValueError, "retries"):
             b.consistency([*rows, rows[0]])
 
+    def test_consistency_flags_sparse_evidence_per_criterion(self):
+        rows = [
+            (b.Job("plan", "model", "low", None, None, repetition=n), verdicts)
+            for n, verdicts in enumerate(
+                [
+                    {"c1": "pass", "c2": "unverified", "c3": "pass", "c4": "skipped"},
+                    {"c1": "unverified", "c2": "pass", "c3": "pass", "c4": "skipped"},
+                ],
+                start=1,
+            )
+        ]
+        summary = b.consistency(rows)
+        self.assertIn("none observed", summary)
+        self.assertIn("Fewer than two verified verdicts — c1, c2, c4.", summary)
+
     def test_repeated_baselines_and_matched_impact(self):
         pairs = [("a", "low"), ("b", "low")]
         jobs = [

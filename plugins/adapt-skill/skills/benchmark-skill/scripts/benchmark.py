@@ -737,7 +737,7 @@ def consistency(rows):
         outcomes = {}
         for number, verdicts in sorted(group.items()):
             for criterion, verdict in verdicts.items():
-                outcomes.setdefault(criterion, set()).add(verdict)
+                outcomes.setdefault(criterion, []).append(verdict)
             values = list(verdicts.values())
             passed = values.count("pass")
             graded = passed + values.count("fail")
@@ -746,9 +746,14 @@ def consistency(rows):
                 if count := values.count(status):
                     score += f" ({count} {status})"
             scores.append(f"R{number} {score}")
-        mixed = [cid for cid, seen in outcomes.items() if {"pass", "fail"} <= seen]
+        mixed = [cid for cid, seen in outcomes.items() if "pass" in seen and "fail" in seen]
+        sparse = [
+            cid for cid, seen in outcomes.items() if seen.count("pass") + seen.count("fail") < 2
+        ]
         lines.append(
             f"- {' / '.join(key)} — {', '.join(scores)}. "
             f"Criteria with both passes and failures — {', '.join(mixed) or 'none observed'}."
         )
+        if sparse:
+            lines[-1] += f" Fewer than two verified verdicts — {', '.join(sparse)}."
     return "\n".join(lines)

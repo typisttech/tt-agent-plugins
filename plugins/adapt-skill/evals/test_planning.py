@@ -50,6 +50,7 @@ class Planning(unittest.TestCase):
             self.assertIn("passes", b.run(*command))
             for change, diagnostic in [
                 ({"$schema": "https://example.invalid"}, "must equal"),
+                ({"name": "team\n"}, "must match"),
                 ({"name": "a--b"}, "must match"),
                 ({"name": "a" * 65}, "invalid length"),
                 ({"author": {"other": ""}}, "is not allowed"),
