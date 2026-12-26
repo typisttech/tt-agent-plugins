@@ -425,6 +425,18 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         )
         self.assertFalse(any(x[0] == "redundant" and x[2] == "adapted" for x in calls))
 
+    def test_impact_iterator_keeps_installed_regression(self):
+        jobs = [
+            (b.Job("impact", "a", "low", None, None, variant=v), {"rules": {"one": []}}, ())
+            for v in ("baseline", "installed")
+        ]
+
+        def evaluate(prepared, active):
+            return {"one": "pass" if prepared[0].variant == "baseline" else "fail"}
+
+        rows = b.schedule(jobs, [("a", "low")], evaluate, impact_cases=iter(["impact"]))
+        self.assertEqual([scores["one"] for _, scores in rows], ["pass", "fail"])
+
     def test_repeated_baselines_and_matched_impact(self):
         pairs = [("a", "low"), ("b", "low")]
         jobs = [

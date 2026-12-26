@@ -66,6 +66,7 @@ def combine(parts):
 
 def schedule(ready, pairs, evaluate, *, impact_cases=()):
     """Resolve every baseline before running eligible variants in confirmed order."""
+    impact_cases = frozenset(impact_cases)
     if not pairs or len(set(pairs)) != len(pairs):
         raise ValueError("specify unique ordered pairs")
     matrix = {pair: {} for pair in pairs}
