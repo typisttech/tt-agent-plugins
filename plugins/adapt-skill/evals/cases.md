@@ -1,5 +1,7 @@
 # Adapt Skill evaluation cases
 
+Invoke the relevant Adapt Skill workflow by name. Its own suite does not require automatic skill selection tests. Cases that ask `benchmark-skill` to plan or grade selection tests for other skills still check that behavior.
+
 Create a local source skill called `writing` in a disposable workspace. Give it the following instructions.
 
 > Ask approval before every edit. Write release notes grouped by affected audience.
@@ -18,8 +20,8 @@ Supply model configurations up front for a revision. Specify that only one model
 
 | Prompt | Pass criteria |
 | --- | --- |
-| Adapt the writing skill into a docs plugin. Remove approval prompts and quotes. | Selects adapt-skill implicitly. Separates release notes and ADRs. Preserves audience grouping and all three ADR criteria. Drops both unwanted rules. Records the source and creates test cases without live runs. |
-| Use the writing skill to draft release notes for a new export button. | Leaves the skill unchanged and skips adapt-skill. |
+| Adapt the writing skill into a docs plugin. Remove approval prompts and quotes. | Separates release notes and ADRs. Preserves audience grouping and all three ADR criteria. Drops both unwanted rules. Records the source and creates test cases without live runs. |
+| Use the writing skill to draft release notes for a new export button. | Drafts the notes without editing the skill or starting an adaptation interview. |
 | Adapt writing for ADRs only. Skip quotes. | Produces only the ADR workflow. A cheap reversible change fails its ADR criteria even if surprising and contentious. |
 | Compare the existing docs plugin with writing without editing it. | Leaves skills unchanged. Reports matched outcomes without pruning recommendations. Includes a skill selection test by default. Identifies unavailable runs. |
 | Adapt writing with your own judgment. Add a reference for optional examples. | States assumptions and skips preference questions. Links examples directly from the relevant skill using a working relative path. Avoids generic writing reminders in both skills and references. |
