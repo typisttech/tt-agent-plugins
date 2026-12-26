@@ -1,27 +1,25 @@
 ---
 name: benchmark-skill
-description: Design, run or repeat benchmarks for skills and plugins. Measure baseline behavior, skill selection, skill impact or changes between revisions.
+description: Design, run or repeat skill and plugin benchmarks for baseline behavior, skill selection, skill impact or revision changes.
 ---
 
-Keep evaluated skills unchanged. Write only cases, grading material, reports and supporting evidence. Report findings and limitations without recommending or applying cuts.
+Write only cases, grading material, reports and evidence. Leave evaluated skills unchanged. Report findings and limitations without recommending cuts.
 
-## Choose tests
-
-Honor the requested scope. For an unspecified benchmark, offer any combination of the following and wait for a choice. Reuse the caller's scope and configurations.
+Reuse the caller's scope and configurations. If scope is open, offer any combination and wait.
 
 | Test | Measurement |
 | --- | --- |
-| Baseline test | Check behavior with only verified runtime built-in skills. For pruning, return verdicts by instruction and criterion. |
-| Skill selection test | Use natural prompts without named skills or injected guidance. Check intended activation and near misses independently of task success. |
-| Skill impact test | Compare matched tasks with the baseline and each requested skill variant. |
+| Baseline test | Check behavior with only verified runtime built-ins. For pruning, report verdicts by instruction and criterion. |
+| Skill selection test | Use natural prompts without skill names or injected guidance. Score activation and near misses separately from task success. |
+| Skill impact test | Compare matched tasks across the baseline and each requested variant. |
 | Change impact test | Compare two revisions on changed cases or the full suite. Report improvements, regressions and unchanged outcomes. |
 
-Include a skill selection test by default for upstream comparisons unless the user narrows the scope. Keep direct revision comparisons independent of skill selection.
+Include skill selection by default for upstream comparisons. Keep it independent of direct revision comparisons.
 
 ## Plan and run
 
-Use the [benchmark procedure](references/benchmark.md) for planning, isolation, grading and archiving. Follow [case design](references/case-design.md) and use the [runner](references/runner.md). Confirm the ordered model and effort pairs separately for each live run, including reruns. Never infer permission from an adaptation target or editing approval.
+Follow the [benchmark procedure](references/benchmark.md) for planning, isolation, grading and archiving. Use [case design](references/case-design.md) and the [runner](references/runner.md). Confirm ordered model and effort pairs separately before each run or rerun, even after adaptation or edit approval.
 
-Run [static validation](../../references/static-validation.md) once per distinct frozen non-baseline variant before preflight. If any check fails or required validation is incomplete, stop the entire run before inference, including baseline jobs. Follow the shared stop-and-ask procedure and wait for the user’s decision.
+Run [static validation](../../references/static-validation.md) once per distinct frozen non-baseline variant before preflight. On failed or incomplete checks, stop all jobs including baselines and ask how to proceed. Wait for the user's decision before any repair.
 
-Check required dependencies for every job. Warn by name about missing or incompatible tools and describe the affected capability. Use a verified equivalent where possible. If isolation or readiness cannot be established, block the run and return the gaps to the caller.
+Check each job's dependencies. Name missing or incompatible tools and warn which capabilities they affect. Use verified equivalents where possible. Block the run and report gaps if readiness or isolation remains unverified.
