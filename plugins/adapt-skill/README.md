@@ -54,7 +54,9 @@ These helpers are optional. Codex checks the ones needed for your request. If a 
 | `$plugin-eval:evaluate-plugin` | `plugin-eval` plugin | Check a supported plugin bundle |
 | `$plugin-eval:improve-skill` | `plugin-eval` plugin | Suggest improvements when you request revisions |
 
-Install [Plugin Eval](https://github.com/openai/plugins/tree/main/plugins/plugin-eval) for optional static checks. Without compatible helpers, Codex follows the destination's conventions directly and performs [static validation](references/static-validation.md) on the files. For example, if a helper requires `.codex-plugin/plugin.json`, Codex preserves this repository's root-level `plugin.json`.
+Install [Plugin Creator](https://github.com/openai/plugins/tree/main/.agents/skills/plugin-creator) for packaging or [Plugin Eval](https://github.com/openai/plugins/tree/main/plugins/plugin-eval) for static checks.
+
+Without compatible helpers, Codex follows the destination's conventions directly and performs [static validation](references/static-validation.md) on the files. For example, if a helper requires `.codex-plugin/plugin.json`, Codex preserves this repository's root-level `plugin.json`.
 
 ## Run benchmarks
 
