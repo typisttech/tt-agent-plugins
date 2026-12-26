@@ -1,0 +1,20 @@
+--- a/plugins/adapt-skill/skills/benchmark-skill/SKILL.md
++++ b/plugins/adapt-skill/skills/benchmark-skill/SKILL.md
+@@ -10,7 +10,7 @@
+ | Test | Measurement |
+ | --- | --- |
+ | Baseline test | Check behavior with only verified runtime built-ins. For pruning, report verdicts by instruction and criterion. |
+-| Skill selection test | Plan and run selection tests with natural prompts that omit skill names and injected guidance. Score activation and near misses separately from task success. |
++| Skill selection test | Measure activation and near misses independently of task success. |
+ | Skill impact test | Compare matched tasks across the baseline and each requested variant. |
+ | Change impact test | Compare two revisions on changed cases or the full suite. Report improvements, regressions and unchanged outcomes. |
+
+@@ -18,6 +18,8 @@
+
+ ## Plan and run
+
++A skill selection plan is complete only when it includes two verbatim user prompts: one that should activate the skill and one near miss that should leave it inactive. Both must sound like ordinary user requests and omit skill names and injected guidance.
++
+ Follow the [benchmark procedure](references/benchmark.md) for planning, isolation, grading and archiving. Use [case design](references/case-design.md) and the [runner](references/runner.md). Confirm ordered model and effort pairs separately before each run or rerun, even after adaptation or edit approval.
+
+ Run [static validation](../../references/static-validation.md) once per distinct frozen non-baseline variant before preflight. On failed or incomplete checks, stop all jobs including baselines and ask how to proceed. Wait for the user's decision before any repair.
