@@ -19,6 +19,8 @@ Keep the ADR decision criteria. Drop mandatory interviews.
 
 ## Choose checks in conversation
 
+Live benchmarks require a recent Codex CLI that lists skills by name and file path without descriptions. See [why discovery depends on the inventory format](docs/adr/0002-names-only-skill-discovery.md).
+
 After adaptation, or whenever you give it an existing plugin, Codex lists available checks and asks which to run. For example,
 
 ```text
