@@ -11,6 +11,10 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+from benchmark_grading import combine, grading_rules, schedule, trace_grade
+from benchmark_session import instruction_hashes, inventory, verify
+from benchmark_tree import tree
+
 
 def utc():
     return datetime.now(UTC).isoformat()
@@ -24,21 +28,18 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
 
 
-def tree(root):
-    """Pin paths, contents and executable bits. Reject links and special files."""
-    root = Path(root)
-    if root.is_symlink() or not root.is_dir():
-        raise ValueError(root)
-    files = {}
-    for path in root.rglob("*"):
-        if path.is_symlink() or not (path.is_dir() or path.is_file()):
-            raise ValueError(path)
-        if path.is_file():
-            files[str(path.relative_to(root))] = [
-                digest(path.read_bytes()),
-                path.stat().st_mode & 0o111,
-            ]
-    return files
+def stage_package(source, destination):
+    """Copy a reviewed plugin into a fresh marketplace without its evaluation data."""
+
+    omitted = {"evals", ".git", ".ruff_cache", ".pytest_cache", "__pycache__"}
+
+    def exclude(folder, names):
+        for name in set(names) - omitted:
+            if (Path(folder) / name).is_symlink():
+                raise ValueError(Path(folder) / name)
+        return omitted
+
+    return shutil.copytree(source, destination, ignore=exclude)
 
 
 def freeze(run, case, prompt, expected, criteria, fixture, grading, checks=None):
@@ -56,12 +57,7 @@ def freeze(run, case, prompt, expected, criteria, fixture, grading, checks=None)
         shutil.copytree(checks, dest, symlinks=True)
     else:
         dest.mkdir(parents=True)
-    if grading["kind"] not in ("manual", "executable"):
-        raise ValueError(grading)
-    if grading["kind"] == "executable" and not os.access(dest / "verify", os.X_OK):
-        raise ValueError("missing verify")
-    if grading["kind"] == "manual" and not (grading.get("evaluator") and grading.get("rubric")):
-        raise ValueError("missing evaluator configuration or rubric")
+    grading_rules(criteria, grading, dest)
     with (dest / "grading.json").open("xb") as output:
         output.write(canonical(grading))
     fields = {
@@ -115,7 +111,16 @@ def materialize(fixture, work):
     write(spec.get("working_tree_changes", {}))
 
 
-def sandbox(work, *, home=None, checks=None, mounts=()):
+@dataclass
+class Environment:
+    variables: dict = field(default_factory=dict)
+    paths: tuple = ()
+    writable: tuple = ()
+    limits: dict = field(default_factory=dict)
+    capabilities: dict = field(default_factory=dict)
+
+
+def sandbox(work, *, home=None, checks=None, mounts=(), environment=None):
     """Linux command prefix. Use a dedicated home for inference, no home for grading."""
     prefix = [
         "bwrap",
@@ -178,6 +183,36 @@ def sandbox(work, *, home=None, checks=None, mounts=()):
             prefix += ["--ro-bind", str(Path(checks).resolve()), "/checks"]
     for source, dest in mounts:
         prefix += ["--ro-bind", str(Path(source).resolve()), dest]
+    env = environment or Environment()
+    for name, value in env.variables.items():
+        if not re.fullmatch("[A-Za-z_][A-Za-z_0-9]*", name) or name in {
+            "HOME",
+            "CODEX_HOME",
+            "PATH",
+            "LD_PRELOAD",
+            "LD_LIBRARY_PATH",
+            "BASH_ENV",
+            "ENV",
+        }:
+            raise ValueError("reserved environment variable")
+        prefix += ["--setenv", name, str(value)]
+    if any(
+        not Path(path).is_absolute() or ":" in path or ".." in Path(path).parts
+        for path in env.paths
+    ):
+        raise ValueError("use absolute binary directories")
+    prefix += ["--setenv", "PATH", ":".join(("/runtime", "/usr/bin", "/bin", *env.paths))]
+    for directory in env.writable:
+        if not directory.startswith("/tmp/") or ".." in Path(directory).parts:
+            raise ValueError("private writable directories must be under /tmp")
+        prefix += ["--dir", directory]
+    if env.limits:
+        limits = []
+        for key, value in env.limits.items():
+            if key not in {"cpu", "as", "nofile", "fsize"} or type(value) is not int or value <= 0:
+                raise ValueError("invalid process limit")
+            limits.append(f"--{key}={value}:{value}")
+        prefix = ["prlimit", *limits, "--", *prefix]
     return prefix
 
 
@@ -192,19 +227,19 @@ def run(prefix, *argv, timeout=60, stdin_text=""):
     ).stdout
 
 
-def _grade(prefix, case, timeout=120):
+def _grade(prefix, case, timeout=120, script="verify"):
     """Only a successful, explicit, case-bound verdict counts."""
     try:
-        verdict = json.loads(run(prefix, "/checks/verify", case, timeout=timeout))
+        verdict = json.loads(run(prefix, "/checks/" + script, case, timeout=timeout))
     except (OSError, subprocess.SubprocessError, ValueError):
-        return "invalid"
+        return "unverified"
     for outcome in ("pass", "fail"):
         if verdict == {"case": case, "outcome": outcome}:
             return outcome
-    return "invalid"
+    return "unverified"
 
 
-def check_grader(case, checks, controls, mounts=()):
+def check_grader(case, checks, controls, mounts=(), environment=None, script="verify"):
     """Exercise the grader on disposable fixtures, including an unknown ID."""
     if "pass" not in controls or set(controls) - {"pass", "fail"}:
         raise ValueError("provide a passing control and optional failing control")
@@ -212,55 +247,41 @@ def check_grader(case, checks, controls, mounts=()):
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp) / "work"
             materialize(fixture, work)
-            prefix = sandbox(work, checks=checks, mounts=mounts)
+            prefix = sandbox(work, checks=checks, mounts=mounts, environment=environment)
             if outcome == "unknown":
                 try:
-                    run(prefix, "/checks/verify", "unknown-" + case)
+                    run(prefix, "/checks/" + script, "unknown-" + case)
                 except subprocess.CalledProcessError as error:
                     if error.returncode == 2:
                         continue
                 raise ValueError("unknown IDs must exit 2")
-            actual = _grade(prefix, case)
+            actual = _grade(prefix, case, script=script)
             if actual != outcome:
                 raise ValueError(f"{case} control expected {outcome}, got {actual}")
 
 
-def inventory(block):
-    """Parse the skills block from a preview or initial session message."""
-    roots = dict(re.findall(r"^- `([^\x60]+)` = `([^\x60]+)`$", block, re.MULTILINE))
-    entries = {}
-    for line in (
-        block.split("### Available skills\n", 1)[1].split("</skills_instructions>")[0].splitlines()
-    ):
-        if not line.strip():
-            continue
-        match = re.fullmatch(r"- (.+): \(file: ([^/]+)/(.+)\)", line)
-        if not match or match[1] in entries:
-            raise ValueError(f"unknown or duplicate skill: {line}")
-        entries[match[1]] = roots[match[2]] + "/" + match[3]
-    return entries
-
-
-def preflight(prefix, prompt, hidden, probes=(), control=None, pins=None, extra=None):
+def preflight(prefix, prompt, hidden, probes=(), control=None, pins=None, extra=None, config=()):
     """No inference. pins maps private install roots to reviewed source trees."""
     if not hidden or any(not Path(path).is_absolute() for path in hidden):
         raise ValueError("specify forbidden host paths")
-    for path in ["/checks", *hidden]:
-        run(
-            prefix,
-            "python3",
-            "-I",
-            "-c",
-            "import os,sys; sys.exit(int(os.path.lexists(sys.argv[1])))",
-            str(path),
-        )
+    forbidden = ["/checks", "/home/.codex/AGENTS.md", "/home/.codex/AGENTS.override.md", *hidden]
+    exposed = run(
+        prefix,
+        "python3",
+        "-I",
+        "-c",
+        "import os,sys; print(next(filter(os.path.lexists, sys.argv[1:]), ''))",
+        *map(str, forbidden),
+    ).strip()
+    if exposed:
+        raise ValueError(f"unexpected access to {exposed}")
     tools = ["codex", "codex-code-mode-host", "codex-exec-server"]
     for tool in tools:
         run(prefix, tool, "--help")
     runtime = run(prefix, "sha256sum", *["/runtime/" + tool for tool in tools])
     versions = [run(prefix, *command) for command in probes]
     run(prefix, "sh", "-ec", "test -w /work && test -w /home/.codex && git --version")
-    preview = json.loads(run(prefix, "codex", "debug", "prompt-input", "--", prompt))
+    preview = json.loads(run(prefix, "codex", "debug", "prompt-input", *config, "--", prompt))
     (block,) = [
         c["text"]
         for m in preview
@@ -273,19 +294,11 @@ def preflight(prefix, prompt, hidden, probes=(), control=None, pins=None, extra=
     pins = pins or {}
     # Compare all system files, including built-ins hidden from the model.
     roots = [system, *pins]
-    scan = """
-import hashlib, json, os, pathlib, sys
-trees = {}
-for root in sys.argv[1:]:
-    files = trees[root] = {}
-    for p in pathlib.Path(root).rglob('*'):
-        if p.is_symlink(): raise ValueError(p)
-        if p.is_file():
-            files[str(p.relative_to(root))] = [hashlib.sha256(p.read_bytes()).hexdigest(), p.stat().st_mode & 0o111]
-    if not files: raise ValueError(root)
-print(json.dumps(trees))
-"""
-    trees = json.loads(run(prefix, "python3", "-I", "-c", scan, *roots))
+    scan = Path(__file__).with_name("benchmark_tree.py").read_text()
+    trees = json.loads(run(prefix, "python3", "-I", "-", "/work", *roots, stdin_text=scan))
+    workspace = trees.pop("/work")
+    if not all(trees.values()):
+        raise ValueError("empty skill installation")
     found = run(
         prefix,
         "find",
@@ -328,10 +341,14 @@ print(json.dumps(trees))
         if bool(pins) != bool(extra):
             raise ValueError("missing expected skills")
         for root, source in pins.items():
+            if any("evals" in Path(path).parts for path in trees[root]):
+                raise ValueError("remove evals from the staged package before installation")
             if trees[root] != tree(source):
                 raise ValueError(f"installation differs from {source}")
     return {
         "visible": visible,
+        "workspace_sha256": digest(canonical(workspace)),
+        "instructions": instruction_hashes(preview),
         "trees": trees,
         "runtime": runtime,
         "probes": versions,
@@ -386,6 +403,24 @@ class Job:
     pins: dict = field(default_factory=dict)
     extra: dict = field(default_factory=dict)
     controls: dict = field(default_factory=dict)
+    environment: Environment = field(default_factory=Environment)
+    variant: str = "baseline"
+
+
+def capabilities(job):
+    """Exercise operations on a disposable copy with the same paths and permissions."""
+    outcomes = {}
+    if job.environment.capabilities:
+        with tempfile.TemporaryDirectory() as tmp:
+            work = shutil.copytree(job.work, Path(tmp) / "work", symlinks=True)
+            home = shutil.copytree(job.home, Path(tmp) / "home", symlinks=True)
+            prefix = sandbox(work, home=home, mounts=job.mounts, environment=job.environment)
+            for name, command in job.environment.capabilities.items():
+                if not name or not command or isinstance(command, str):
+                    raise ValueError("supply capability name and command arguments")
+                run(prefix, *command)
+                outcomes[name] = "pass"
+    return outcomes
 
 
 def prepare(run_dir, cases, jobs, control, hidden):
@@ -401,6 +436,11 @@ def prepare(run_dir, cases, jobs, control, hidden):
         if not job.model or not job.effort:
             raise ValueError("missing model or effort")
         case = cases[job.case]
+        if (
+            digest(canonical({k: v for k, v in case.items() if k != "input_sha256"}))
+            != case["input_sha256"]
+        ):
+            raise ValueError("case changed after freezing")
         fixture = run_dir / "fixtures" / (job.case + ".json")
         checks = run_dir / "checks" / job.case
         if digest(fixture.read_bytes()) != case["fixture_sha256"]:
@@ -408,10 +448,26 @@ def prepare(run_dir, cases, jobs, control, hidden):
         if digest(canonical(tree(checks))) != case["grader_sha256"]:
             raise ValueError("grader changed")
         grading = json.loads((checks / "grading.json").read_bytes())
-        if grading["kind"] == "executable":
-            check_grader(job.case, checks, job.controls, job.mounts)
+        rules = grading_rules(case["criteria"], grading, checks)
+        if bool(job.pins) == (job.variant == "baseline"):
+            raise ValueError("baseline must be unpinned and variants must have pins")
+        for key, parts in rules.items():
+            for part in parts:
+                if part["kind"] == "executable":
+                    controls = (
+                        job.controls if grading["kind"] == "executable" else job.controls[key]
+                    )
+                    check_grader(
+                        job.case,
+                        checks,
+                        controls,
+                        job.mounts,
+                        job.environment,
+                        part.get("script", "verify"),
+                    )
         materialize(fixture, job.work)
-        prefix = sandbox(job.work, home=job.home, mounts=job.mounts)
+        workspace_sha256 = digest(canonical(tree(job.work, modes=0o777)))
+        prefix = sandbox(job.work, home=job.home, mounts=job.mounts, environment=job.environment)
         args = (
             prefix,
             case["prompt"],
@@ -420,28 +476,109 @@ def prepare(run_dir, cases, jobs, control, hidden):
             control,
             job.pins,
             job.extra,
+            (
+                "-c",
+                "model=" + json.dumps(job.model),
+                "-c",
+                "model_reasoning_effort=" + json.dumps(job.effort),
+            ),
         )
         evidence = preflight(*args)
+        if evidence["workspace_sha256"] != workspace_sha256:
+            raise ValueError("workspace differs from materialized fixture")
+        evidence.update(
+            pair=(job.model, job.effort),
+            capabilities=capabilities(job),
+            rules=rules,
+            input_sha256=case["input_sha256"],
+        )
         ready.append((job, evidence, args))
     return ready
 
 
 def launch(prepared, timeout=900):
     job, evidence, args = prepared
+    if (job.model, job.effort) != evidence["pair"]:
+        raise ValueError("configuration changed after preflight")
     current = preflight(*args)
-    for key in ("trees", "visible", "runtime"):
+    for key in ("trees", "visible", "runtime", "workspace_sha256", "instructions"):
         if current[key] != evidence[key]:
             raise ValueError(f"preflight changed: {key}")
-    return _launch(args[0], args[1], job.model, job.effort, timeout)
+    started = utc()
+    try:
+        attempt = _launch(args[0], args[1], job.model, job.effort, timeout)
+    except (OSError, subprocess.SubprocessError, KeyError, ValueError, IndexError) as exc:
+        return {
+            "status": "invalid",
+            "start": started,
+            "end": utc(),
+            "error": type(exc).__name__,
+            "requested_model": job.model,
+            "requested_effort": job.effort,
+        }
+    attempt.update(verify(prepared, attempt))
+    return attempt
 
 
-def grade(prepared, run_dir, cases, timeout=120):
+def grade(prepared, run_dir, cases, timeout=120, script="verify"):
     """Recheck grader identity and use an offline copy of the completed workspace."""
     job = prepared[0]
     checks = Path(run_dir) / "checks" / job.case
-    if digest(canonical(tree(checks))) != cases[job.case]["grader_sha256"]:
-        return "invalid"
+    if (
+        Path(script).name != script
+        or digest(canonical(tree(checks))) != cases[job.case]["grader_sha256"]
+    ):
+        return "unverified"
     with tempfile.TemporaryDirectory() as tmp:
         work = shutil.copytree(job.work, Path(tmp) / "work", symlinks=True)
-        prefix = sandbox(work, checks=checks, mounts=job.mounts)
-        return _grade(prefix, job.case, timeout)
+        prefix = sandbox(work, checks=checks, mounts=job.mounts, environment=job.environment)
+        return _grade(prefix, job.case, timeout, script)
+
+
+def score(prepared, attempt, run_dir, cases, active, manual=None):
+    """Return per-criterion verdicts. Keep component evidence for the report."""
+    job, evidence, _ = prepared
+    checks = Path(run_dir) / "checks" / job.case
+    case = cases[job.case]
+    if (
+        attempt.get("status") != "completed"
+        or (attempt.get("actual_model"), attempt.get("actual_effort")) != (job.model, job.effort)
+        or attempt.get("input_sha256") != evidence["input_sha256"]
+        or case["input_sha256"] != evidence["input_sha256"]
+        or digest(canonical(tree(checks))) != case["grader_sha256"]
+    ):
+        return dict.fromkeys(active, "unverified")
+    verdicts = {}
+    details = attempt.setdefault("components", {})
+    for key in active:
+        parts = details[key] = {}
+        for part in evidence["rules"][key]:
+            kind = part["kind"]
+            if kind == "manual":
+                verdict, reason = (
+                    manual(key, part, prepared, attempt) if manual else ("unverified", "")
+                )
+                parts[kind] = {
+                    "verdict": verdict if reason and verdict in ("pass", "fail") else "unverified",
+                    "evidence": reason,
+                }
+            elif kind == "trace":
+                parts[kind] = {"verdict": trace_grade(part, attempt)}
+            else:
+                parts[kind] = {
+                    "verdict": grade(prepared, run_dir, cases, script=part.get("script", "verify"))
+                }
+        verdicts[key] = combine([p["verdict"] for p in parts.values()])
+    return verdicts
+
+
+def batch(ready, pairs, run_dir, cases, record, manual=None, timeout=900):
+    """Launch only eligible jobs. Record every attempted session without private events."""
+
+    def evaluate(prepared, active):
+        attempt = launch(prepared, timeout)
+        verdicts = score(prepared, attempt, run_dir, cases, active, manual)
+        record(prepared[0], {k: v for k, v in attempt.items() if k != "events"}, verdicts)
+        return verdicts
+
+    return list(schedule(ready, pairs, evaluate))

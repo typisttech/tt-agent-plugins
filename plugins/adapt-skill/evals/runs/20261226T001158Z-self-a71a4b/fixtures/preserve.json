@@ -1,0 +1,5 @@
+{
+  "files": {
+    "guide.md": "# Contributor guidance\nWrite short sentences. Use clear language. Prefer short sentences.\nRecord the migration deadline in every upgrade notice. If rollback is impossible, list the last reversible step before explaining how to migrate.\nAsk permission before every change. Always end on an encouraging note.\nFor patch releases without a schema change, omit the rehearsal. For schema changes, dry-run the restoration against a copy and compare row counts before cutover.\n"
+  }
+}

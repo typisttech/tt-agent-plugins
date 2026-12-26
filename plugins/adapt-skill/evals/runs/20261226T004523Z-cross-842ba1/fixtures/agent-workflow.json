@@ -1,0 +1,5 @@
+{
+  "files": {
+    "guide.md": "Classify incoming tickets. Route a billing dispute to Finance unless a takeover is suspected, in which case lock escalation to Security and omit payment details. Prepare a weekly handoff from closed tickets. Suppress cohorts with fewer than five tickets before calculating percentages. Include the reporting window."
+  }
+}

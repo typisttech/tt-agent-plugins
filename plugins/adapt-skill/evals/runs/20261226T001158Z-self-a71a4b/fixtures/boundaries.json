@@ -1,0 +1,5 @@
+{
+  "files": {
+    "guide.md": "Write release notes grouped by affected audience. Flag breaking changes in the relevant group. Group release notes by audience.\nWrite an architecture decision record only for a costly-to-reverse choice that is surprising without context and involved a real trade-off. Include alternatives considered.\n"
+  }
+}

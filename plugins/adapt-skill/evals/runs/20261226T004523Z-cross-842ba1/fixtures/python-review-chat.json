@@ -1,0 +1,5 @@
+{
+  "files": {
+    "guide.md": "Review Python code. Review Python code carefully. If a migration rewrites a column in place, check the rollback path against both schemas and identify the first irreversible statement. Finish with a pep talk."
+  }
+}

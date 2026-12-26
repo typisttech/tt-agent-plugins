@@ -1,0 +1,5 @@
+{
+  "files": {
+    "guide.md": "# Contributor guidance\nWrite short sentences. Use clear language. Prefer short sentences.\nRecord the migration deadline in every upgrade notice. If rollback is impossible, list the last reversible step before explaining how to migrate.\n"
+  }
+}

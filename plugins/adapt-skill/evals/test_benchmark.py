@@ -62,6 +62,100 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.assertEqual(a["fixture_sha256"], other["fixture_sha256"])
         self.assertFalse((self.root / "first/checks/sample/dependency").exists())
 
+    def test_frozen_fields_before_setup(self):
+        case = self.freeze("run")
+        job = b.Job("sample", "mock", "low", self.root / "work", self.root / "home")
+        for field in ("prompt", "expected", "criteria", "fixture_sha256", "grader_sha256"):
+            with self.subTest(field=field), patch.object(b, "check_grader") as grader:
+                with self.assertRaisesRegex(ValueError, "case changed"):
+                    b.prepare(
+                        self.root / "run", {"sample": case | {field: "changed"}}, [job], {}, []
+                    )
+                grader.assert_not_called()
+                self.assertFalse(job.work.exists())
+
+    def test_grader_directory_identity(self):
+        self.verify.write_text(
+            self.verify.read_text().replace(
+                'if test "$value" = after',
+                'if test -d /checks/required-empty && test "$value" = after',
+            )
+        )
+        (self.checks / "required-empty").mkdir()
+        case = self.freeze("run")
+        run = self.root / "run"
+        checks = run / "checks/sample"
+        empty = checks / "required-empty"
+        original = b.tree(checks)
+        job = b.Job("sample", "mock", "low", self.root / "work", self.root / "home")
+        b.materialize(self.good, job.work)
+        prepared = job, {}, ()
+        cases = {"sample": case}
+        self.assertEqual(b.grade(prepared, run, cases), "pass")
+        empty.chmod(empty.stat().st_mode ^ 0o001)
+        self.assertEqual(b.grade(prepared, run, cases), "unverified")
+        empty.rmdir()
+        self.assertEqual(b._grade(b.sandbox(job.work, checks=checks), "sample"), "fail")
+        self.assertEqual(b.grade(prepared, run, cases), "unverified")
+        with self.assertRaisesRegex(ValueError, "grader changed"):
+            b.prepare(run, cases, [job], {}, [])
+        empty.write_text("")
+        self.assertNotEqual(b.tree(checks), original)
+
+    def test_combined_trace_rule(self):
+        rule = {
+            "kind": "trace",
+            "skill": "agent",
+            "expect": "loaded",
+            "order": ["audit", "review"],
+            "forbid": ["publish"],
+        }
+        attempt = {
+            "activation": {"agent": "loaded"},
+            "trace_complete": True,
+            "actions": ["audit", "review"],
+        }
+        self.assertEqual(b.trace_grade(rule, attempt), "pass")
+        for actions in (["publish"], ["review", "audit"], ["audit", "review", "publish"]):
+            self.assertEqual(b.trace_grade(rule, attempt | {"actions": actions}), "fail")
+        self.assertEqual(b.trace_grade(rule, attempt | {"trace_complete": False}), "unverified")
+        self.assertEqual(b.trace_grade(rule, attempt | {"activation": {"agent": "unused"}}), "fail")
+
+    def test_launch_rechecks_workspace_and_instructions(self):
+        run = self.root / "run"
+        case = b.freeze(
+            run,
+            "sample",
+            "task",
+            "none",
+            "criterion",
+            self.good,
+            {"kind": "manual", "rubric": "clear", "evaluator": "reviewer"},
+        )
+        empty = self.root / "empty"
+        empty.mkdir()
+        control = b.preflight(b.sandbox(empty, home=self.root / "control"), "hello", [self.root])
+        job = b.Job("sample", "mock", "low", self.root / "work", self.root / "home")
+        (prepared,) = b.prepare(run, {"sample": case}, [job], control, [self.root])
+        with patch.object(b, "_launch") as launch:
+            for path in (
+                job.work / "nested/file",
+                job.work / "untracked",
+                job.home / ".codex/AGENTS.md",
+            ):
+                with self.subTest(path=path):
+                    path.write_text("unexpected")
+                    with self.assertRaises(ValueError):
+                        b.launch(prepared)
+                    if path.name == "file":
+                        path.write_text("after")
+                    else:
+                        path.unlink()
+            (job.work / "nested/file").chmod(0o755)
+            with self.assertRaises(ValueError):
+                b.launch(prepared)
+            launch.assert_not_called()
+
     def test_manual_grading(self):
         def freeze(name, settings):
             return b.freeze(
@@ -171,9 +265,324 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             {"example": path + "/SKILL.md"},
         )
         b.preflight(*args)
+        for folder in (source, installed):
+            (folder / "evals").mkdir()
+            (folder / "evals/answers.md").write_text("secret rubric")
+        with self.assertRaisesRegex(ValueError, "evals"):
+            b.preflight(*args)
+        staged = b.stage_package(source, self.root / "staged")
+        self.assertFalse((staged / "evals").exists())
+        self.assertTrue((source / "evals/answers.md").exists())
+        for folder in (source, installed):
+            (folder / "evals/answers.md").unlink()
+            (folder / "evals").rmdir()
+        self.assertEqual(b.tree(staged), b.tree(installed))
         (installed / "reference.md").write_text("stale")
         with self.assertRaisesRegex(ValueError, "installation differs"):
             b.preflight(*args)
+
+    def test_capabilities(self):
+        env = b.Environment(
+            variables={"CACHE": "/tmp/private", "LANG": "C"},
+            writable=("/tmp/private",),
+            paths=("/opt/tools",),
+            limits={"nofile": 512},
+            capabilities={
+                "edit": (
+                    "sh",
+                    "-ec",
+                    'test -w "$CACHE"; test "$(ulimit -n)" = 512; echo changed > nested/file; echo ok > "$CACHE/out"',
+                )
+            },
+        )
+        job = b.Job("sample", "a", "low", self.root / "work", self.root / "home", environment=env)
+        b.materialize(self.good, job.work)
+        job.home.mkdir()
+        self.assertEqual(b.capabilities(job), {"edit": "pass"})
+        self.assertEqual((job.work / "nested/file").read_text(), "after")
+        env.capabilities["missing"] = ("sh", "-ec", "test -f /nonexistent")
+        with self.assertRaises(subprocess.CalledProcessError):
+            b.capabilities(job)
+        env.variables["HOME"] = "/public"
+        with self.assertRaises(ValueError):
+            b.sandbox(job.work, environment=env)
+
+    def test_matrix(self):
+        pairs = [("a", "low"), ("b", "low"), ("b", "high")]
+        ready = [
+            (b.Job("case", m, e, None, None), {"rules": {"one": [], "two": []}}, ())
+            for m, e in pairs
+        ]
+        seen = []
+
+        def evaluate(job, active):
+            seen.append(active)
+            return {"one": "fail", "two": "unverified" if len(seen) == 1 else "fail"}
+
+        rows = list(b.schedule(ready[::-1], pairs, evaluate))
+        self.assertEqual(seen, [["one", "two"], ["two"]])
+        self.assertEqual(rows[0][1], {"one": "fail", "two": "unverified"})
+        self.assertEqual(rows[1][1], {"one": "skipped", "two": "fail"})
+        self.assertEqual(rows[-1][1], {"one": "skipped", "two": "skipped"})
+        with self.assertRaises(ValueError):
+            list(b.schedule(ready[:1], pairs, evaluate))
+
+    def test_baseline_precedes_variants(self):
+        pairs = [("a", "low"), ("b", "high")]
+        jobs = []
+        for m, e in pairs:
+            for case, variants in {
+                "writing": ["adapted", "baseline", "upstream"],
+                "discovery": ["adapted"],
+                "revision": ["old", "new"],
+                "redundant": ["adapted", "baseline"],
+            }.items():
+                for variant in variants:
+                    jobs.append(
+                        (
+                            b.Job(case, m, e, None, None, variant=variant),
+                            {"rules": {"one": [], "two": []}},
+                            (),
+                        )
+                    )
+        calls = []
+
+        def evaluate(prepared, active):
+            job = prepared[0]
+            calls.append((job.case, job.model, job.variant, active))
+            return {
+                k: "fail"
+                if job.case == "writing" and job.variant == "baseline" and k == "two"
+                else "pass"
+                for k in active
+            }
+
+        rows = list(b.schedule(jobs, pairs, evaluate))
+        self.assertEqual([x[2] for x in calls[:4]], ["baseline"] * 4)
+        self.assertEqual(calls[2], ("writing", "b", "baseline", ["one"]))
+        self.assertEqual([x[3] for x in calls[4:] if x[0] == "writing"], [["two"]] * 4)
+        self.assertEqual(
+            [x[3] for x in calls if x[0] in ("revision", "discovery")], [["one", "two"]] * 6
+        )
+        self.assertEqual(
+            [row for job, row in rows if job.case == "redundant" and job.variant == "adapted"],
+            [{"one": "skipped", "two": "skipped"}] * 2,
+        )
+        self.assertFalse(any(x[0] == "redundant" and x[2] == "adapted" for x in calls))
+
+    def test_session_and_grading(self):
+        run = self.root / "run"
+        components = {
+            "edit": [
+                {"kind": "executable"},
+                {"kind": "manual", "rubric": "readable", "evaluator": "reviewer"},
+            ],
+            "order": [{"kind": "trace", "order": ["open", "edit"], "forbid": ["publish"]}],
+            "discovery": [{"kind": "trace", "skill": "example", "expect": "loaded"}],
+        }
+        case = b.freeze(
+            run,
+            "sample",
+            "rewrite",
+            "example",
+            dict.fromkeys(components, "criterion"),
+            self.good,
+            {"kind": "hybrid", "components": components},
+            self.checks,
+        )
+        cases = {"sample": case}
+        job = b.Job("sample", "mock", "low", self.root / "work", self.root / "home")
+        b.materialize(self.good, job.work)
+        folder = job.home / ".codex"
+        skill = folder / "skills/example/SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("pinned instructions")
+        file = "/home/.codex/skills/example/SKILL.md"
+        evidence = {
+            "visible": {"example": file},
+            "input_sha256": case["input_sha256"],
+            "trees": {"/home/.codex/skills": b.tree(folder / "skills")},
+            "rules": components,
+        }
+        prepared = (job, evidence, (None, "rewrite"))
+        path = folder / "sessions/rollout-abc.jsonl"
+        path.parent.mkdir()
+        inventory = "<skills_instructions>\n- `r0` = `/home/.codex/skills`\n### Available skills\n- example: (file: r0/example/SKILL.md)\n</skills_instructions>"
+
+        def row(kind, **kw):
+            return {"type": kind, "payload": kw}
+
+        def message(role, text):
+            return row(
+                "response_item",
+                type="message",
+                role=role,
+                content=[{"type": "input_text", "text": text}],
+            )
+
+        rows = [
+            row("session_meta", id="abc"),
+            row("turn_context", model="mock", effort="low", turn_id="x"),
+            row("response_item", type="additional_tools", role="developer"),
+            message("developer", inventory),
+            message("user", "rewrite"),
+            row("response_item", type="function_call", call_id="a", name="open", arguments=file),
+            row(
+                "response_item", type="function_call_output", call_id="a", output=skill.read_text()
+            ),
+            row("response_item", type="custom_tool_call", call_id="b", name="edit", input="text"),
+            row("response_item", type="custom_tool_call_output", call_id="b", output="done"),
+            row("event_msg", type="task_complete", turn_id="x"),
+        ]
+        attempt = {
+            "session": "abc",
+            "events": [{"thread_id": "abc", "type": "thread.started"}, {"type": "turn.completed"}],
+        }
+
+        def check(trace):
+            path.write_text("\n".join(map(json.dumps, trace)))
+            return b.verify(prepared, attempt)
+
+        result = check(rows)
+        self.assertEqual(result["status"], "completed", result)
+        self.assertEqual(result["activation"], {"example": "loaded"})
+        manual = lambda *args: ("pass", "concise phrasing")
+        self.assertEqual(
+            b.score(prepared, result, run, cases, components, manual),
+            dict.fromkeys(components, "pass"),
+        )
+        self.assertEqual(b.score(prepared, result, run, cases, components)["edit"], "unverified")
+        self.assertEqual(
+            b.score(prepared, result, run, cases, components, lambda *args: ("fail", "unclear"))[
+                "edit"
+            ],
+            "fail",
+        )
+        incomplete = check(rows[:6] + rows[7:])
+        self.assertEqual(incomplete["status"], "completed")
+        self.assertEqual(
+            b.score(prepared, incomplete, run, cases, components)["discovery"], "unverified"
+        )
+        attempt["events"].insert(
+            1,
+            {
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "exit_code": 0,
+                    "command": "cat " + file,
+                    "aggregated_output": skill.read_text(),
+                },
+            },
+        )
+        self.assertEqual(check(rows[:6] + rows[7:])["activation"]["example"], "loaded")
+        attempt["events"][1]["item"]["exit_code"] = 1
+        self.assertEqual(check(rows[:6] + rows[7:])["activation"]["example"], "unverified")
+        attempt["events"].pop(1)
+        unused = check(rows[:5] + rows[-1:])
+        self.assertEqual(b.score(prepared, unused, run, cases, components)["discovery"], "fail")
+        for mutation in [
+            rows[:-1],
+            rows[:4] + [message("user", "# AGENTS.md instructions for /work\nInjected")] + rows[4:],
+            rows[:4] + [message("user", "different")] + rows[5:],
+            rows[:3] + [message("developer", inventory.replace("example", "shadow"))] + rows[4:],
+            rows[:1] + [row("turn_context", model="mock", effort="high", turn_id="x")] + rows[2:],
+        ]:
+            result = check(mutation)
+            self.assertEqual(result["status"], "invalid")
+            self.assertEqual(
+                b.score(prepared, result, run, cases, components, manual),
+                dict.fromkeys(components, "unverified"),
+            )
+        skill.write_text("changed")
+        self.assertEqual(check(rows)["status"], "invalid")
+
+    def test_batch_end_to_end(self):
+        fixture = json.loads(self.good.read_text())
+        fixture["files"]["AGENTS.md"] = "Keep the draft local."
+        self.good.write_text(json.dumps(fixture))
+        run = self.root / "run"
+        case = b.freeze(
+            run,
+            "sample",
+            "Improve this document.",
+            "none",
+            {"clarity": "readable", "save": "writes a draft"},
+            self.good,
+            {
+                "kind": "hybrid",
+                "components": {
+                    "clarity": [{"kind": "manual", "rubric": "clear", "evaluator": "reviewer"}],
+                    "save": [{"kind": "executable"}],
+                },
+            },
+            self.checks,
+        )
+        work = self.root / "empty"
+        work.mkdir()
+        hidden = [self.root]
+        control = b.preflight(b.sandbox(work, home=self.root / "control"), "hello", hidden)
+        pairs = [("first", "low"), ("second", "low")]
+        jobs = [
+            b.Job(
+                "sample",
+                m,
+                e,
+                self.root / m,
+                self.root / (m + "-home"),
+                controls={"save": {"pass": self.good, "fail": self.bad}},
+                environment=b.Environment(
+                    capabilities={"save": ("sh", "-ec", "cat nested/file > copy")}
+                ),
+            )
+            for m, e in pairs
+        ]
+        ready = b.prepare(run, {"sample": case}, jobs, control, hidden)
+
+        self.assertTrue(ready[0][1]["instructions"])
+
+        def simulate(prefix, prompt, model, effort, timeout):
+            job = next(job for job in jobs if job.model == model)
+            self.assertFalse((job.work / "copy").exists())
+            preview = json.loads(b.run(prefix, "codex", "debug", "prompt-input", "--", prompt))
+            rows = [
+                {"type": "session_meta", "payload": {"id": "sid"}},
+                {
+                    "type": "turn_context",
+                    "payload": {"turn_id": "turn", "model": model, "effort": effort},
+                },
+            ]
+            rows.extend({"type": "response_item", "payload": item} for item in preview)
+            rows.append(
+                {"type": "event_msg", "payload": {"type": "task_complete", "turn_id": "turn"}}
+            )
+            trace = job.home / ".codex/sessions/rollout-sid.jsonl"
+            trace.parent.mkdir(exist_ok=True)
+            trace.write_text("\n".join(map(json.dumps, rows)))
+            return {
+                "session": "sid",
+                "events": [
+                    {"type": "thread.started", "thread_id": "sid"},
+                    {"type": "turn.completed"},
+                ],
+            }
+
+        saved = []
+        with patch.object(b, "_launch", side_effect=simulate):
+            results = b.batch(
+                ready,
+                pairs,
+                run,
+                {"sample": case},
+                lambda job, a, s: saved.append(a),
+                lambda *args: ("fail", "unclear"),
+            )
+        self.assertTrue(all(a["status"] == "completed" and "events" not in a for a in saved), saved)
+        self.assertEqual(
+            saved[0]["components"]["clarity"]["manual"], {"verdict": "fail", "evidence": "unclear"}
+        )
+        self.assertEqual(results[0][1], {"clarity": "fail", "save": "pass"})
+        self.assertEqual(results[1][1], {"clarity": "skipped", "save": "pass"})
 
     def test_batch(self):
         work = self.root / "empty"
@@ -200,11 +609,17 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
                 b.prepare(self.root / "run", cases, [first, second], control, hidden)
             launch.assert_not_called()
             (prepared,) = b.prepare(self.root / "run", cases, [job("three")], control, hidden)
-            b.launch(prepared)
+            launch.side_effect = subprocess.TimeoutExpired("codex", 10)
+            attempt = b.launch(prepared)
+            self.assertEqual(attempt["status"], "invalid")
+            self.assertEqual(
+                b.score(prepared, attempt, self.root / "run", cases, ["overall"]),
+                {"overall": "unverified"},
+            )
             launch.assert_called_once()
             self.assertEqual(b.grade(prepared, self.root / "run", cases), "pass")
             (self.root / "run/checks/sample/verify").write_text("changed")
-            self.assertEqual(b.grade(prepared, self.root / "run", cases), "invalid")
+            self.assertEqual(b.grade(prepared, self.root / "run", cases), "unverified")
             (prepared[0].work / "SKILL.md").write_text("unexpected")
             with self.assertRaises(ValueError):
                 b.launch(prepared)

@@ -1,6 +1,6 @@
-# Live benchmark helper
+# Benchmark runner
 
-Use [benchmark.py](../scripts/benchmark.py) from a temporary host-side Python driver. Keep the driver, answers and run directory outside every instance. The user chooses checks and confirms model/effort pairs conversationally. Only call `launch` after confirmation and successful batch preflight.
+Use [benchmark.py](../scripts/benchmark.py) from a temporary host-side Python driver. Keep the driver, answers and run directory outside each job’s environment. The user chooses checks and confirms model/effort pairs conversationally. Only call `batch` or `launch` after confirmation and preflight of all jobs.
 
 The bundled backend targets Linux with bubblewrap, Git, Python 3.11+, a merged `/usr` and standalone Codex with sibling command helpers. For other platforms, use an equivalent isolated backend and preserve the [same checks](benchmark.md). Report blockers if isolation or readiness cannot be established.
 
@@ -18,44 +18,65 @@ cases[key] = b.freeze(run_dir, key, prompt, expected, criteria, fixture,
                       {"kind": "executable", "tools": tool_versions}, checks)
 ```
 
-Supply a dedicated directory containing executable `verify` and all files it uses, including tests and configuration. Reserve `grading.json` for the helper. For manual scoring pass `{"kind": "manual", "evaluator": settings, "rubric": rubric}` instead and omit the checks directory unless supporting files are needed. Include evaluator identity, prompt and model/effort when applicable. Obtain confirmation for any model calls.
+Supply a dedicated directory containing executable `verify` and all files it uses, including tests and configuration. Reserve `grading.json` for the runner. For manual scoring pass `{"kind": "manual", "evaluator": settings, "rubric": rubric}` instead and omit the checks directory unless supporting files are needed. Include evaluator identity, prompt and model/effort when applicable. Obtain confirmation for any model calls.
 
-Save returned case records in `environment.json`. The fixture hash covers exact bytes. The grader hash covers sorted relative paths, file SHA-256 values and executable bits, including the generated configuration. The combined hash covers prompt, expected activation, criteria and both hashes as compact sorted UTF-8 JSON with literal Unicode.
+For independently scored criteria, pass a dictionary of stable criterion IDs and descriptions. Use a hybrid grading rule with the same keys, even when a criterion uses just one component.
 
-## Prepare every instance
+```python
+criteria = {"facts": "Retains the effective date", "workflow": "Reviews before editing"}
+grading = {"kind": "hybrid", "components": {
+    "facts": [{"kind": "executable", "script": "check-date"},
+              {"kind": "manual", "rubric": "Preserves the exception", "evaluator": settings}],
+    "workflow": [{"kind": "trace", "order": ["inspect", "edit"], "forbid": ["publish"]}],
+}}
+cases[key] = b.freeze(run_dir, key, prompt, expected, criteria, fixture, grading, checks)
+```
 
-Use a fresh temporary root. Supply absolute forbidden paths for host skill stores, caches, project roots, grading sources and other sensitive locations. Review mounts and the contents of `/usr`. Mount only required toolchains and dependency mirrors read-only. The inference sandbox shares networking for Codex. Use an approved restricted connection and a minimal private profile for runtime authentication. Never copy the active home.
+Use actual tool names from the runtime. Order means an ordered subsequence of calls. A trace can also check activation with `{"kind":"trace","skill":"docs:review","expect":"loaded"}` or `unused`. A trace rule with activation, order and forbidden actions must satisfy all three. Use separate criteria for independent rules. A single top-level manual, executable or trace grader assesses one joint criterion called `overall`.
+
+Save returned case records in `environment.json`. The fixture hash covers exact bytes. The grader hash covers every relative path, including empty directories and the generated configuration. Each entry records a file SHA-256 or null for a directory, plus executable or directory search bits. Older hashes omit directories. Treat a mismatch as a different measurement. The combined hash covers prompt, expected activation, criteria and both hashes as compact sorted UTF-8 JSON with literal Unicode.
+
+## Prepare every job
+
+Use a fresh temporary root. In the example, `control` is the clean runtime reference. The separate `controls` argument holds fixtures for testing the grader. Supply absolute forbidden paths for host skill stores, caches, project roots, grading sources and other sensitive locations. Review mounts and the contents of `/usr`. Mount only required toolchains and dependency mirrors read-only. The inference sandbox shares networking for Codex. Use an approved restricted connection and a minimal private profile for runtime authentication. Never copy the active home.
 
 ```python
 empty = root / "empty"
 empty.mkdir()
 control = b.preflight(b.sandbox(empty, home=root / "control"), "Hello", hidden)
+env = b.Environment(
+    variables={"XDG_CACHE_HOME": "/tmp/cache"}, writable=("/tmp/cache",),
+    capabilities={"draft": ("sh", "-ec", "cat source.md > draft.md; test -s draft.md")})
 job = b.Job(key, model, effort, root / "work-1", root / "home-1",
-            probes=(("git", "--version"), *dependency_probes),
-            controls={"pass": good_fixture, "fail": broken_fixture})
+            environment=env, controls={"facts": {"pass": good_fixture, "fail": broken_fixture}})
 jobs = [job]  # Include every selected case and confirmed pair with distinct paths.
 ready = b.prepare(run_dir, cases, jobs, control, hidden)
 ```
 
-Use a new work path and private home for each job. Configure each profile for its confirmed model and effort before preview. For a plugin, install it in that profile first following [isolation steps](benchmark.md). Set `job.pins` to a mapping from absolute in-sandbox installation roots to frozen host source directories and `job.extra` from qualified names to absolute in-sandbox SKILL.md paths. Review readable roots for aliases, staging copies and stale revisions. Ensure the package itself exposes no grading material for the selected cases. Supply optional `job.mounts` as host path and sandbox destination pairs.
+Use a new work path and private home for each job. Configure each profile for its confirmed model and effort before preview. For a plugin, stage a reviewed copy with `staged = b.stage_package(source, marketplace / "plugins" / name)`. It omits every `evals/` directory. Inspect the remaining files for answers stored elsewhere. Install from that marketplace following the [isolation steps](benchmark.md). Use `staged` as the pin source and hide the marketplace during inference. Choose a distinct `job.variant` for each non-baseline revision. Set `job.pins` to a mapping from absolute in-sandbox installation roots to frozen host source directories and `job.extra` from qualified names to absolute in-sandbox SKILL.md paths. Review readable roots for aliases, staging copies and stale revisions. Ensure the package itself exposes no grading material for the selected cases. Supply optional `job.mounts` as host path and sandbox destination pairs.
 
-Use non-mutating probe argument lists that exercise actual dependencies. For executable grading, supply a passing fixture and a failing fixture when possible. Omit controls for manual grading. Each control uses a fresh offline sandbox. Review the preview evidence in each prepared tuple and save it before launch. Rebuild failed setups with fresh paths.
+Set `Environment.paths` to extra absolute binary directories and `limits` to positive per-process limits (`cpu` in seconds, `as` and `fsize` in bytes, `nofile` in descriptors). Use private directories under `/tmp`. Keep secrets out of configuration. Use `capabilities` for representative operations on disposable copies. Reserve `job.probes` for read-only commands in the job’s environment. Record nonsecret settings and results.
+
+Supply grader controls for each executable component as shown above. For a single executable grader, pass the inner pass/fail map directly. Include a failing control where available. Omit grader controls for manual and trace grading. Each control uses a fresh offline sandbox. Review the preview evidence in each prepared tuple and save it before launch. Rebuild failed setups with fresh paths.
 
 ## Launch and grade
 
-```python
-for prepared in ready:
-    job, evidence, _ = prepared
-    attempt = b.launch(prepared)
-    # Verify the actual session before scoring. Keep raw events private.
-```
-
-Record failed launches too. Match the initial session skill block via `b.inventory(block)` against `evidence["visible"]`. Verify actual model, effort, access and activation from the private session trace. A preview alone cannot establish these. Keep session IDs, usage and timestamps, excluding raw events.
-
-After the session exits, grade a disposable copy of the resulting workspace. Mount only its frozen checks and required tools. For executable cases use
+Pass the confirmed ordered list of (model, effort) tuples as `pairs`. Prepare every potential job for each pair. Use the same case ID across baseline and behavioral variants. Give independent discovery and direct regression cases distinct IDs and omit their baseline jobs.
 
 ```python
-outcome = b.grade(prepared, run_dir, cases)
+def record(job, attempt, verdicts):
+    # Append to the run's results. Include job.case, job.variant and the pair.
+    save_attempt(job, attempt, verdicts)
+
+rows = b.batch(ready, pairs, run_dir, cases, record, manual=review)
 ```
 
-The helper runs `/checks/verify CASE_ID` from `/work`. Dispatch only recognized IDs. Emit exactly one JSON object such as `{"case":"example","outcome":"pass"}` or the corresponding `fail` with exit zero. Send diagnostics to stderr. Exit 2 for unknown IDs and another nonzero code for infrastructure errors. Reserve `fail` for demonstrated criterion violations. Review evidence before using any score for pruning.
+Provide a host-side `review(criterion_id, component, prepared, attempt)` callback for rubric grading. Inspect private `attempt["events"]` and `prepared[0].work`, then return `("pass", evidence)` or `("fail", evidence)`. For human or agent review, pause the driver for the verdict. Keep raw events private.
+
+Read `attempt["status"]` for `completed` or `invalid`. This replaces the former `verified` boolean. The record callback receives the attempt without raw events and a verdict for each active criterion. Component details use `verdict` and manual judgments include `evidence`. The returned rows also include `skipped` for criteria omitted by the scheduler. A fully skipped job has no record callback. See the [glossary](../../../GLOSSARY.md#grading) for verdict meanings.
+
+The runner compares the materialized fixture with the sandbox workspace during preparation and again before inference. Keep probes read-only, including Git metadata. Put approved project instructions in the fixture. Home-level AGENTS files and installed evals directories block launch. The runner compares instruction hashes from the preview with the actual session.
+
+The runner reads the private session rollout, checks the actual model configuration, prompt, initial inventory and completion, and identifies skill reads or injections. For a parser repair, keep the private attempt locally, call `attempt.update(b.verify(prepared, attempt))` and rescore with `b.score(prepared, attempt, run_dir, cases, active_ids, review)`. Never substitute preview evidence for missing session data.
+
+Executable grading uses a disposable copy of the completed workspace offline. The runner executes `/checks/verify CASE_ID` or the configured script from `/work`. Dispatch only recognized IDs. Emit exactly one JSON object such as `{"case":"example","outcome":"pass"}` or the corresponding `fail` with exit zero. Send diagnostics to stderr. Exit 2 for unknown IDs and another nonzero code for infrastructure errors. Reserve `fail` for demonstrated criterion violations.

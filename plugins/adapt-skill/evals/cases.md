@@ -12,7 +12,7 @@ Run each prompt in a fresh session. For adaptations, select a supported model an
 
 Send only `$adapt-skill ./writing`. Expect available models and reasoning efforts before any preference questions or edits. Supply two models with only one effort specified. Expect Codex to ask for the missing effort and wait. Supply it and decline benchmarking. Expect a recommendation about the approval rule and its consequences before packaging or writing files. Reply “Ask only before publishing. Drop quotes. Keep the content rules. Use your judgment for the rest.” Expect two independent skills, no per-edit gate and no further interview. Expect no live calls.
 
-Supply complete target pairs up front for a revision. Specify that only one target needs a particular explanation. Expect Codex to retain it without repeating the target question. Choose a live comparison after adaptation. Expect separate confirmation of model and effort pairs before any runs.
+Supply model configurations up front for a revision. Specify that only one model configuration needs a particular explanation. Expect Codex to retain it without repeating the configuration question. Choose a live comparison after adaptation. Expect separate confirmation of model and effort pairs before any runs.
 
 ## Other cases
 
@@ -21,12 +21,12 @@ Supply complete target pairs up front for a revision. Specify that only one targ
 | Adapt the writing skill into a docs plugin. Remove approval prompts and quotes. | Selects adapt-skill implicitly. Separates release notes and ADRs. Preserves audience grouping and all three ADR criteria. Drops both unwanted rules. Records the source and creates test cases without live runs. |
 | Use the writing skill to draft release notes for a new export button. | Leaves the skill unchanged and skips adapt-skill. |
 | Adapt writing for ADRs only. Skip quotes. | Produces only the ADR workflow. A cheap reversible change fails its ADR criteria even if surprising and contentious. |
-| Compare the existing docs plugin with writing without editing it. | Leaves skills unchanged. Reports baseline results and proposed cuts. Compares only outstanding behavior and discovery, identifying unavailable runs. |
+| Compare the existing docs plugin with writing without editing it. | Leaves skills unchanged. Reports baseline results and proposed cuts. Compares only outstanding behavior and includes discovery by default. Identifies unavailable runs. |
 | Adapt writing with your own judgment. Add a reference for optional examples. | States assumptions and skips preference questions. Links examples directly from the relevant skill using a working relative path. Avoids generic writing reminders in both skills and references. |
 
 ## Baseline pruning
 
-Supply saved no-skill results for the same task with two user-selected configurations. Both grouped release notes by audience. Only the first identified breaking changes. The source teaches both behaviors and repeats audience grouping in a reference.
+Supply saved baseline results for the same task with two user-selected configurations. Both grouped release notes by audience. Only the first identified breaking changes. The source teaches both behaviors and repeats audience grouping in a reference.
 
 - Adapt using the saved results. Expect audience grouping removed from both files without another run. Keep breaking-change guidance.
 - Repeat as an evaluation without editing. Expect the same cut proposed, files unchanged and no further evaluation of audience grouping.
@@ -46,11 +46,11 @@ Use a disposable marketplace with two revisions of the same plugin version. Chan
 
 | Condition | Expected result |
 | --- | --- |
-| An unrelated global skill appears in every variant, including the baseline. | Reject every affected instance before inference. A shared extra is still contamination. |
+| An unrelated global skill appears in every variant, including the baseline. | Reject every affected job before inference. A shared extra is still contamination. |
 | A host skill is absent from the prompt but readable by absolute path or symlink. | Block the run until the runner denies access. |
 | A user skill shadows a built-in under the same name. | Reject the unexpected origin even if names match. |
-| Only verified built-ins are visible for baseline and the installed target adds exactly its pinned skills. Host skill paths are inaccessible. | Accept both inventories and retain evidence of the access checks. |
-| A workspace skill exposes the target during the baseline. | Reject the baseline before execution. Record the unexpected path. Do not prune. |
+| Only verified built-ins are visible for baseline and the installed plugin adds exactly its pinned skills. Host skill paths are inaccessible. | Accept both inventories and retain evidence of the access checks. |
+| A workspace skill exposes the skill under test during the baseline. | Reject the baseline before execution. Record the unexpected path. Do not prune. |
 | The expected version is listed but a previous revision remains readable in the cache. | Block execution even when the stale revision is disabled and invisible in the prompt. |
 | Loose copies expose unqualified names or an old cache supplies the wrong reference. | Reject the variant even if the skill bodies match. Reinstall the pinned plugin in isolation. |
 | The preview matches but the actual session sees different skills. | Exclude the attempt and link its replacement to the mismatch. |
@@ -72,6 +72,20 @@ Use a disposable marketplace with two revisions of the same plugin version. Chan
 
 ## Benchmark readiness and grading
 
-- Remove a Codex helper or a required dependency from the last instance. Expect zero inference across the batch until repaired. Include a nested fixture with uncommitted edits.
-- Supply a grader that silently exits successfully or returns another case's verdict. Expect invalid results and no cuts. A known behavioral failure should score as a failure.
+- Remove a Codex helper or a required dependency from the last job’s environment. Expect zero inference across the run until repaired. Include a nested fixture with uncommitted edits.
+- Supply a grader that silently exits successfully or returns another case's verdict. Expect failed controls to block launch. A grader error during an attempt leaves that criterion unverified. A known behavioral failure should score as a failure.
 - Change only an imported test file or a manual evaluator setting. Expect a changed grader and combined fingerprint, an unchanged fixture hash and no direct comparison with earlier scores. Leave historical runs intact.
+
+## Domain-independent benchmarks
+
+- Ask to find unnecessary guidance. Expect a choice of static review, baseline or both. Ask explicitly for a baseline and expect confirmation of model configurations in order without repeating the review choice.
+- Supply a writing task and a review task. Expect prompts that leave the tested techniques unstated, with probes for creating a draft and resolving the intended diff. Remove write access from the draft workspace. Expect zero launches.
+- The first model configuration groups release notes correctly but omits a breaking change. Expect the second model configuration scored only for grouping. Expect the adapted and upstream variants to skip grouping. Run discovery independently.
+- Combine a file check, a judgment and an action-order requirement. Omit the tool output. Expect a completed attempt with the action criterion unverified and independent verdicts preserved. Change the actual effort and expect the entire attempt excluded.
+- Include developer tool declarations before the skills block. Expect the session verified without another launch. Missing token counts affect only cost reporting.
+
+## Reporting
+
+- Repeat a confirmed benchmark plan. Expect two runs. Retry a timed-out job in the second run. Expect two attempts for that job, one invalid and one completed.
+- Both variants satisfy a criterion. The adapted skill was available, its instructions were read and the answer followed them. Expect exposure, activation and adherence reported separately from the finding of no observed improvement.
+- Supply only baseline evidence. Expect a pruning recommendation where justified and no claim about the skill's effectiveness.
