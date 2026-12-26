@@ -14,7 +14,7 @@ Use `plugins/<name>/` as the package root.
   to the linked schema URLs. Keep both files and `skills/` at the package root.
   Put OpenAI-specific manifest fields under `extensions["com.openai"]`.
 - **RTK exception** — For changes affecting RTK, including repository-wide
-  migrations, follow [RTK’s packaging and verification rules](plugins/rtk/AGENTS.md).
+  migrations, follow [RTK’s packaging and verification rules](plugins/rtk-codex/AGENTS.md).
 
 ## Verification
 
