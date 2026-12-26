@@ -71,7 +71,7 @@ Supply grader controls for each executable component as shown above. For a singl
 
 Pass the confirmed ordered list of (model, effort) tuples as `pairs`. Prepare every potential job for each pair. Use the same case ID across baseline and skill variants. For skill impact tests, pass their case IDs as `impact_cases` to `batch` to retain both sides of each comparison. Give independent skill selection and change impact tests distinct IDs and omit their baseline jobs.
 
-For requested repetitions prepare a fresh job per repetition with a private home and workspace. Set `job.repetition` starting at 1, matching numbers across configurations and variants. Record repetition numbers separately from retries. A verified failure stops that criterion on later configurations for pruning only.
+Pass the confirmed counts by case ID to `batch`, for example `repetitions={"change": 3}`. Use the plan as the source of counts. Without a count the scheduler can detect gaps and unequal variants but cannot detect a final repetition omitted everywhere. Prepare a fresh job per repetition with a private home and workspace. Set `job.repetition` starting at 1, matching numbers across configurations and variants. Record repetition numbers separately from retries. A verified failure stops that criterion on later configurations for pruning only.
 
 ```python
 def record(job, attempt, verdicts):

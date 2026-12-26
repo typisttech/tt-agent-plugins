@@ -437,6 +437,46 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         rows = b.schedule(jobs, [("a", "low")], evaluate, impact_cases=iter(["impact"]))
         self.assertEqual([scores["one"] for _, scores in rows], ["pass", "fail"])
 
+    def test_change_impact_repetition_plan(self):
+        pairs = [("a", "low"), ("b", "high")]
+
+        def matrix(old, new):
+            return [
+                (
+                    b.Job("change", m, e, None, None, variant=v, repetition=r),
+                    {"rules": {"k": []}},
+                    (),
+                )
+                for m, e in pairs
+                for v, repeats in (("old", old), ("new", new))
+                for r in repeats
+            ]
+
+        for old, new in [
+            ([1, 2], [1]),
+            ([2], [2]),
+            ([1, 3], [1, 3]),
+            ([True], [True]),
+            ([1.5], [1.5]),
+        ]:
+            with self.subTest(old=old, new=new), self.assertRaisesRegex(ValueError, "repetition"):
+                list(b.schedule(matrix(old, new), pairs, self.fail_if_evaluated))
+
+        with patch.object(b, "launch") as launch:
+            with self.assertRaisesRegex(ValueError, "repetition"):
+                b.batch(matrix([1], [1]), pairs, None, {}, None, repetitions={"change": 2})
+            launch.assert_not_called()
+
+        rows = list(
+            b.schedule(
+                matrix([2, 1], [1, 2]), pairs, lambda *_: {"k": "pass"}, repetitions={"change": 2}
+            )
+        )
+        self.assertEqual(len(rows), 8)
+
+    def fail_if_evaluated(self, *_):
+        self.fail("invalid plan reached evaluation")
+
     def test_repeated_baselines_and_matched_impact(self):
         pairs = [("a", "low"), ("b", "low")]
         jobs = [

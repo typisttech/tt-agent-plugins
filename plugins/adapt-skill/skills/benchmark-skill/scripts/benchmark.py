@@ -607,7 +607,18 @@ def score(prepared, attempt, run_dir, cases, active, manual=None):
     return verdicts
 
 
-def batch(ready, pairs, run_dir, cases, record, manual=None, timeout=900, *, impact_cases=()):
+def batch(
+    ready,
+    pairs,
+    run_dir,
+    cases,
+    record,
+    manual=None,
+    timeout=900,
+    *,
+    impact_cases=(),
+    repetitions=None,
+):
     """Launch only eligible jobs. Record every attempted session without private events."""
 
     def evaluate(prepared, active):
@@ -616,4 +627,6 @@ def batch(ready, pairs, run_dir, cases, record, manual=None, timeout=900, *, imp
         record(prepared[0], {k: v for k, v in attempt.items() if k != "events"}, verdicts)
         return verdicts
 
-    return list(schedule(ready, pairs, evaluate, impact_cases=impact_cases))
+    return list(
+        schedule(ready, pairs, evaluate, impact_cases=impact_cases, repetitions=repetitions)
+    )

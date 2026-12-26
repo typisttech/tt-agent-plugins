@@ -64,15 +64,13 @@ def combine(parts):
     return "fail" if "fail" in parts else "pass"
 
 
-def schedule(ready, pairs, evaluate, *, impact_cases=()):
-    """Resolve every baseline before running eligible variants in confirmed order."""
-    impact_cases = frozenset(impact_cases)
+def _comparison_matrix(ready, pairs):
     if not pairs or len(set(pairs)) != len(pairs):
         raise ValueError("specify unique ordered pairs")
     matrix = {pair: {} for pair in pairs}
     for prepared in ready:
         job, _, _ = prepared
-        if job.repetition < 1:
+        if type(job.repetition) is not int or job.repetition < 1:
             raise ValueError("invalid repetition")
         key = (job.case, job.variant, job.repetition)
         group = matrix[(job.model, job.effort)]
@@ -83,13 +81,37 @@ def schedule(ready, pairs, evaluate, *, impact_cases=()):
     if not keys or any(group.keys() != keys for group in matrix.values()):
         raise ValueError("incomplete comparison matrix")
 
+    return matrix
+
+
+def _check_repetitions(keys, impact_cases, repetitions):
+    """All configurations have the same keys. Check the variants within one."""
+    variants = {}
+    for case, variant, number in keys:
+        variants.setdefault(case, {}).setdefault(variant, set()).add(number)
     for case in impact_cases:
-        variants = {v for c, v, _ in keys if c == case}
-        if "baseline" not in variants or len(variants) < 2:
+        group = variants.get(case, {})
+        if "baseline" not in group or len(group) < 2:
             raise ValueError("skill impact requires baseline and skill")
-        repeats = {r for c, _, r in keys if c == case}
-        if any((case, v, r) not in keys for v in variants for r in repeats):
-            raise ValueError("unmatched skill impact repetitions")
+    if repetitions.keys() - variants.keys():
+        raise ValueError("missing case in repetition plan")
+    for case, group in variants.items():
+        first = next(iter(group.values()))
+        count = repetitions.get(case, len(first))
+        if type(count) is not int or count < 1:
+            raise ValueError(f"invalid repetition count for {case}")
+        # Positive, distinct numbers with count == maximum cover exactly 1..count.
+        if any(len(numbers) != count or max(numbers) != count for numbers in group.values()):
+            raise ValueError(f"unmatched repetitions for {case}")
+
+
+def schedule(ready, pairs, evaluate, *, impact_cases=(), repetitions=None):
+    """Resolve every baseline before running eligible variants in confirmed order."""
+    impact_cases = frozenset(impact_cases)
+    pairs = tuple(pairs)
+    matrix = _comparison_matrix(ready, pairs)
+    keys = matrix[pairs[0]].keys()
+    _check_repetitions(keys, impact_cases, repetitions or {})
 
     failed = set()
     remaining = set()
