@@ -102,7 +102,7 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         original = b.tree(checks)
         job = b.Job("sample", "mock", "low", self.root / "work", self.root / "home")
         b.materialize(self.good, job.work)
-        prepared = job, {}, ()
+        prepared = job, {"input_sha256": case["input_sha256"]}, ()
         cases = {"sample": case}
         self.assertEqual(b.grade(prepared, run, cases), "pass")
         empty.chmod(empty.stat().st_mode ^ 0o001)
@@ -653,6 +653,38 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         path = folder / "sessions/rollout-abc.jsonl"
         path.parent.mkdir()
         return prepared, cases, skill, path
+
+    def test_rescoring_rejects_updated_grader_digest(self):
+        prepared, cases, _, _ = self.prepare_session()
+        job, evidence, _ = prepared
+        run = self.root / "run"
+        checks = run / "checks" / job.case
+        case = cases[job.case]
+        attempt = {
+            "status": "completed",
+            "actual_model": job.model,
+            "actual_effort": job.effort,
+            "input_sha256": evidence["input_sha256"],
+            "activation": {"example": "loaded"},
+        }
+
+        def rescore():
+            manual = lambda *args: ("pass", "readable")
+            return b.score(prepared, attempt, run, cases, ["edit", "discovery"], manual)
+
+        (job.work / "nested/file").write_text("before")
+        self.assertEqual(rescore(), {"edit": "fail", "discovery": "pass"})
+        grader = checks / "verify"
+        grader.write_text(grader.read_text().replace("result=fail", "result=pass"))
+        self.assertEqual(b._grade(b.sandbox(job.work, checks=checks), job.case), "pass")
+        case["grader_sha256"] = b.digest(b.canonical(b.tree(checks)))
+        with patch.object(b, "sandbox") as sandbox:
+            for fingerprint in (case["input_sha256"], b._case_digest(case)):
+                with self.subTest(fingerprint=fingerprint):
+                    case["input_sha256"] = fingerprint
+                    self.assertEqual(rescore(), {"edit": "unverified", "discovery": "unverified"})
+                    self.assertEqual(b.grade(prepared, run, cases), "unverified")
+            sandbox.assert_not_called()
 
     def test_session_and_grading(self):
         run = self.root / "run"
