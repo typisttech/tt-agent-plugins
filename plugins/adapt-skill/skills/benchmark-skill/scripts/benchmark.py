@@ -424,12 +424,43 @@ def capabilities(job):
     return outcomes
 
 
-def prepare(run_dir, cases, jobs, control, hidden):
+def variant_digest(pins):
+    """Identify the complete set of staged distributions and their install paths."""
+    return digest(canonical({root: tree(source) for root, source in pins.items()}))
+
+
+def prepare(run_dir, cases, jobs, control, hidden, *, validations=None):
     """Return launchers only after every instance and grader passes preflight."""
     run_dir = Path(run_dir)
     ready = []
-    homes = set()
+    jobs = list(jobs)
+    # Require validation for the entire plan before preparing even the baseline.
+    validated = []
     for job in jobs:
+        if bool(job.pins) == (job.variant == "baseline"):
+            raise ValueError("baseline must be unpinned and variants must have pins")
+        if not job.pins:
+            validated.append(None)
+            continue
+        fingerprint = variant_digest(job.pins)
+        checks = (validations or {}).get(fingerprint)
+        required = {"skills", "resources"}
+        if any(
+            (Path(source) / manifest).exists()
+            for source in job.pins.values()
+            for manifest in ("plugin.json", ".codex-plugin/plugin.json")
+        ):
+            required.add("package")
+        if (
+            not isinstance(checks, dict)
+            or not required.issubset(checks)
+            or any(verdict != "pass" for verdict in checks.values())
+        ):
+            raise ValueError(f"static validation missing or unsuccessful for {job.variant}")
+        validated.append({"sha256": fingerprint, "checks": checks.copy()})
+
+    homes = set()
+    for job, validation in zip(jobs, validated, strict=True):
         home = Path(job.home).resolve()
         if home in homes:
             raise ValueError("reused private home")
@@ -450,8 +481,6 @@ def prepare(run_dir, cases, jobs, control, hidden):
             raise ValueError("grader changed")
         grading = json.loads((checks / "grading.json").read_bytes())
         rules = grading_rules(case["criteria"], grading, checks)
-        if bool(job.pins) == (job.variant == "baseline"):
-            raise ValueError("baseline must be unpinned and variants must have pins")
         for key, parts in rules.items():
             for part in parts:
                 if part["kind"] == "executable":
@@ -485,6 +514,11 @@ def prepare(run_dir, cases, jobs, control, hidden):
             ),
         )
         evidence = preflight(*args)
+        if validation:
+            installed = {root: evidence["trees"][root] for root in job.pins}
+            if digest(canonical(installed)) != validation["sha256"]:
+                raise ValueError("variant changed after static validation")
+            evidence["static_validation"] = validation
         if evidence["workspace_sha256"] != workspace_sha256:
             raise ValueError("workspace differs from materialized fixture")
         evidence.update(

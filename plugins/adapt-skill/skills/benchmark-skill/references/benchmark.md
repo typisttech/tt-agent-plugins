@@ -12,6 +12,12 @@ Run fresh unless explicitly asked to reuse verified results matching configurati
 
 Pin revisions or content hashes before editing. Review third-party code. Use fresh sessions and identical disposable fixtures without secrets or external side effects.
 
+## Validate the frozen variants
+
+Stage each variant without evaluation material. Run [static validation](../../../references/static-validation.md) on the staged files before job preflight. Check applicable marketplace entries against the staging catalog. Record the findings, checks and exact variant digest with the run. A baseline has no added skills and uses the clean runtime checks below.
+
+If a variant fails or required evidence is missing, stop the whole plan before inference. Explain the affected checks, ask how to proceed and wait for the user’s reply. Never silently fix, drop or replace a variant. After an authorized repair, freeze and validate the changed inputs again.
+
 ## Prepare every job before inference
 
 Use the [benchmark runner](runner.md) to freeze selected inputs, prepare private workspaces, test graders and verify each job’s environment. Probe the complete Codex runtime, including command helpers, and exercise required tools and dependencies in the isolated environment. Use representative operations on disposable copies with the session’s permissions, paths, limits and cache settings. A version string alone cannot demonstrate readiness. Repair failures and repeat preflight before launching any session.

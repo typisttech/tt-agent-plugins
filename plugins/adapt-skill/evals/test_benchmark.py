@@ -241,6 +241,35 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             with self.assertRaises(ValueError):
                 b._launch(["isolated"], "task", "example-model", "low")
 
+    def test_static_validation_blocks_the_whole_plan(self):
+        baseline = b.Job("sample", "m", "low", self.root / "base", self.root / "home")
+        source = self.root / "plugin"
+        source.mkdir()
+        manifest = source / "plugin.json"
+        manifest.write_text("{}")
+        pins = {"/home/plugin": source}
+        job = b.Job("sample", "m", "low", None, None, pins=pins, variant="new")
+        key = b.variant_digest(pins)
+        passed = {"skills": "pass", "resources": "pass", "package": "pass"}
+        with patch.object(b, "preflight") as preflight:
+            for result in (
+                None,
+                {},
+                {"skills": "pass", "resources": "pass"},
+                passed | {"resources": "fail"},
+                passed | {"package": "unverified"},
+                passed | {"other": "fail"},
+            ):
+                with (
+                    self.subTest(result=result),
+                    self.assertRaisesRegex(ValueError, "static validation.*new"),
+                ):
+                    b.prepare(self.root, {}, [baseline, job], {}, [], validations={key: result})
+            manifest.write_text('{"name":"changed"}')
+            with self.assertRaisesRegex(ValueError, "static validation"):
+                b.prepare(self.root, {}, [job], {}, [], validations={key: passed})
+            preflight.assert_not_called()
+
     def test_pinned_variant(self):
         work = self.root / "empty"
         work.mkdir()
@@ -265,6 +294,32 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             {"example": path + "/SKILL.md"},
         )
         b.preflight(*args)
+        run = self.root / "validated"
+        case = b.freeze(
+            run,
+            "sample",
+            "hello",
+            "example",
+            "criterion",
+            self.good,
+            {"kind": "manual", "rubric": "clear", "evaluator": "reviewer"},
+        )
+        job = b.Job(
+            "sample",
+            "mock",
+            "low",
+            self.root / "fixture",
+            home,
+            pins=args[5],
+            extra=args[6],
+            variant="installed",
+        )
+        key = b.variant_digest(job.pins)
+        checks = {"skills": "pass", "resources": "pass"}
+        (prepared,) = b.prepare(
+            run, {"sample": case}, [job], control, hidden, validations={key: checks}
+        )
+        self.assertEqual(prepared[1]["static_validation"], {"sha256": key, "checks": checks})
         for folder in (source, installed):
             (folder / "evals").mkdir()
             (folder / "evals/answers.md").write_text("secret rubric")

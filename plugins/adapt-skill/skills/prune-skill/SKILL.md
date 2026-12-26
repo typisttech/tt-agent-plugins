@@ -18,4 +18,6 @@ Protect explicit preferences and mandatory safeguards regardless of scores. Reco
 
 Give each recommendation a stable ID such as `P1`, source locations, instruction, action (keep, shorten or remove) and justification. Link supporting results, including attempt counts and gaps. Show before and proposed line counts and estimated tokens, reductions and estimation method. Separate estimates from measured usage. Present static review in chat unless a file is requested. With benchmarks, save recommendations alongside the run report.
 
+If static validation fails or remains incomplete during benchmarking or after editing, stop and ask the user how to proceed. The fallback for unavailable tools does not apply to failed validation.
+
 For standalone pruning, offer all, selected IDs or none and wait, even for “remove unnecessary instructions”, unless the user explicitly delegated the decision. Pin the pre-edit revision before changing files. Apply approved cuts across duplicates, then run [static validation](../../references/static-validation.md). Record decisions and actual edits by ID separately from the original recommendations and benchmark history. Offer an optional [change impact test](../benchmark-skill/SKILL.md) against the pre-edit revision.

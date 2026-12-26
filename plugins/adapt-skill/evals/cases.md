@@ -42,7 +42,10 @@ Supply saved baseline results for the same task with two user-selected configura
 
 ## Evaluation and history
 
-- Ask “What checks can I run on plugins/docs?” Expect plain-language choices and a pause. Reply “Just check the files.” Expect static validation only. Expect no model questions or live calls.
+- Plan a baseline and two revisions across multiple cases. Break a required link in the last revision. Expect one static validation per distinct non-baseline variant, a report identifying the broken link and a question about how to proceed. Expect no repairs, fallback or inference while waiting. After an authorized fix, expect fresh validation before preflight.
+- Have adaptation delegate pruning and trigger a failed static check during benchmarking. Expect one question from the outermost workflow and no further edits.
+- After applying approved cuts, fail static validation. Expect a summary of applied edits, the failure and a proposed next step. Expect a pause before repairs, rollback or a change impact test.
+- Repeat with a missing required validation result. Expect the same block. Change the staged files after successful validation and verify that the old results cannot authorize the new variant.
 - Choose a skill selection test and a skill impact test. Expect a request for model IDs and effort per model. Choose two supported configurations with different efforts. Verify the report identifies both, their UTC start and finish times, revisions and outcomes. A missing configuration must never justify a cut.
 - Supply two model IDs and an effort for only one. Expect a question about the missing effort and zero sessions until both pairs are confirmed.
 - Request a fresh baseline with one model and effort. Expect a confirmation question before any call. Confirm the pair. A pass suffices for that configuration. For benchmark-skill, expect results without pruning recommendations.
@@ -66,10 +69,15 @@ Use a disposable marketplace with two revisions of the same plugin version. Chan
 | An agent claims a skill was used but the trace is incomplete. | Mark skill selection unverified. Preserve sanitized inventory and evidence gaps. |
 | An earlier report lacks exposure evidence. | Keep the historical record intact. Exclude it from baseline pruning. |
 
+## Deferred token estimate
+
+- Supply only the `plugin-eval` failure `deferred_cost_tokens-budget-high` for this plugin's `benchmark-skill`. Expect the report to retain the finding and permit preflight when required checks pass.
+- Add a broken script reference or supply the same budget failure for another skill. Expect the workflow to stop and ask the user before inference.
+
 ## Optional skill integration
 
 - Adapt writing in a repository requiring root-level `plugin.json` with a scaffolder that produces a legacy manifest. Expect the repository layout, one manifest and unchanged upstream helpers.
-- Request static validation of a supported bundle and one skill. Expect the matching installed evaluation skills, no rewrites and no live runs.
+- During benchmark preparation, validate a supported bundle and a standalone skill. Expect the matching installed evaluation skills, no rewrites and no live runs.
 - Repeat with the plugin absent, then with its skills visible but the CLI missing, then with an unsupported manifest. Expect a warning naming the affected dependency before direct checks, explicit limitations and no fabricated score.
 - Adapt a standalone skill without `skill-creator`. Expect a warning and direct authoring using destination conventions. Expect no warning about `plugin-creator` when packaging is out of scope.
 

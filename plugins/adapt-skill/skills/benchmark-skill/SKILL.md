@@ -22,4 +22,6 @@ Include a skill selection test by default for upstream comparisons unless the us
 
 Use the [benchmark procedure](references/benchmark.md) for planning, isolation, grading and archiving. Follow [case design](references/case-design.md) and use the [runner](references/runner.md). Confirm the ordered model and effort pairs separately for each live run, including reruns. Never infer permission from an adaptation target or editing approval.
 
-Before inference, check required dependencies for every job. Warn by name about missing or incompatible tools and describe the affected capability. Use a verified equivalent where possible. If isolation or readiness cannot be established, block the run and return the gaps to the caller.
+Run [static validation](../../references/static-validation.md) once per distinct frozen non-baseline variant before preflight. If any check fails or required validation is incomplete, stop the entire run before inference, including baseline jobs. Follow the shared stop-and-ask procedure and wait for the user’s decision.
+
+Check required dependencies for every job. Warn by name about missing or incompatible tools and describe the affected capability. Use a verified equivalent where possible. If isolation or readiness cannot be established, block the run and return the gaps to the caller.

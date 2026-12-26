@@ -8,7 +8,7 @@ In a [skill selection test](../../evals/runs/20261226T004523Z-cross-842ba1/repor
 - `prune-skill` combines static review and baseline testing by default, both during adaptation and when invoked directly. Users can choose either method alone.
 - `benchmark-skill` runs independently or on behalf of either workflow. It owns case design, the shared runner, grading and archives. It can write reports and evidence while leaving evaluated skills unchanged. Live runs require separate confirmation of model configurations.
 
-Both editing workflows use [shared static validation](../../references/static-validation.md) after edits. Each workflow checks its own dependencies and warns about missing helpers before falling back to direct checks. Static validation works without a benchmark runner.
+Both editing workflows use [shared static validation](../../references/static-validation.md) after edits. Each workflow checks its own dependencies and warns about missing helpers before falling back to direct checks. Static validation works without a benchmark runner. It has no standalone skill entry point. Benchmarking applies the same procedure to each distinct frozen non-baseline variant. One failed or incomplete required check blocks inference for the entire plan to avoid spending model calls on a broken comparison.
 
 Keep shared guidance in the plugin's `references/` directory. Keep case design and runner instructions under `skills/benchmark-skill/references/` and the runner code under `skills/benchmark-skill/scripts/`. Each skill has its own `SKILL.md`. The plugin retains its name, documentation and evaluation suite.
 
@@ -18,7 +18,7 @@ Users can request baseline tests, skill selection tests, skill impact tests and 
 
 Pass source instructions, preferences, scope and model configurations through the conversation. Reuse settled decisions without asking again. Confirm the benchmark plan separately before each live run, including reruns.
 
-`benchmark-skill` returns results, coverage gaps and limitations. Only `prune-skill` turns those findings into pruning recommendations, taking user preferences and safeguards into account. If benchmarking is unavailable, warn the user, complete static review and list untested instructions. Keep any guidance whose removal depends on missing results.
+`benchmark-skill` returns results, coverage gaps and limitations. Only `prune-skill` turns those findings into pruning recommendations, taking user preferences and safeguards into account. After a failed or incomplete required static check, the outermost workflow explains the finding, asks the user how to proceed and waits. This pause also applies after edits. If benchmarking infrastructure is unavailable, warn the user, complete static review and list untested instructions. Keep any guidance whose removal depends on missing results.
 
 ## Verify the split
 

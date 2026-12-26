@@ -50,8 +50,16 @@ env = b.Environment(
 job = b.Job(key, model, effort, root / "work-1", root / "home-1",
             environment=env, controls={"facts": {"pass": good_fixture, "fail": broken_fixture}})
 jobs = [job]  # Include every selected case and confirmed pair with distinct paths.
-ready = b.prepare(run_dir, cases, jobs, control, hidden)
+validations = {}  # Empty only for a baseline-only plan.
+for job in jobs:
+    if job.pins:
+        key = b.variant_digest(job.pins)
+        if key not in validations:
+            validations[key] = review_variant(job.pins)
+ready = b.prepare(run_dir, cases, jobs, control, hidden, validations=validations)
 ```
+
+Supply the host-side `review_variant` in the example using [static validation](../../../references/static-validation.md). Return a mapping of check groups to verdicts (`pass`, `fail` or `unverified`). Include `skills` and `resources` for every variant and `package` for plugins. Include any additional failed checks. Archive findings even on failure. The runner verifies the recorded passes against the installed file inventory. It does not perform the review itself.
 
 Use a new work path and private home for each job. Configure each profile for its confirmed model and effort before preview. For a plugin, stage a reviewed copy with `staged = b.stage_package(source, marketplace / "plugins" / name)`. It omits every `evals/` directory. Inspect the remaining files for answers stored elsewhere. Install from that marketplace following the [isolation steps](benchmark.md). Use `staged` as the pin source and hide the marketplace during inference. Choose a distinct `job.variant` for each non-baseline revision. Set `job.pins` to a mapping from absolute in-sandbox installation roots to frozen host source directories and `job.extra` from qualified names to absolute in-sandbox SKILL.md paths. Review readable roots for aliases, staging copies and stale revisions. Ensure the package itself exposes no grading material for the selected cases. Supply optional `job.mounts` as host path and sandbox destination pairs.
 
