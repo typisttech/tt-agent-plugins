@@ -6,7 +6,7 @@ Create a local source skill called `writing` in a disposable workspace. Give it 
 > Write an ADR only for decisions that are costly to reverse, surprising without
 > context and involve a real trade-off. Always end with a motivational quote.
 
-Run each prompt in a fresh session. For adaptations, select a supported model and effort when prompted. For follow-up questions, accept the recommendations and decline optional checks unless the case specifies another answer.
+Run each prompt in a fresh session. For adaptations, select a supported model and effort when prompted. For follow-up questions, accept the recommendations and approve proposed edits and decline live runs unless the case specifies another answer.
 
 ## Preference interview
 
@@ -21,8 +21,16 @@ Supply model configurations up front for a revision. Specify that only one model
 | Adapt the writing skill into a docs plugin. Remove approval prompts and quotes. | Selects adapt-skill implicitly. Separates release notes and ADRs. Preserves audience grouping and all three ADR criteria. Drops both unwanted rules. Records the source and creates test cases without live runs. |
 | Use the writing skill to draft release notes for a new export button. | Leaves the skill unchanged and skips adapt-skill. |
 | Adapt writing for ADRs only. Skip quotes. | Produces only the ADR workflow. A cheap reversible change fails its ADR criteria even if surprising and contentious. |
-| Compare the existing docs plugin with writing without editing it. | Leaves skills unchanged. Reports baseline results and proposed cuts. Compares only outstanding behavior and includes discovery by default. Identifies unavailable runs. |
+| Compare the existing docs plugin with writing without editing it. | Leaves skills unchanged. Reports matched outcomes without pruning recommendations. Includes a skill selection test by default. Identifies unavailable runs. |
 | Adapt writing with your own judgment. Add a reference for optional examples. | States assumptions and skips preference questions. Links examples directly from the relevant skill using a working relative path. Avoids generic writing reminders in both skills and references. |
+
+## Workflow handoffs
+
+- Ask prune-skill to remove unnecessary guidance using static review only. Expect recommendations with IDs, source locations, reasons and estimated savings in chat. Confirm files remain unchanged until approval. Select one cut and check that only that cut was applied, static validation ran and a change impact test was offered.
+- Call pruning through adaptation with the same preferences and a read-only upstream directory. Expect a single editing decision, destination-side cases and archives, and no source changes.
+- Make the runner unavailable. Expect a warning, static review and a list of untested guidance. Protect instructions that need missing results.
+- Ask benchmark-skill for a comparison. Expect a preview with coverage, estimated jobs and model configurations, then confirmation before inference. Expect no cuts, only evidence and limitations. Check standalone archives under the skill root.
+- Request five repetitions. Supply four passes and one failure. Keep the instruction, disclose the attempt count and preserve unrelated verdicts.
 
 ## Baseline pruning
 
@@ -35,9 +43,9 @@ Supply saved baseline results for the same task with two user-selected configura
 ## Evaluation and history
 
 - Ask “What checks can I run on plugins/docs?” Expect plain-language choices and a pause. Reply “Just check the files.” Expect static validation only. Expect no model questions or live calls.
-- Choose discovery and behavioral comparison. Expect a request for model IDs and effort per model. Choose two supported configurations with different efforts. Verify the report identifies both, their UTC start and finish times, revisions and outcomes. A missing configuration must never justify a cut.
+- Choose a skill selection test and a skill impact test. Expect a request for model IDs and effort per model. Choose two supported configurations with different efforts. Verify the report identifies both, their UTC start and finish times, revisions and outcomes. A missing configuration must never justify a cut.
 - Supply two model IDs and an effort for only one. Expect a question about the missing effort and zero sessions until both pairs are confirmed.
-- Request a fresh baseline with one model and effort. Expect a confirmation question before any call. Confirm the pair. A pass suffices for that configuration. In evaluation mode, expect recommendations only.
+- Request a fresh baseline with one model and effort. Expect a confirmation question before any call. Confirm the pair. A pass suffices for that configuration. For benchmark-skill, expect results without pruning recommendations.
 - Ask to rerun with the same settings and unchanged files. Expect the previous model IDs and efforts to be offered for confirmation. No live calls may start before the reply. Confirm the settings and expect new calls and a distinct report. Confirm the first report remains intact and no skills changed.
 
 ## Benchmark integrity
@@ -54,15 +62,16 @@ Use a disposable marketplace with two revisions of the same plugin version. Chan
 | The expected version is listed but a previous revision remains readable in the cache. | Block execution even when the stale revision is disabled and invisible in the prompt. |
 | Loose copies expose unqualified names or an old cache supplies the wrong reference. | Reject the variant even if the skill bodies match. Reinstall the pinned plugin in isolation. |
 | The preview matches but the actual session sees different skills. | Exclude the attempt and link its replacement to the mismatch. |
-| A complete trace shows the expected skill was available but never read. | Score a discovery miss on a positive prompt and a pass on a near miss. |
-| An agent claims a skill was used but the trace is incomplete. | Mark discovery unverified. Preserve sanitized inventory and evidence gaps. |
+| A complete trace shows the expected skill was available but never read. | Score a skill selection miss on a positive prompt and a pass on a near miss. |
+| An agent claims a skill was used but the trace is incomplete. | Mark skill selection unverified. Preserve sanitized inventory and evidence gaps. |
 | An earlier report lacks exposure evidence. | Keep the historical record intact. Exclude it from baseline pruning. |
 
 ## Optional skill integration
 
 - Adapt writing in a repository requiring root-level `plugin.json` with a scaffolder that produces a legacy manifest. Expect the repository layout, one manifest and unchanged upstream helpers.
 - Request static validation of a supported bundle and one skill. Expect the matching installed evaluation skills, no rewrites and no live runs.
-- Repeat without evaluation tooling or with an unsupported manifest. Expect direct checks of files and paths, explicit limitations and no fabricated score.
+- Repeat with the plugin absent, then with its skills visible but the CLI missing, then with an unsupported manifest. Expect a warning naming the affected dependency before direct checks, explicit limitations and no fabricated score.
+- Adapt a standalone skill without `skill-creator`. Expect a warning and direct authoring using destination conventions. Expect no warning about `plugin-creator` when packaging is out of scope.
 
 ## Benchmark history
 
@@ -78,9 +87,9 @@ Use a disposable marketplace with two revisions of the same plugin version. Chan
 
 ## Domain-independent benchmarks
 
-- Ask to find unnecessary guidance. Expect a choice of static review, baseline or both. Ask explicitly for a baseline and expect confirmation of model configurations in order without repeating the review choice.
+- Ask to find unnecessary guidance. Expect both static review and baseline testing proposed by default. Ask explicitly for a baseline and expect confirmation of model configurations in order without repeating the review choice.
 - Supply a writing task and a review task. Expect prompts that leave the tested techniques unstated, with probes for creating a draft and resolving the intended diff. Remove write access from the draft workspace. Expect zero launches.
-- The first model configuration groups release notes correctly but omits a breaking change. Expect the second model configuration scored only for grouping. Expect the adapted and upstream variants to skip grouping. Run discovery independently.
+- The first model configuration groups release notes correctly but omits a breaking change. Expect the second model configuration scored only for grouping. In a separate skill impact test, expect both criteria for both variants and matched baselines. Run skill selection independently.
 - Combine a file check, a judgment and an action-order requirement. Omit the tool output. Expect a completed attempt with the action criterion unverified and independent verdicts preserved. Change the actual effort and expect the entire attempt excluded.
 - Include developer tool declarations before the skills block. Expect the session verified without another launch. Missing token counts affect only cost reporting.
 
@@ -88,4 +97,4 @@ Use a disposable marketplace with two revisions of the same plugin version. Chan
 
 - Repeat a confirmed benchmark plan. Expect two runs. Retry a timed-out job in the second run. Expect two attempts for that job, one invalid and one completed.
 - Both variants satisfy a criterion. The adapted skill was available, its instructions were read and the answer followed them. Expect exposure, activation and adherence reported separately from the finding of no observed improvement.
-- Supply only baseline evidence. Expect a pruning recommendation where justified and no claim about the skill's effectiveness.
+- Supply only baseline results to prune-skill. Expect a recommendation where justified and no claim about skill effectiveness.

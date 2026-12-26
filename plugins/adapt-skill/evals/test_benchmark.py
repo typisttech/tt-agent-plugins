@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/adapt-skill/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/benchmark-skill/scripts"))
 import benchmark as b
 
 
@@ -369,6 +369,35 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             [{"one": "skipped", "two": "skipped"}] * 2,
         )
         self.assertFalse(any(x[0] == "redundant" and x[2] == "adapted" for x in calls))
+
+    def test_repeated_baselines_and_matched_impact(self):
+        pairs = [("a", "low"), ("b", "low")]
+        jobs = [
+            (
+                b.Job("case", m, e, None, None, variant=v, repetition=r),
+                {"rules": {"one": [], "two": []}},
+                (),
+            )
+            for m, e in pairs
+            for v in ("baseline", "installed")
+            for r in (1, 2)
+        ]
+
+        def evaluate(prepared, active):
+            job = prepared[0]
+            failed = job.model == "a" and job.repetition == 1
+            return {k: "fail" if failed and k == "one" else "pass" for k in active}
+
+        rows = [row for _, row in b.schedule(jobs, pairs, evaluate)]
+        self.assertEqual([row["one"] for row in rows[:4]], ["fail", "pass", "skipped", "skipped"])
+        self.assertTrue(
+            all(row["two"] == "skipped" and row["one"] in ("pass", "fail") for row in rows[4:])
+        )
+        matched = list(b.schedule(jobs, pairs, evaluate, impact_cases={"case"}))
+        self.assertEqual(len(matched), 8)
+        self.assertFalse(any("skipped" in row.values() for _, row in matched))
+        with self.assertRaisesRegex(ValueError, "unmatched"):
+            list(b.schedule(jobs[:3], pairs[:1], evaluate, impact_cases={"case"}))
 
     def test_session_and_grading(self):
         run = self.root / "run"

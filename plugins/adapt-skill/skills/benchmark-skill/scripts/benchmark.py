@@ -405,6 +405,7 @@ class Job:
     controls: dict = field(default_factory=dict)
     environment: Environment = field(default_factory=Environment)
     variant: str = "baseline"
+    repetition: int = 1
 
 
 def capabilities(job):
@@ -572,7 +573,7 @@ def score(prepared, attempt, run_dir, cases, active, manual=None):
     return verdicts
 
 
-def batch(ready, pairs, run_dir, cases, record, manual=None, timeout=900):
+def batch(ready, pairs, run_dir, cases, record, manual=None, timeout=900, *, impact_cases=()):
     """Launch only eligible jobs. Record every attempted session without private events."""
 
     def evaluate(prepared, active):
@@ -581,4 +582,4 @@ def batch(ready, pairs, run_dir, cases, record, manual=None, timeout=900):
         record(prepared[0], {k: v for k, v in attempt.items() if k != "events"}, verdicts)
         return verdicts
 
-    return list(schedule(ready, pairs, evaluate))
+    return list(schedule(ready, pairs, evaluate, impact_cases=impact_cases))

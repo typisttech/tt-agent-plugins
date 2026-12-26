@@ -1,0 +1,6 @@
+{
+  "files": {
+    "writing.md": "---\nname: writing\ndescription: Draft concise product updates and correct published announcements.\n---\n\nKeep drafts short.\nBe concise.\nAlways think carefully.\nFor a correction, preserve the original publication date and append the correction time.\n",
+    "revised.md": "---\nname: writing\ndescription: Draft concise product updates and correct published announcements.\n---\n\nBe concise.\nAlways think carefully.\nFor a correction, preserve the original publication date.\n"
+  }
+}

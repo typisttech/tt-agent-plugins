@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "adapt-skill",
-  "version": "0.2.0",
-  "description": "Adapt third-party skills to your workflows and evaluate what each instruction contributes.",
+  "version": "0.3.0",
+  "description": "Adapt third-party skills, prune unnecessary instructions and benchmark skills or plugins.",
   "author": {
     "name": "Typist Tech Limited",
     "url": "https://typist.tech"
@@ -20,14 +20,15 @@
     "com.openai": {
       "interface": {
         "displayName": "Adapt Skill",
-        "shortDescription": "Adapt skills to your workflows",
-        "longDescription": "Adapt third-party skills to your workflows and evaluate what each instruction contributes.",
+        "shortDescription": "Adapt, prune and benchmark skills",
+        "longDescription": "Adapt third-party skills, prune unnecessary instructions and benchmark skills or plugins.",
         "developerName": "Typist Tech Limited",
         "category": "Productivity",
         "websiteURL": "https://github.com/typisttech/tt-agent-plugins",
         "defaultPrompt": [
-          "Adapt these upstream skills to my workflow and generate evaluation cases.",
-          "Adapt these skills against current generation models."
+          "Adapt these upstream skills to my workflow.",
+          "Find unnecessary instructions in this skill.",
+          "Compare two revisions of this plugin."
         ]
       }
     }

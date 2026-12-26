@@ -64,14 +64,16 @@ def combine(parts):
     return "fail" if "fail" in parts else "pass"
 
 
-def schedule(ready, pairs, evaluate):
+def schedule(ready, pairs, evaluate, *, impact_cases=()):
     """Resolve every baseline before running eligible variants in confirmed order."""
     if not pairs or len(set(pairs)) != len(pairs):
         raise ValueError("specify unique ordered pairs")
     matrix = {pair: {} for pair in pairs}
     for prepared in ready:
         job, _, _ = prepared
-        key = (job.case, job.variant)
+        if job.repetition < 1:
+            raise ValueError("invalid repetition")
+        key = (job.case, job.variant, job.repetition)
         group = matrix[(job.model, job.effort)]
         if key in group:
             raise ValueError("duplicate job")
@@ -80,18 +82,30 @@ def schedule(ready, pairs, evaluate):
     if not keys or any(group.keys() != keys for group in matrix.values()):
         raise ValueError("incomplete comparison matrix")
 
+    for case in impact_cases:
+        variants = {v for c, v, _ in keys if c == case}
+        if "baseline" not in variants or len(variants) < 2:
+            raise ValueError("skill impact requires baseline and skill")
+        repeats = {r for c, _, r in keys if c == case}
+        if any((case, v, r) not in keys for v in variants for r in repeats):
+            raise ValueError("unmatched skill impact repetitions")
+
     failed = set()
-    passes = {}
+    remaining = set()
+    baseline_cases = {c for c, v, _ in keys if v == "baseline"}
     for baseline in (True, False):
         for group in matrix.values():
-            for (case, variant), prepared in group.items():
+            prior_failures = failed.copy()
+            for (case, variant, _), prepared in group.items():
                 if (variant == "baseline") != baseline:
                     continue
                 rules = prepared[1]["rules"]
-                if baseline:
-                    active = [k for k in rules if (case, k) not in failed]
+                if case in impact_cases or case not in baseline_cases:
+                    active = list(rules)
+                elif baseline:
+                    active = [k for k in rules if (case, k) not in prior_failures]
                 else:
-                    active = [k for k in rules if passes.get((case, k), 0) < len(pairs)]
+                    active = [k for k in rules if (case, k) in remaining]
                 verdicts = evaluate(prepared, active) if active else {}
                 row = {}
                 for k in rules:
@@ -101,6 +115,6 @@ def schedule(ready, pairs, evaluate):
                     row[k] = value
                     if baseline and value == "fail":
                         failed.add((case, k))
-                    if baseline and value == "pass":
-                        passes[case, k] = passes.get((case, k), 0) + 1
+                    if baseline and value != "pass":
+                        remaining.add((case, k))
                 yield prepared[0], row

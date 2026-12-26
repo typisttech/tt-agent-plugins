@@ -8,43 +8,75 @@ After [adding the marketplace](../../README.md), install the plugin and start a 
 codex plugin add adapt-skill@tt-agent-plugins
 ```
 
-Start with an upstream URL or local path. First choose your model configurations (model ID and reasoning effort), either in your request or when Codex asks. Codex then interviews you about preferences and proposes skill boundaries. Say “use your judgment” to delegate preference decisions.
+## Choose a skill
 
-Codex keeps guidance that any selected model configuration may need, even if you skip benchmarking. Choosing model configurations does not authorize live runs.
+| Skill | When to use it |
+| --- | --- |
+| [`$adapt-skill`](skills/adapt-skill/SKILL.md) | Turn upstream material into independently maintained skills. |
+| [`$prune-skill`](skills/prune-skill/SKILL.md) | Find unnecessary instructions in existing skills and optionally apply cuts. |
+| [`$benchmark-skill`](skills/benchmark-skill/SKILL.md) | Measure behavior, compare revisions or rerun a benchmark. Evaluated skills stay unchanged. |
+
+For example, use one of these requests.
 
 ```text
 $adapt-skill Adapt ./upstream/writing into plugins/docs.
 Keep the ADR decision criteria. Drop mandatory interviews.
+
+$prune-skill Review skills/review-go for unnecessary instructions. Use static review only.
+
+$benchmark-skill Compare the current docs plugin with its previous revision.
 ```
 
-## Choose checks in conversation
+Adaptation starts with an upstream URL or local path. Choose the target models and reasoning effort for each. Codex asks about unresolved preferences and proposes skill boundaries. You can delegate preference decisions. Choosing target models alone does not authorize a benchmark.
 
-Live benchmarks require a recent Codex CLI that lists skills by name and file path without descriptions. See [why discovery depends on the inventory format](docs/adr/0002-names-only-skill-discovery.md).
+## Review proposed cuts
 
-After adaptation, or whenever you give it an existing plugin, Codex lists available checks and asks which to run. For example,
+Both adaptation and standalone pruning use two methods by default. You can choose either alone.
 
-```text
-$adapt-skill plugins/docs
-```
+- **Static review** inspects instructions for duplication, contradictions and generic advice without running benchmarks.
+- **Baseline testing** checks what each selected model configuration does with only verified Codex built-in skills available.
 
-Choose static validation, a baseline with only runtime built-ins, skill discovery, behavioral comparison, regression testing, any combination or none. Before every live benchmark, Codex asks you to select or confirm the models and reasoning effort for each, including on reruns. Evaluation alone leaves skills unchanged.
+Codex shows the proposed coverage and job count before a run. You can inspect the cases and adjust them. Confirm the model and effort pairs in order before each live run. If benchmarking is unavailable, Codex warns you, identifies untested instructions and continues with static review where requested.
 
-For pruning, choose static review, baseline benchmarking or both. Confirm the order of your model configurations. After the first baseline failure, Codex skips that criterion on later configurations. Upstream comparisons include discovery by default.
+For each behavioral cut, every criterion must pass on every selected configuration. One verified pass per configuration suffices unless you request repetitions, in which case all must pass. After a verified failure, later configurations skip that criterion during pruning. Other criteria remain eligible. Explicit preferences and mandatory safeguards stay in place.
 
-When adapting, Codex removes guidance that all selected model configurations demonstrate on the baseline. It skips further tests for that behavior and keeps explicit preferences and safeguards.
+Review the reasons and estimated savings, then choose all, selected IDs (for example, “Apply P1 and P3”) or none. You can explicitly delegate this decision upfront. Adaptation includes pruning in the same approval step. Codex validates the resulting files and offers an optional change impact test after cuts to an existing skill.
 
-## Read the results
+## Dependencies
 
-The report distinguishes which skills were available, which instructions the model received, whether it followed them and whether the outcome improved over the baseline. See the [worked comparison](docs/benchmark-design.md#what-does-each-observation-establish) for an example.
+These helpers are optional. Codex checks the ones needed for your request. If a skill, plugin or supporting tool is missing or incompatible, Codex warns you before using the fallback and reports any checks it couldn't complete.
 
-Codex checks for unrelated skills and stale revisions before inference. An invalid attempt cannot justify a cut. A completed attempt can still have an unverified criterion if evidence is missing.
+| Skill | Provider | When used |
+| --- | --- | --- |
+| `$skill-creator` | Standalone skill | Write and validate skills |
+| `$plugin-creator` | Standalone skill | Package and register plugins in supported formats |
+| `$plugin-eval:evaluate-skill` | `plugin-eval` plugin | Check an individual skill |
+| `$plugin-eval:evaluate-plugin` | `plugin-eval` plugin | Check a supported plugin bundle |
+| `$plugin-eval:improve-skill` | `plugin-eval` plugin | Suggest improvements when you request revisions |
+
+The `plugin-eval` skills use the `plugin-eval` CLI. Without compatible helpers, Codex follows the destination's conventions directly and performs [static validation](references/static-validation.md) on the files. For example, if a helper requires `.codex-plugin/plugin.json`, Codex preserves this repository's root-level `plugin.json`.
+
+## Run benchmarks
+
+The [runner](skills/benchmark-skill/references/runner.md) requires an isolated environment and a recent Codex CLI with a [names-only skill inventory](docs/adr/0002-names-only-skill-discovery.md). The bundled backend uses Linux, bubblewrap, Git, Python 3.11+ and standalone Codex with its command helpers. If isolation or required capabilities cannot be verified, the run stops before inference. Static checks remain available.
+
+Choose one or more tests.
+
+| Test | Question |
+| --- | --- |
+| Baseline test | What can the model already do? |
+| Skill selection test | Does the model activate the intended skill for natural requests and avoid unrelated ones? |
+| Skill impact test | What changes when a skill is available? |
+| Change impact test | What changes between revisions? |
+
+The [report](docs/benchmark-design.md#what-does-each-observation-establish) distinguishes exposure, activation, adherence and effectiveness. It compares compatible historical results and identifies missing evidence. Runtime usage and estimated instruction savings are separate measurements.
 
 ## Repeat a benchmark
 
 ```text
-$adapt-skill Rerun the last benchmark for plugins/docs with the same settings.
+$benchmark-skill Rerun the last benchmark for plugins/docs with the same settings.
 ```
 
-Choose the archived cases or the latest suite. Repeating a benchmark plan creates a new run under the evaluated plugin’s `evals/runs/`. Each run preserves the inputs, grading rules, model settings, results and report. Earlier runs remain available for reference.
+Choose archived inputs or the latest cases and confirm the configurations. Runs use fresh attempts unless you explicitly request reuse of verified matching results. Each run preserves inputs, grading rules, model settings, results and a report under `evals/runs/` at the plugin or standalone skill root. Adaptation stores these files in the destination. Static review alone stays in conversation unless you request a file.
 
-See the [glossary](GLOSSARY.md), [evaluation procedure](skills/adapt-skill/references/benchmark.md) and [example cases](evals/cases.md).
+See the [glossary](GLOSSARY.md), [benchmark procedure](skills/benchmark-skill/references/benchmark.md) and [example cases](evals/cases.md).
