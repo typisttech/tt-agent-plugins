@@ -14,3 +14,5 @@ codex plugin marketplace add typisttech/tt-agent-plugins
 
 Each plugin lives in its own directory under `plugins/` and has an entry in
 [the marketplace catalog](.agents/plugins/marketplace.json).
+
+For Adapt Skill, install [Skill Creator](https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator) for writing skills, [Plugin Creator](https://github.com/openai/plugins/tree/main/.agents/skills/plugin-creator) for packaging, and [Plugin Eval](https://github.com/openai/plugins/tree/main/plugins/plugin-eval) for static checks. All three are optional.

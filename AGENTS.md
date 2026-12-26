@@ -18,6 +18,9 @@ Use `plugins/<name>/` as the package root.
 
 ## Verification
 
+- If `plugin-eval` is missing from `PATH`, use the active skill's path to
+  locate the plugin root. Run the CLI entry point directly from source
+  with the original arguments.
 - When evaluating Adapt Skill itself, invoke the skill under test explicitly.
   Automatic skill selection tests are optional. See the [evaluation cases](plugins/adapt-skill/evals/cases.md).
 - For each added, renamed or removed plugin, update the [marketplace catalog](.agents/plugins/marketplace.json)
