@@ -1,5 +1,9 @@
 [tools]
-node = "lts" # plugin-eval@openai-api-curated
+node = "lts" # For plugin-eval
+"npm:skills" = "latest"
 
-[tasks."skills:update"]
-run = "npx skills update --project --prune"
+[hooks]
+postinstall = "skills install --frozen-lockfile"
+
+[tasks."update"]
+run = "skills update --project --prune"
