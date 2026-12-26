@@ -283,22 +283,38 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
                 b.prepare(self.root, {}, [job], {}, [], validations={key: passed})
             preflight.assert_not_called()
 
-    def test_stage_excludes_only_runner_development_tests(self):
+    def test_staging_and_preflight_exclude_only_runner_development_tests(self):
+        def check_installation(package):
+            root = "/home/plugin"
+            system = "/home/builtins"
+            control = {"runtime": "same", "trees": {system: {}}, "visible": {}}
+            visible = {"example": root + "/skills/benchmark-skill/SKILL.md"}
+            installed = {system: {}, root: b.tree(package)}
+            b._check_installation(
+                control, "same", system, installed, visible, {root: package}, visible
+            )
+
         source = self.root / "checkout"
         runner_tests = Path("skills/benchmark-skill/tests")
         runtime_test = Path("skills/other/tests/verify.py")
         for rel in (runner_tests / "test_benchmark.py", runtime_test):
             (source / rel).parent.mkdir(parents=True)
             (source / rel).write_text("test data")
+        (source / runner_tests.parent / "SKILL.md").write_text("example")
         manifest = source / "plugin.json"
         manifest.write_text('{"name":"adapt-skill"}')
+        # Manually staged files can match their pin and still leak test data.
+        with self.assertRaisesRegex(ValueError, "skills/benchmark-skill/tests"):
+            check_installation(source)
         staged = b.stage_package(source, self.root / "staged")
+        check_installation(staged)
         self.assertFalse((staged / runner_tests).exists())
         self.assertEqual((staged / runtime_test).read_text(), "test data")
 
         manifest.write_text('{"name":"another-plugin"}')
         other = b.stage_package(source, self.root / "other")
         self.assertEqual(b.tree(other), b.tree(source))
+        check_installation(other)
 
     def test_pinned_variant(self):
         work = self.root / "empty"

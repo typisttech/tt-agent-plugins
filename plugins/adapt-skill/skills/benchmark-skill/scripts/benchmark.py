@@ -28,24 +28,29 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
 
 
+def _evaluation_path(source, relative):
+    if "evals" in relative.parts:
+        return True
+    # Other plugins and sibling skills may execute their tests at runtime.
+    if relative != Path("skills/benchmark-skill/tests"):
+        return False
+    manifest = Path(source) / "plugin.json"
+    return manifest.is_file() and json.loads(manifest.read_bytes()).get("name") == "adapt-skill"
+
+
 def stage_package(source, destination):
     """Copy a reviewed plugin into a fresh marketplace without its evaluation data."""
 
     source = Path(source)
-    omitted = {"evals", ".git", ".ruff_cache", ".pytest_cache", "__pycache__"}
 
     def exclude(folder, names):
+        omitted = {".git", ".ruff_cache", ".pytest_cache", "__pycache__"}
         for name in set(names) - omitted:
-            if (Path(folder) / name).is_symlink():
-                raise ValueError(Path(folder) / name)
-        # Other skills may execute their tests at runtime.
-        if Path(folder) == source / "skills/benchmark-skill" and "tests" in names:
-            manifest = source / "plugin.json"
-            if (
-                manifest.is_file()
-                and json.loads(manifest.read_bytes()).get("name") == "adapt-skill"
-            ):
-                return omitted | {"tests"}
+            path = Path(folder) / name
+            if _evaluation_path(source, path.relative_to(source)):
+                omitted.add(name)
+            elif path.is_symlink():
+                raise ValueError(path)
         return omitted
 
     return shutil.copytree(source, destination, ignore=exclude)
@@ -314,10 +319,11 @@ def _check_installation(control, runtime, system, trees, visible, pins, extra):
     if bool(pins) != bool(extra):
         raise ValueError("missing expected skills")
     for root, source in pins.items():
-        if any("evals" in Path(path).parts for path in trees[root]):
-            raise ValueError("remove evals from the staged package before installation")
         if trees[root] != tree(source):
             raise ValueError(f"installation differs from {source}")
+        for path in trees[root]:
+            if _evaluation_path(source, Path(path)):
+                raise ValueError(f"remove {path} from the staged package before installation")
 
 
 def preflight(prefix, prompt, hidden, probes=(), control=None, pins=None, extra=None, config=()):
