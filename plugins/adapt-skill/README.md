@@ -82,3 +82,13 @@ $benchmark-skill Rerun the last benchmark for plugins/docs with the same setting
 Choose archived inputs or the latest cases and confirm the configurations. Runs use fresh attempts unless you explicitly request reuse of verified matching results. Each run preserves inputs, grading rules, model settings, results and a report under `evals/runs/` at the plugin or standalone skill root. Adaptation stores these files in the destination. Static review alone stays in conversation unless you request a file.
 
 See the [glossary](GLOSSARY.md), [benchmark procedure](skills/benchmark-skill/references/benchmark.md) and [example cases](evals/cases.md).
+
+## Test the runner
+
+From the plugin root, run the Python tests without making model calls.
+
+```sh
+python3 -B skills/benchmark-skill/tests/test_benchmark.py
+```
+
+The runner excludes its development tests and the plugin’s `evals/` directory from staged benchmark installations.

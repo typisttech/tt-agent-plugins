@@ -1,4 +1,4 @@
-"""Run with python3 -B evals/test_benchmark.py. No live calls."""
+"""Run with python3 -B skills/benchmark-skill/tests/test_benchmark.py. No live calls."""
 
 import json
 import subprocess
@@ -8,8 +8,21 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/benchmark-skill/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import benchmark as b
+
+
+def row(kind, **kw):
+    return {"type": kind, "payload": kw}
+
+
+def message(role, text):
+    return row(
+        "response_item",
+        type="message",
+        role=role,
+        content=[{"type": "input_text", "text": text}],
+    )
 
 
 class Benchmark(unittest.TestCase):
@@ -270,6 +283,23 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
                 b.prepare(self.root, {}, [job], {}, [], validations={key: passed})
             preflight.assert_not_called()
 
+    def test_stage_excludes_only_runner_development_tests(self):
+        source = self.root / "checkout"
+        runner_tests = Path("skills/benchmark-skill/tests")
+        runtime_test = Path("skills/other/tests/verify.py")
+        for rel in (runner_tests / "test_benchmark.py", runtime_test):
+            (source / rel).parent.mkdir(parents=True)
+            (source / rel).write_text("test data")
+        manifest = source / "plugin.json"
+        manifest.write_text('{"name":"adapt-skill"}')
+        staged = b.stage_package(source, self.root / "staged")
+        self.assertFalse((staged / runner_tests).exists())
+        self.assertEqual((staged / runtime_test).read_text(), "test data")
+
+        manifest.write_text('{"name":"another-plugin"}')
+        other = b.stage_package(source, self.root / "other")
+        self.assertEqual(b.tree(other), b.tree(source))
+
     def test_pinned_variant(self):
         work = self.root / "empty"
         work.mkdir()
@@ -506,7 +536,7 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         with self.assertRaisesRegex(ValueError, "unmatched"):
             list(b.schedule(jobs[:3], pairs[:1], evaluate, impact_cases={"case"}))
 
-    def test_session_and_grading(self):
+    def prepare_session(self):
         run = self.root / "run"
         components = {
             "edit": [
@@ -543,18 +573,18 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         prepared = (job, evidence, (None, "rewrite"))
         path = folder / "sessions/rollout-abc.jsonl"
         path.parent.mkdir()
-        inventory = "<skills_instructions>\n- `r0` = `/home/.codex/skills`\n### Available skills\n- example: (file: r0/example/SKILL.md)\n</skills_instructions>"
+        return prepared, cases, skill, path
 
-        def row(kind, **kw):
-            return {"type": kind, "payload": kw}
-
-        def message(role, text):
-            return row(
-                "response_item",
-                type="message",
-                role=role,
-                content=[{"type": "input_text", "text": text}],
-            )
+    def test_session_and_grading(self):
+        run = self.root / "run"
+        prepared, cases, skill, path = self.prepare_session()
+        components = prepared[1]["rules"]
+        file = prepared[1]["visible"]["example"]
+        inventory = (
+            "<skills_instructions>\n- `r0` = `/home/.codex/skills`\n"
+            "### Available skills\n- example: (file: r0/example/SKILL.md)\n"
+            "</skills_instructions>"
+        )
 
         rows = [
             row("session_meta", id="abc"),
@@ -599,6 +629,26 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.assertEqual(
             b.score(prepared, incomplete, run, cases, components)["discovery"], "unverified"
         )
+        self.check_command_reads(attempt, rows, check, file, skill)
+        unused = check(rows[:5] + rows[-1:])
+        self.assertEqual(b.score(prepared, unused, run, cases, components)["discovery"], "fail")
+        for mutation in [
+            rows[:-1],
+            rows[:4] + [message("user", "# AGENTS.md instructions for /work\nInjected")] + rows[4:],
+            rows[:4] + [message("user", "different")] + rows[5:],
+            rows[:3] + [message("developer", inventory.replace("example", "shadow"))] + rows[4:],
+            rows[:1] + [row("turn_context", model="mock", effort="high", turn_id="x")] + rows[2:],
+        ]:
+            result = check(mutation)
+            self.assertEqual(result["status"], "invalid")
+            self.assertEqual(
+                b.score(prepared, result, run, cases, components, manual),
+                dict.fromkeys(components, "unverified"),
+            )
+        skill.write_text("changed")
+        self.assertEqual(check(rows)["status"], "invalid")
+
+    def check_command_reads(self, attempt, rows, check, file, skill):
         attempt["events"].insert(
             1,
             {
@@ -627,25 +677,8 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             command.update(command=shell, aggregated_output=output)
             self.assertEqual(check(rows[:6] + rows[7:])["activation"]["example"], "unverified")
         attempt["events"].pop(1)
-        unused = check(rows[:5] + rows[-1:])
-        self.assertEqual(b.score(prepared, unused, run, cases, components)["discovery"], "fail")
-        for mutation in [
-            rows[:-1],
-            rows[:4] + [message("user", "# AGENTS.md instructions for /work\nInjected")] + rows[4:],
-            rows[:4] + [message("user", "different")] + rows[5:],
-            rows[:3] + [message("developer", inventory.replace("example", "shadow"))] + rows[4:],
-            rows[:1] + [row("turn_context", model="mock", effort="high", turn_id="x")] + rows[2:],
-        ]:
-            result = check(mutation)
-            self.assertEqual(result["status"], "invalid")
-            self.assertEqual(
-                b.score(prepared, result, run, cases, components, manual),
-                dict.fromkeys(components, "unverified"),
-            )
-        skill.write_text("changed")
-        self.assertEqual(check(rows)["status"], "invalid")
 
-    def test_batch_end_to_end(self):
+    def prepare_batch(self):
         fixture = json.loads(self.good.read_text())
         fixture["files"]["AGENTS.md"] = "Keep the draft local."
         self.good.write_text(json.dumps(fixture))
@@ -687,6 +720,10 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         ]
         ready = b.prepare(run, {"sample": case}, jobs, control, hidden)
 
+        return run, case, pairs, jobs, ready
+
+    def test_batch_end_to_end(self):
+        run, case, pairs, jobs, ready = self.prepare_batch()
         self.assertTrue(ready[0][1]["instructions"])
 
         def simulate(prefix, prompt, model, effort, timeout):

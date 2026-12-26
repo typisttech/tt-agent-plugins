@@ -31,12 +31,21 @@ def canonical(value):
 def stage_package(source, destination):
     """Copy a reviewed plugin into a fresh marketplace without its evaluation data."""
 
+    source = Path(source)
     omitted = {"evals", ".git", ".ruff_cache", ".pytest_cache", "__pycache__"}
 
     def exclude(folder, names):
         for name in set(names) - omitted:
             if (Path(folder) / name).is_symlink():
                 raise ValueError(Path(folder) / name)
+        # Other skills may execute their tests at runtime.
+        if Path(folder) == source / "skills/benchmark-skill" and "tests" in names:
+            manifest = source / "plugin.json"
+            if (
+                manifest.is_file()
+                and json.loads(manifest.read_bytes()).get("name") == "adapt-skill"
+            ):
+                return omitted | {"tests"}
         return omitted
 
     return shutil.copytree(source, destination, ignore=exclude)
