@@ -41,7 +41,7 @@ Report [exposure, activation, adherence and effectiveness](../../../docs/benchma
 
 ## Archive the run
 
-Before launching, reserve a new directory under `evals/runs/` at the plugin root or standalone skill root. During adaptation use the destination root and leave upstream files intact. Name the directory with UTC start time and a unique suffix. Keep it outside the runner’s view. Freeze inputs before any edits or execution, including uncommitted and generated inputs. Preserve prior runs.
+Use the project’s evaluation directory, defaulting to `evals/` at the plugin or standalone skill root. During adaptation use the destination project and leave upstream files intact. Before launching, reserve a new directory under `runs/` inside the evaluation directory. Name the directory with UTC start time and a unique suffix. Keep it outside the runner’s view. Freeze inputs before any edits or execution, including uncommitted and generated inputs. Preserve prior runs.
 
 - `cases.md` — Snapshot only selected cases with stable IDs, exact user prompts, expected activation, all grading criteria and fixture links. Keep IDs across edits and reordering. Give new cases new IDs.
 - `fixtures/` — Save each clean starting workspace as data, including local instructions, build inputs and pending changes. Use relative paths and preserve file modes when relevant. Include setup steps and seeds. Exclude credentials, private traces and unrelated files. Mark unavailable inputs and replay limitations explicitly.

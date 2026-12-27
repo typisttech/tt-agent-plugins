@@ -24,11 +24,11 @@ All skills start with [project rules](references/project.md) for dependency appr
 
 The guides favor narrow [package visibility](references/design.md), deliberate [error contracts](references/errors.md) and explicit [goroutine lifetimes](references/concurrency.md). Service work draws on [HTTP](references/http.md) and [logging](references/logging.md). Use [testing](references/testing.md), [diagnostics](references/debugging.md) and [measurement](references/performance.md) for verification and investigation.
 
-See [evaluation cases](evals/cases.md) and [sources and changes](SOURCES.md).
+See [evaluation cases](../../evals/go/cases.md) and [sources and changes](SOURCES.md).
 
 ## Benchmark history
 
-- [December 22–23, 2026 — Baseline, upstream and adapted skills](evals/runs/20261222T225639Z-full/report.md)
-- [December 23, 2026 — Regression check for five affected cases](evals/runs/20261223T041808Z-regression/report.md)
-- [December 26, 2026. Package and single-file `go fix` checks](evals/runs/20261226T205017Z-gofix-final/report.md)
-- [December 27, 2026. Go test naming baseline](evals/runs/20261227T182040Z-names-5946/report.md) and [comparison of example counts](evals/runs/20261227T182913Z-name-examples-5946/report.md)
+- [December 22–23, 2026 — Baseline, upstream and adapted skills](../../evals/go/runs/20261222T225639Z-full/report.md)
+- [December 23, 2026 — Regression check for five affected cases](../../evals/go/runs/20261223T041808Z-regression/report.md)
+- [December 26, 2026. Package and single-file `go fix` checks](../../evals/go/runs/20261226T205017Z-gofix-final/report.md)
+- [December 27, 2026. Go test naming baseline](../../evals/go/runs/20261227T182040Z-names-5946/report.md) and [comparison of example counts](../../evals/go/runs/20261227T182913Z-name-examples-5946/report.md)

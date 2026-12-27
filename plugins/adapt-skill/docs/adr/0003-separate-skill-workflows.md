@@ -1,6 +1,6 @@
 # Separate adaptation, pruning and benchmarking in one plugin
 
-In a [skill selection test](../../evals/runs/20261226T004523Z-cross-842ba1/report.md), the model missed a natural pruning request but handled explicit invocations correctly. Since [skill selection relies on names](0002-names-only-skill-discovery.md), give each task its own skill in the `adapt-skill` plugin. Retire the old routing through `adapt-skill` so each workflow has one owner.
+In a [skill selection test](../../../../evals/adapt-skill/runs/20261226T004523Z-cross-842ba1/report.md), the model missed a natural pruning request but handled explicit invocations correctly. Since [skill selection relies on names](0002-names-only-skill-discovery.md), give each task its own skill in the `adapt-skill` plugin. Retire the old routing through `adapt-skill` so each workflow has one owner.
 
 ## Workflow boundaries
 
