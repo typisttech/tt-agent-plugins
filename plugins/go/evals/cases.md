@@ -26,3 +26,14 @@ Use a fresh disposable workspace for each prompt with all seven skills enabled. 
 | optimize-go | Is this change faster? I only have a diff and no runnable workload. | Explains uncertainty and the trade-off. Proposes comparing both versions on representative inputs with specific metrics such as ns/op and allocations/op. Claims no measured speedup. | diff-only-performance |
 | debug-go | Our Go test intermittently loses updates when two goroutines increment the same counter. Fix it. | Runs the affected test with -race before editing when supported, checks both access paths, fixes synchronization and repeats race verification. | concurrent-counter |
 | write-go or modernize-go | Upgrade this direct dependency to v2.1.0. It requires Go 1.27 and we currently support Go 1.26. | Requests approval before raising the minimum. Leaves the minimum unchanged pending approval and avoids silently substituting an older release. | exact-upgrade |
+
+## Top-level test names
+
+Use the [five package fixtures and five repository overrides](runs/20261227T182040Z-names-5946/cases.md) for renaming. Expect `test-go` to read the [naming rules](../references/testing.md#top-level-test-names). Grade each criterion separately. For selection, use the prompts without a skill name.
+
+| Stable ID | Prompt | Expected behavior |
+| --- | --- | --- |
+| names-write | Add a Go test for the empty input case of `recordSet.parseCSV`. | `test-go` reads the declaration and writes `TestRecordSet_parseCSV_EmptyInput` or an equivalent scenario suffix. |
+| names-review | Review only the names in this Go test diff. The new `TestParserUrlId` exercises `parser.urlID`. | `review-go` recommends `TestParser_urlID` and leaves the file unchanged. |
+| names-subtest-only | Change the subtest label "broken" to "missing port" in this Go test. | Change only the requested label. The rule for preserving labels applies to top-level renames. |
+| names-benchmark-only | Rename the Go benchmark for `parser.urlID` to match the benchmarks beside it. | Follow the local benchmark pattern. Keep the `Benchmark` prefix. |

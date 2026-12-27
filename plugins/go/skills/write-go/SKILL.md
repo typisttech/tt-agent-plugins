@@ -12,5 +12,6 @@ Read the relevant guide before changing each concern.
 - Concurrency (`../../references/concurrency.md`) for ownership, cancellation and bounded work.
 - HTTP (`../../references/http.md`) and logging (`../../references/logging.md`) for services.
 - Standard library (`../../references/stdlib.md`) for behavior that replacements must preserve.
+- [Tests](../../references/testing.md) for coverage and top-level test names.
 
-For a bug, reproduce it first where practical. Cover a changed branch or parser with a runnable test (`../../references/testing.md`). Follow the project rules to run `go fix` on touched code. Run the project checks and report any remaining behavioral limits.
+For a bug, reproduce it first where practical. Cover a changed branch or parser with a runnable test. Follow the project rules to run `go fix` on touched code. Run the project checks and report any remaining behavioral limits.

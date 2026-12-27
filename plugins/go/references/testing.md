@@ -4,6 +4,16 @@ Use `testing`. Exercise public contracts from an external `_test` package when p
 
 Call `t.Parallel()` for genuinely independent tests and subtests. Check shared mutable fixtures, fixed ports, process state and shared loop variables. Avoid parallel tests or parallel ancestors with `t.Setenv` or `t.Chdir`. The test context is canceled before cleanup. Give cleanup its own deadline if it needs a live context.
 
+## Top-level test names
+
+For top-level tests in `*_test.go`, follow explicit repository naming rules first. Otherwise, look up the declaration under test.
+
+- For a function, use `TestFunction`. Capitalize the first letter of the function name.
+- For a method, use `TestType_method`. Capitalize the first letter of the receiver type. Copy the method name exactly, including initialisms. For example, use `TestPolicy_keyID` for `policy.keyID`.
+- For a scenario, append an underscore and a MixedCaps suffix that starts with a capital letter.
+
+When renaming top-level tests, preserve existing subtest names.
+
 ## Assertions and fixtures
 
 Compare simple comparable values directly. Use `errors.Is` and typed extraction for errors. Prefer `github.com/google/go-cmp/cmp` for slices, maps and complex structures. Avoid `reflect.DeepEqual`.

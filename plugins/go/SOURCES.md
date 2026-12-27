@@ -10,3 +10,7 @@ Adapted from Steve Francia’s [Idiomatic Go 1.1.0](https://github.com/spf13/go-
 | Testing and diagnostic material | Separated regression testing, troubleshooting and performance measurement. Added CLI tests, fuzzing and profile interpretation. |
 
 The original layout limits give way to private packages at the narrowest appropriate scope. Dependency choices and approval follow [project rules](references/project.md). The adaptation drops sibling-skill requirements, arbitrary abstraction thresholds, tool dependency management, experimental feature catalogs and runtime trivia. It favors current idioms within each supported release.
+
+## Typist Tech test names
+
+Typist Tech supplied the [test naming instructions](https://github.com/typisttech/tt-agent-plugins/blob/d1404bd41af7c3a020415231152724b4fb675d04/plugins/go-checks/skills/go-test-names/SKILL.md) as project conventions. The [repository license](../../LICENSE) covers these instructions. The [testing guide](references/testing.md#top-level-test-names) keeps the rules in one place for implementation, testing and review. See the [naming decisions](evals/runs/20261227T182040Z-names-5946/decisions.md).

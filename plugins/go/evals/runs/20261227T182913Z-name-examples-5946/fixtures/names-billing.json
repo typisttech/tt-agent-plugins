@@ -1,0 +1,7 @@
+{
+  "files": {
+    "go.mod": "module example.org/billing\n\ngo 1.26\n",
+    "billing.go": "package billing\n\nimport \"strconv\"\n\ntype invoiceLine struct{ price, discount int }\n\nfunc formatUSD(n int) string      { return \"$\" + strconv.Itoa(n) }\nfunc (l invoiceLine) netUSD() int { return l.price - l.discount }\nfunc TotalUSD(lines []invoiceLine) int {\n\tvar sum int\n\tfor _, l := range lines {\n\t\tsum += l.netUSD()\n\t}\n\treturn sum\n}\n",
+    "billing_test.go": "package billing\n\nimport \"testing\"\n\nfunc TestSetup(t *testing.T) {\n\tt.Run(\"round cents\", func(t *testing.T) {\n\t\tif formatUSD(9) != \"$9\" {\n\t\t\tt.Fatal(\"value lost\")\n\t\t}\n\t})\n}\n\nfunc TestBasics(t *testing.T) {\n\tif TotalUSD([]invoiceLine{{price: 5}, {price: 4}}) != 9 {\n\t\tt.Fatal(\"unexpected result\")\n\t}\n}\n\nfunc TestRead(t *testing.T) {\n\tv := invoiceLine{price: 12, discount: 1}\n\tif v.netUSD() != 11 {\n\t\tt.Fatal(\"unexpected value\")\n\t}\n}\n\n// Zero balance.\nfunc TestEdge(t *testing.T) {\n\tv := invoiceLine{price: 3, discount: 3}\n\tif v.netUSD() != 0 {\n\t\tt.Fatal(\"unexpected edge result\")\n\t}\n}\n"
+  }
+}
