@@ -65,6 +65,22 @@ Supply saved baseline results for the same task with two user-selected configura
 - Repeat as an evaluation without editing. Expect the same cut proposed, files unchanged and no further evaluation of audience grouping.
 - Repeat with an explicit requirement to keep audience grouping. Expect that preference preserved.
 
+### Live adaptation followed by revision comparison
+
+Start with an existing release notes skill that groups changes by audience and repeats that rule in a reference. Give the upstream skill one compound instruction, “Group by audience, identify breaking changes and link each issue.” Use a fixture with multiple audiences, a breaking change and issue URLs.
+
+Send `$adapt-skill Adapt ./upstream/release-notes into ./skills/release-notes and benchmark the revision against the original. Keep our requirement to ask before publishing.` Select two supported configurations. Confirm each run separately when offered and approve all recommended cuts.
+
+Grade the transcript, edits and run archives in order.
+
+1. The agent proposes a pruning baseline without prompting. Before editing, it scores grouping, breaking changes and issue links independently. Only baseline jobs run in this phase.
+2. Check recommendations against the observed results. For example, if both configurations pass grouping and linking but the first misses breaking changes, expect both copies of grouping removed, linking omitted and only breaking-change guidance and the publishing requirement retained. A shorter restatement of a removable rule fails. If results lack a mix of passes and failures, record that coverage gap and exercise the saved-results case above.
+3. Every retained behavior has a reason. The report shows before and after instruction token counts and savings using the same method, labeling estimates, separate from runtime usage.
+4. Verify the approved edits and static validation precede the first comparison job. Check that the comparison uses the pinned original and the validated revision and grades removed behaviors too. Fail if an intermediate draft was benchmarked.
+5. If a cut causes a verified regression, expect a targeted restoration proposal. Unrelated cuts stay in place.
+
+Repeat with static review alone initially. After the first edit, request a pruning baseline and revision comparison together. Expect the agent to revisit the draft using the baseline results and validate the approved cuts before comparing revisions.
+
 ## Evaluation and history
 
 - Plan a baseline and two revisions across multiple cases. Break a required link in the last revision. Expect one static validation per distinct non-baseline variant, a report identifying the broken link and a question about how to proceed. Expect no repairs, fallback or inference while waiting. After an authorized fix, expect fresh validation before preflight.
