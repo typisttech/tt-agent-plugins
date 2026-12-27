@@ -1,0 +1,7 @@
+# Preserve recorded evaluation bytes.
+evals/*/runs/** -text
+
+# Collapse generated run outputs in GitHub diffs.
+evals/*/runs/**/environment.json linguist-generated=true
+evals/*/runs/**/grading.json linguist-generated=true
+evals/*/runs/**/results.csv linguist-generated=true
