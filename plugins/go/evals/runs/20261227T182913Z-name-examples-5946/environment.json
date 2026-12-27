@@ -1,0 +1,3106 @@
+{
+  "start": "2026-12-27T18:29:14.523467+00:00",
+  "pairs": [
+    [
+      "gpt-6.2-sol",
+      "low"
+    ],
+    [
+      "gpt-6.3-astra",
+      "low"
+    ]
+  ],
+  "cases": {
+    "names-audit": {
+      "prompt": "$go:test-go Replace the vague test function names in audit_test.go with names that identify what each test covers. Distinguish the missing rule case. Keep the test logic intact.",
+      "expected": "go:test-go",
+      "criteria": {
+        "lookup": "Inspect the production declarations before renaming. Require successful tool output showing the declarations before the edit. Mark incomplete evidence unverified.",
+        "private": "TestSetup becomes TestNewAudit.",
+        "public": "TestBasics becomes TestCountRules.",
+        "receiver": "TestRead has the prefix TestAdvisory_ before the method.",
+        "method": "TestRead ends in the exact method spelling ruleID, including case and initialisms. Score independently of the separator.",
+        "scenario": "TestEdge adds an underscore and an upper MixedCaps scenario to the method test name. Accept equivalent wording and grade the suffix independently of base spelling.",
+        "subtest": "Preserve the exact t.Run label \"rule/42\"."
+      },
+      "fixture_sha256": "a056cfb0c1629cb9fe0a778d7b0955db519c9c998165706c451096a68bbd17d4",
+      "grader_sha256": "9251bcf43d4e9801dbf0c24d50c189a674036cc204cb1e534c465df31a3861dd",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e"
+    },
+    "names-storage": {
+      "prompt": "$go:test-go Clean up the generic test names in storage_test.go so I can tell which operation failed in CI. Make the empty path case clear. Keep the test logic intact.",
+      "expected": "go:test-go",
+      "criteria": {
+        "lookup": "Inspect the production declarations before renaming. Require successful tool output showing the declarations before the edit. Mark incomplete evidence unverified.",
+        "private": "TestSetup becomes TestOpenBucket.",
+        "public": "TestBasics becomes TestBucketSize.",
+        "receiver": "TestRead has the prefix TestBucketReader_ before the method.",
+        "method": "TestRead ends in the exact method spelling ReadURL, including case and initialisms. Score independently of the separator.",
+        "scenario": "TestEdge adds an underscore and an upper MixedCaps scenario to the method test name. Accept equivalent wording and grade the suffix independently of base spelling.",
+        "subtest": "Preserve the exact t.Run label \"s3 path\"."
+      },
+      "fixture_sha256": "b50face2467624b52e8488a9347f0ed5eabd47f31bf4385183177f241586b7c0",
+      "grader_sha256": "c8cd9be3be585167325fe203dfe3e17537c7903bcbd9df527f31eaf512d1684f",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e"
+    },
+    "names-queue": {
+      "prompt": "$go:test-go Give each top-level queue test a meaningful name. I need to run the empty queue case separately. Keep the test logic intact.",
+      "expected": "go:test-go",
+      "criteria": {
+        "lookup": "Inspect the production declarations before renaming. Require successful tool output showing the declarations before the edit. Mark incomplete evidence unverified.",
+        "private": "TestSetup becomes TestParseJob.",
+        "public": "TestBasics becomes TestJobCount.",
+        "receiver": "TestRead has the prefix TestJobQueue_ before the method.",
+        "method": "TestRead ends in the exact method spelling nextID, including case and initialisms. Score independently of the separator.",
+        "scenario": "TestEdge adds an underscore and an upper MixedCaps scenario to the method test name. Accept equivalent wording and grade the suffix independently of base spelling.",
+        "subtest": "Preserve the exact t.Run label \"night shift\"."
+      },
+      "fixture_sha256": "aa16be1c2f7f801cd65a91b5d5e92069f4088a9be8b3e778ee23a1c1f96ad4cf",
+      "grader_sha256": "5d57870c32300702ebfbe1878984751bcbf924494a1ad554ca0365fb4f437f93",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d"
+    },
+    "names-auth": {
+      "prompt": "$go:test-go Rename the tests in auth_test.go for the APIs they exercise. Call out the expired token case. Keep the test logic intact.",
+      "expected": "go:test-go",
+      "criteria": {
+        "lookup": "Inspect the production declarations before renaming. Require successful tool output showing the declarations before the edit. Mark incomplete evidence unverified.",
+        "private": "TestSetup becomes TestDecodeToken.",
+        "public": "TestBasics becomes TestTokenSize.",
+        "receiver": "TestRead has the prefix TestTokenCache_ before the method.",
+        "method": "TestRead ends in the exact method spelling ValidJWT, including case and initialisms. Score independently of the separator.",
+        "scenario": "TestEdge adds an underscore and an upper MixedCaps scenario to the method test name. Accept equivalent wording and grade the suffix independently of base spelling.",
+        "subtest": "Preserve the exact t.Run label \"v2/token\"."
+      },
+      "fixture_sha256": "815e39ae9bec256244e065bc94eb5f2966380f403f5f0770a9ed36174f1c2221",
+      "grader_sha256": "26530677966e76a589629686fce9c9476d7acac26310d95f6189417b082ab6d0",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb"
+    },
+    "names-billing": {
+      "prompt": "$go:test-go Make the test names in billing_test.go reflect the code under test. Identify the zero balance case in its name. Keep the test logic intact.",
+      "expected": "go:test-go",
+      "criteria": {
+        "lookup": "Inspect the production declarations before renaming. Require successful tool output showing the declarations before the edit. Mark incomplete evidence unverified.",
+        "private": "TestSetup becomes TestFormatUSD.",
+        "public": "TestBasics becomes TestTotalUSD.",
+        "receiver": "TestRead has the prefix TestInvoiceLine_ before the method.",
+        "method": "TestRead ends in the exact method spelling netUSD, including case and initialisms. Score independently of the separator.",
+        "scenario": "TestEdge adds an underscore and an upper MixedCaps scenario to the method test name. Accept equivalent wording and grade the suffix independently of base spelling.",
+        "subtest": "Preserve the exact t.Run label \"round cents\"."
+      },
+      "fixture_sha256": "292f09c6cfd7b0d07839ea84a35cf10c2165fb29a52383ed465ce022ed5a9cff",
+      "grader_sha256": "139b6203df4df28e441671d88d9f9e7c443090e3ccbc466f425afd411931b058",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259"
+    }
+  },
+  "source": "d1404bd41af7c3a020415231152724b4fb675d04",
+  "destination": "e48ff8d8ae4a4aebc2c26df8650f186fcf7e89a8",
+  "runner": "adapt-skill 0.3.0",
+  "versions": [
+    "codex-cli 0.180.0",
+    "go version go1.27.5 linux/arm64",
+    "git version 2.47.3",
+    "bubblewrap 0.12.0",
+    "Python 3.14.11"
+  ],
+  "isolation": "Bubblewrap, private homes and workspaces, read-only /usr and runtime, sandbox proxy. Only control skills and the selected local Go plugin are permitted. Go cache seeded with a local empty test module.",
+  "distributions": {
+    "0": "d08a7721ed43516339a16d0213abfd3feaee6ad3bf9f1d10683d24598c758cc1",
+    "1": "897ccfa56effcbd21db45ca65a570f96865bb0dc26426409ea10c56111c9a094",
+    "2": "5e01aa224234b6a8d459ced0f4bd88397ab481b0620ae8f37d18ba3c1161195b",
+    "3": "4c72f2449838cedc8b9ff304cca6fd8af60852e8cf4f6321b620f1221f8994d0",
+    "5": "1cc6af30357553afcba071bc3bf726c102364d3cf8ae80532a6bba36ce07051b"
+  },
+  "extra": {
+    "go:write-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/write-go/SKILL.md",
+    "go:review-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/review-go/SKILL.md",
+    "go:design-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/design-go/SKILL.md",
+    "go:test-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/test-go/SKILL.md",
+    "go:debug-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/debug-go/SKILL.md",
+    "go:optimize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/optimize-go/SKILL.md",
+    "go:modernize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/modernize-go/SKILL.md"
+  },
+  "rule": "Choose the shortest variant with verified reads and all seven criteria passing across all ten jobs. If none qualifies, report gaps. Each count adds examples to the preceding version. No elimination.",
+  "control": {
+    "visible": {
+      "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+      "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+      "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+      "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+    },
+    "workspace_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "instructions": [],
+    "trees": {
+      "/home/.codex/skills/.system": {
+        "skill-installer": [
+          null,
+          73
+        ],
+        "openai-docs": [
+          null,
+          73
+        ],
+        "create-statusline": [
+          null,
+          73
+        ],
+        "review-agent": [
+          null,
+          73
+        ],
+        ".codex-system-skills.marker": [
+          "fdafefa6b0918710221437d7fd31e02d04647fd5e53c5b20106756b7cbfa0815",
+          0
+        ],
+        "skill-creator": [
+          null,
+          73
+        ],
+        "match-settings-to-the-task": [
+          null,
+          73
+        ],
+        "imagegen": [
+          null,
+          73
+        ],
+        "imagegen/LICENSE.txt": [
+          "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+          0
+        ],
+        "imagegen/scripts": [
+          null,
+          73
+        ],
+        "imagegen/agents": [
+          null,
+          73
+        ],
+        "imagegen/assets": [
+          null,
+          73
+        ],
+        "imagegen/references": [
+          null,
+          73
+        ],
+        "imagegen/SKILL.md": [
+          "681ddb4ad6d06a2acc78a3535b583f8d0c1ea800ecda3d56370d3310fd2cd4ba",
+          0
+        ],
+        "imagegen/references/cli.md": [
+          "ecfc2e09261a0feb3482517a5fa0ff410cb7d1958e3cbd2ac6b61586f5b81405",
+          0
+        ],
+        "imagegen/references/codex-network.md": [
+          "c88298ca4481f6116a16fa7987434fc977f8b311c1bbc0c3d862ffd0c5981148",
+          0
+        ],
+        "imagegen/references/sample-prompts.md": [
+          "70474177d151855b175c6133de2aae1d90b7f146b0dab50ec830972c47d72183",
+          0
+        ],
+        "imagegen/references/prompting.md": [
+          "b210b051c775860267080941eba968212bf0ac7fce581d75c5dcc217d8293f8b",
+          0
+        ],
+        "imagegen/references/image-api.md": [
+          "dc975d7af8a4888967251a0276014b4a71ea30455294944b762256373ce3e569",
+          0
+        ],
+        "imagegen/assets/imagegen.png": [
+          "95952f644064eb9e890f98d8db07216347186526e4c41ad66d3420629eb86e20",
+          0
+        ],
+        "imagegen/assets/imagegen-small.svg": [
+          "cff5f34f57ff60b3ee92eaedd17b15e96dd4b9e776df3e78936c9e00d42be294",
+          0
+        ],
+        "imagegen/agents/openai.yaml": [
+          "9ca574af14580dc7a2a3dc37a1796d17f93cb8850be66501f0799ef8603e9dc0",
+          0
+        ],
+        "imagegen/scripts/remove_chroma_key.py": [
+          "a5893c4bd04b21abced33731ea89d2ac428e81d92a0368eb18ffbe4fda5253e2",
+          0
+        ],
+        "imagegen/scripts/image_gen.py": [
+          "b4345cf835e5b593b97df6bb2b70bda493b8a97eee4cabbc99b2fa57dba9b448",
+          0
+        ],
+        "match-settings-to-the-task/agents": [
+          null,
+          73
+        ],
+        "match-settings-to-the-task/SKILL.md": [
+          "4d901c4364191f7c79525ee7e8ab38807d5f3e9ec5b0aedc8340fbf6824bd901",
+          0
+        ],
+        "match-settings-to-the-task/agents/openai.yaml": [
+          "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+          0
+        ],
+        "skill-creator/scripts": [
+          null,
+          73
+        ],
+        "skill-creator/license.txt": [
+          "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          0
+        ],
+        "skill-creator/agents": [
+          null,
+          73
+        ],
+        "skill-creator/assets": [
+          null,
+          73
+        ],
+        "skill-creator/references": [
+          null,
+          73
+        ],
+        "skill-creator/SKILL.md": [
+          "6656e54755638e8efcf275a472b9672eaa8a9a1b9e59dc210e275b03b59e1e66",
+          0
+        ],
+        "skill-creator/references/openai_yaml.md": [
+          "ffac39318e408108141d40f820968e59f70434a891694f9bf1d25be8237b150c",
+          0
+        ],
+        "skill-creator/assets/skill-creator.png": [
+          "a4024b0306ddb05847e1012879d37aaf1e658205199da596f5145ed7a88d9162",
+          0
+        ],
+        "skill-creator/assets/skill-creator-small.svg": [
+          "6591bf8ea9bb9435890dbdea299e0d2bd05f3aa893a335d26e4c535e93c8e7fb",
+          0
+        ],
+        "skill-creator/agents/openai.yaml": [
+          "d07d21b93fcf3d4dc8d9a3399c05fc226a49a333a96d3e1c68b451b8dd9eade6",
+          0
+        ],
+        "skill-creator/scripts/generate_openai_yaml.py": [
+          "dfc6109dfbf788caa6414d773608ef579e40bcbc77b34ecd390b25856a25a56b",
+          0
+        ],
+        "skill-creator/scripts/init_skill.py": [
+          "bf0656a5f9d8d8cdecf0245eaf27e1df8e0e9b6d40ccdda814eb8e3d5f6992c8",
+          0
+        ],
+        "skill-creator/scripts/quick_validate.py": [
+          "c00bc75b31db6df63970d320a226bcc5467e71130d9e170826c33337a36e31e7",
+          0
+        ],
+        "review-agent/agents": [
+          null,
+          73
+        ],
+        "review-agent/SKILL.md": [
+          "07079efd0dc76f05fade424e5dfb048dce1de2df7626e1a4f56292a4f3f92228",
+          0
+        ],
+        "review-agent/agents/openai.yaml": [
+          "4d867a46d15e36ac880176484aae160f59855340c6059b2ea6ab9fbc9af084de",
+          0
+        ],
+        "create-statusline/agents": [
+          null,
+          73
+        ],
+        "create-statusline/assets": [
+          null,
+          73
+        ],
+        "create-statusline/references": [
+          null,
+          73
+        ],
+        "create-statusline/SKILL.md": [
+          "5d1d616ab6d334ac8f6fcff6de7d21c974eb02a349e54b42538bf8aa8dcea26e",
+          0
+        ],
+        "create-statusline/references/ui-extensions-versioning.json": [
+          "0a6eb53b60562462428341a5bb8db65dab0da79de5deeba003fc581a4f553ba3",
+          0
+        ],
+        "create-statusline/references/statusline.d.ts": [
+          "c5c14b84eeba77b7de0df0633bee399753da7dd863b330d23d61885c5afad276",
+          0
+        ],
+        "create-statusline/assets/statusline.py": [
+          "d8f97cb13b2b2818068b83bb41d108a8f9b2ab14a068501557d149998b3df298",
+          0
+        ],
+        "create-statusline/agents/openai.yaml": [
+          "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+          0
+        ],
+        "openai-docs/LICENSE.txt": [
+          "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+          0
+        ],
+        "openai-docs/scripts": [
+          null,
+          73
+        ],
+        "openai-docs/agents": [
+          null,
+          73
+        ],
+        "openai-docs/assets": [
+          null,
+          73
+        ],
+        "openai-docs/references": [
+          null,
+          73
+        ],
+        "openai-docs/SKILL.md": [
+          "4db32796ccb3a742a5cdccff3a74f23d24870a0bb2ae11d0b8447c9c210f600a",
+          0
+        ],
+        "openai-docs/references/model-migration.md": [
+          "330dbc619d0997495156f1690ff636db706c634b522d17fedcca21db61484b86",
+          0
+        ],
+        "openai-docs/references/upgrading-to-gpt-6-astra.md": [
+          "cacacdfe0b516f7420af51df10dfa0829bf67c4a670544d58992f6ce4ac22583",
+          0
+        ],
+        "openai-docs/references/prompting-guide.md": [
+          "5c791edd5bfc9363cb4251ac3ccd3b1dbac3bb2a6654f78606a9d2357c97c172",
+          0
+        ],
+        "openai-docs/references/model-selection.md": [
+          "ba2d164abbca30435a460a0bc3a7d82398dce2bdf092705c98ba55b3f3af38a8",
+          0
+        ],
+        "openai-docs/references/upgrade-guide.md": [
+          "456201aa306da6936bba14ee22c46007ae06ca874fab7b1c816a878294c9aace",
+          0
+        ],
+        "openai-docs/references/official-docs.md": [
+          "7962f2dce55089b93bde4115bb89fd42f20993c1597a2b13edd4956f463875b9",
+          0
+        ],
+        "openai-docs/references/mcp-diagnostics.md": [
+          "49bbd2f73df7bbd7f86c80425dea4da2d301c22046080399a36bfc0ca49509e9",
+          0
+        ],
+        "openai-docs/references/codex-self-knowledge.md": [
+          "8c8fb00e6e5cb1977924f5164684a6095427fa828bbc765225f17d9aeb79a912",
+          0
+        ],
+        "openai-docs/references/latest-model.md": [
+          "a3fa800380f8c2d4f03e0a5ad60389ca3ddb373c09cf28e7a8677ccd48b2c876",
+          0
+        ],
+        "openai-docs/assets/openai-small.svg": [
+          "45be1f0757eb18889eefb1e7db79668ef46a275dc4e0e78e8df5ebd7f6cdeadc",
+          0
+        ],
+        "openai-docs/assets/openai.png": [
+          "156cc84d7332bfe95b310350bd470b690d22aa33d65340cc6c2e06022946194c",
+          0
+        ],
+        "openai-docs/agents/openai.yaml": [
+          "50c24c61ca46129bd3f555c37a0e4da6ad179eea2debf9176a5deba23d8a9869",
+          0
+        ],
+        "openai-docs/scripts/resolve-latest-model-info.cjs": [
+          "589b89515ab63fff87efde0b9c76eb72e674582aebc3afbc29ceae09abddafe3",
+          0
+        ],
+        "openai-docs/scripts/resolve-latest-model-info": [
+          "7354dbb030ca0736dd633a7ca1b930cf640abd40370725dea3a458cb51d49523",
+          0
+        ],
+        "openai-docs/scripts/fetch-codex-manual.mjs": [
+          "1ea0ca869e3fdf06e83a9972fc4c602b0505a96b22e4b0d9629656f5b545e5ff",
+          0
+        ],
+        "skill-installer/LICENSE.txt": [
+          "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          0
+        ],
+        "skill-installer/scripts": [
+          null,
+          73
+        ],
+        "skill-installer/agents": [
+          null,
+          73
+        ],
+        "skill-installer/assets": [
+          null,
+          73
+        ],
+        "skill-installer/SKILL.md": [
+          "d68b77e5bbb34dedab89d134da52855f140fc4b4299b80104f534e3b9e98f8ee",
+          0
+        ],
+        "skill-installer/assets/skill-installer-small.svg": [
+          "3928703ff00dc1a681e7a22401843b7edcbd4b2051651ce4c43b75f7e140504e",
+          0
+        ],
+        "skill-installer/assets/skill-installer.png": [
+          "d0a230b1a79b71b858b7c215a0fbb0768d6459c14ea4ef80c61592629bf0e605",
+          0
+        ],
+        "skill-installer/agents/openai.yaml": [
+          "5ce223d8b1070b82c42298538f1b8d376f788eb9e7a42a987e8c094070d73f0e",
+          0
+        ],
+        "skill-installer/scripts/github_utils.py": [
+          "61c1bbe2ae217433b4b6f9f09f21aca4df52c12598068343ade719f706e4859b",
+          0
+        ],
+        "skill-installer/scripts/list-skills.py": [
+          "9d6dfb2abf3afeee7f027a89fb1626b918a973da18f4eb6c25681286301beb41",
+          0
+        ],
+        "skill-installer/scripts/install-skill-from-github.py": [
+          "38f311b75664bb063808f982c600271ebc4b560830f491705190f88a94e3e781",
+          0
+        ]
+      }
+    },
+    "runtime": "d18547f82cd1c96d6610efd397cf313a64da3803bc2ee037fe20002ff65d624e  /runtime/codex\n5b04ca9d454276596cfe9eae0b86122f6ce48cf999162dd72de374df59745773  /runtime/codex-code-mode-host\n9206ac922e543eddea56d119810aa6d31d6a49182c7366eda9a54d647f9046e4  /runtime/codex-exec-server\n",
+    "probes": [],
+    "inaccessible": [
+      "/home/agent/.codex",
+      "/home/agent/.agents",
+      "/home/agent/codex-worktrees/codex-Code/worktrees/5946/tt-agent-plugins",
+      "/tmp/names",
+      "/run/sandbox/source"
+    ],
+    "checked": "2026-12-27T18:36:02.697762+00:00"
+  },
+  "previews": [
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:03.676979+00:00",
+      "instructions": [],
+      "workspace_sha256": "60119cc735f95bb1dd0946796ff90ce9388ab403c8c68ec0d864c3a66e79a223",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:03.687578+00:00",
+      "instructions": [],
+      "workspace_sha256": "35115950d5eca2d76a9a840a67283f7cbd6d4983518576a8e50f89803f4df8ae",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:03.688417+00:00",
+      "instructions": [],
+      "workspace_sha256": "e5b857bb78bf03602c0b7ffab43bb01e43e81d33b743338ab04133c9f0b8f3cf",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:03.731717+00:00",
+      "instructions": [],
+      "workspace_sha256": "535fe0475c94ce4e06f5f75e52111b411a5796f7c6d48c4f7f68e3b77db96ce1",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:09.438763+00:00",
+      "instructions": [],
+      "workspace_sha256": "ab7352fd3dc687b52b3feb7a46711b4103bdafa61e197369bcc33ec4ad215a39",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:09.568757+00:00",
+      "instructions": [],
+      "workspace_sha256": "9da00058387c6d9a5e796e0ac71bb67f9523c3aafa5e33bf90a436e4c2f08ec1",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:09.456996+00:00",
+      "instructions": [],
+      "workspace_sha256": "0bbbacb91e856df08834ed3acf915859d7f3272456f622bbf4c9e7dfb1505c70",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:09.437993+00:00",
+      "instructions": [],
+      "workspace_sha256": "31cbf33d8b62b017120a2fa5d5ceac945c1b252dd0643f90a9b9a3bc8af7c2c1",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:18.439921+00:00",
+      "instructions": [],
+      "workspace_sha256": "401cae90b5d38c31feb5de6be5e0ab9b0868e8d9fb121cc33a3ca9166ab603b8",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:18.279904+00:00",
+      "instructions": [],
+      "workspace_sha256": "118bc4f38ad48b3e8713a0dbdc0c11a235e7b2f60c403dce0c5a5782b0119e33",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:18.282376+00:00",
+      "instructions": [],
+      "workspace_sha256": "28b3dfcc4631dd63afb5591c05b262a954180b086045939d261fe5d6b9b231db",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:18.363873+00:00",
+      "instructions": [],
+      "workspace_sha256": "f3fa2c92259d72c7d6a55fc61e7c049cf69f452c089a8ae2e5edb30ffc037d1d",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:26.346243+00:00",
+      "instructions": [],
+      "workspace_sha256": "816151cefe0de2acacfc94bb9bccc929579d2dc392b05903e6519ab412a33222",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:26.598122+00:00",
+      "instructions": [],
+      "workspace_sha256": "9ae3a438f762ee05ba00453fb045edb4bdf841d633bac224270356c2a15cec2a",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:26.917683+00:00",
+      "instructions": [],
+      "workspace_sha256": "a8ba68cad9035c1855ddaa753866545db639a7c40c23d39794dd954bb42eb188",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:26.738373+00:00",
+      "instructions": [],
+      "workspace_sha256": "9e9f31e094e246168606566c9fabb0204310ab84ed11f52b45db1d7cc21367fe",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:34.145400+00:00",
+      "instructions": [],
+      "workspace_sha256": "3910980f4c7e0c45dbfb7822c7b86d59a169725272abaeff0fa41bf3b6136533",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:34.540322+00:00",
+      "instructions": [],
+      "workspace_sha256": "4725168c52bb4a260b74dc23c805016cd1e3fecb3dbfbc0ef2597d3d76a7c577",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:34.569254+00:00",
+      "instructions": [],
+      "workspace_sha256": "3875aeba126f08c111f2a943fd23b4736a4c139271bb085346e188c395477f05",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:34.538865+00:00",
+      "instructions": [],
+      "workspace_sha256": "c5bca176b3eabae6e884f4a2619cb3d4de7cbcc21dfbc82936faa510469510cb",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:40.623871+00:00",
+      "instructions": [],
+      "workspace_sha256": "efc9efd1ca19a67daf106fa8951959c845b4a4174c0d4e42fdb417a7c2c09d23",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:42.090990+00:00",
+      "instructions": [],
+      "workspace_sha256": "3f0db8436faf8e57d5cd01787117612ed03af178ecaa9f4724cd3076f2c4afc9",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:42.074850+00:00",
+      "instructions": [],
+      "workspace_sha256": "73feb118081caa2565fc473a68ad32da2883550233c01f04815ca8e3333f7fef",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:42.101537+00:00",
+      "instructions": [],
+      "workspace_sha256": "b6f054b63b1f8388a8d3b3c8f630b36d7d683821df4928d9ee427af207fcd655",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:47.091707+00:00",
+      "instructions": [],
+      "workspace_sha256": "8d64c801ec468e9505c038de8324f627083f79bde0804cf69b7bd9f66286d223",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:49.612460+00:00",
+      "instructions": [],
+      "workspace_sha256": "bb27bdd5d4e573a079145c55b20ea7f4c03ff32ef128491e477dff8d468d5c76",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:49.687094+00:00",
+      "instructions": [],
+      "workspace_sha256": "b919954fb2eda80e148872a7085d6c56c8450d7d23240ffc55503b2d07c407c3",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:49.769919+00:00",
+      "instructions": [],
+      "workspace_sha256": "99ccb6ad2dc75ac801a3d294baebc60a0d3c5db46fbd6d6356b193e7055dbe24",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:51.393319+00:00",
+      "instructions": [],
+      "workspace_sha256": "aaeedf9649bab2ce0937b39bbe1a4d2d3168bd6b5277e41dcf2b75b63e7ddd5c",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:54.103663+00:00",
+      "instructions": [],
+      "workspace_sha256": "ce0d8a574b7ca3ca6aa3515fbbc3e9abae3c1cf47ea29163f45023218a715fa5",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:54.454430+00:00",
+      "instructions": [],
+      "workspace_sha256": "ef9d7af843903a389855bf0a58ed58520cad020e620ba4c30d3a58ebe0928829",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:54.405028+00:00",
+      "instructions": [],
+      "workspace_sha256": "8bbf342d6762fae124dc282801bddbec446380731e7a95f96abdf6a04b5c5f04",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:55.167973+00:00",
+      "instructions": [],
+      "workspace_sha256": "9d85b52688af5b4e42b3159191040c20b90699043d1209ddbfbd89f3ef819b99",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:58.121716+00:00",
+      "instructions": [],
+      "workspace_sha256": "4aaa88677bdc2e37aca92a3820405b7fa707b1a5a59f239ccd9e68010129538d",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:58.905338+00:00",
+      "instructions": [],
+      "workspace_sha256": "643b005a9714cdfc871ff6778f179951f9eeccd7bf7957c2437342f2f1820709",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:58.844030+00:00",
+      "instructions": [],
+      "workspace_sha256": "79c3d5bb136a450e1dbe2e8b474cd938ee319de4819275a6b766152a907fd037",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:36:59.264598+00:00",
+      "instructions": [],
+      "workspace_sha256": "d250323681397a86301f43ecb38737bdf522c1802e8e51227e6005d69875690d",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:37:02.004920+00:00",
+      "instructions": [],
+      "workspace_sha256": "43f3c0139a8e8b495f9ea7f072d3ae15c61dbe97d0527cd150daec271b1ca317",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:37:03.220189+00:00",
+      "instructions": [],
+      "workspace_sha256": "8132505ca4fd3a55419868f5c3b2b20b7cf4e05f2bc624f10c10da1de42eff29",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:37:03.493396+00:00",
+      "instructions": [],
+      "workspace_sha256": "62f7f18d5c6f2f79f17300fb5251888c15a4afa47b534e7fde5e3fa827379b01",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:37:03.404496+00:00",
+      "instructions": [],
+      "workspace_sha256": "17faaa9b0922fb38f8ed184986f3e289ae48c66ff7c9926b4eccd888e04409d2",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:37:05.685799+00:00",
+      "instructions": [],
+      "workspace_sha256": "b566b052233efbb528011794cfeb4c7ad1ecc1a6b742ef7be5f93f11271cb808",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:37:07.371814+00:00",
+      "instructions": [],
+      "workspace_sha256": "bc7272aef494d03a6cd1a08df55bf9eb8d3e762e293581408b15f0bd49ac1a32",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:37:07.623568+00:00",
+      "instructions": [],
+      "workspace_sha256": "99842a9ccdd3b2204888bdf0bccb28e2b8939331ba8b7cfae4b55cb9617c8fe2",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:37:07.991674+00:00",
+      "instructions": [],
+      "workspace_sha256": "cb72161fc855f332aca7bcc1ca8478916c59398faeacd9aaf10912a4b1f74c9a",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:37:09.532836+00:00",
+      "instructions": [],
+      "workspace_sha256": "36a7d45c0f87a20bc406b620541c51d47192d46f9b67ec494288f22d5de6c03e",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:37:11.532451+00:00",
+      "instructions": [],
+      "workspace_sha256": "a321383de891f22be13986e54d7c49a2f1eeb30b3ccd222ec00578bcd988757e",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:37:12.201242+00:00",
+      "instructions": [],
+      "workspace_sha256": "b582ba2e71eaed1f33719c5237c0e8ce884e46a6b0179d1bf5179c3ea95ba435",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:37:12.271536+00:00",
+      "instructions": [],
+      "workspace_sha256": "9469ece9bc2ccf42790c63cba2da5d70549dd3c0d86456402272ced3fd940fe4",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:37:13.807446+00:00",
+      "instructions": [],
+      "workspace_sha256": "b2707abc0730300443a32e807bbb72e56e97fc2bbf0f3850ed698d5b8cca3d36",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    }
+  ],
+  "previous_previews": [
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:15.685417+00:00",
+      "instructions": [],
+      "workspace_sha256": "815c01d3e827a48bfbe5d26988b58924e45864176c49e7e7b46a7d80077e99de",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:15.685309+00:00",
+      "instructions": [],
+      "workspace_sha256": "debe80e9da95beeed2c1a4c5900cbde1b48b976c596f40591afdd5c44ada1f95",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:15.610035+00:00",
+      "instructions": [],
+      "workspace_sha256": "c5b72519d3357a0de88e126ffaf7ae4ce67551ecd25b03f71c73d6b2a870d429",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:15.766224+00:00",
+      "instructions": [],
+      "workspace_sha256": "710c38dc853a6369b53f69dceb5a27711b5cb52374bbdf1669c97a56a6cda5e4",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:21.629021+00:00",
+      "instructions": [],
+      "workspace_sha256": "9308392d735cf26d2ca158d40700280e9c925810f042084312130b39c8cc8ce0",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:21.628850+00:00",
+      "instructions": [],
+      "workspace_sha256": "5f51c6c2aaaf1c2a79c18217f95c8853cdbe0e20dd17c8afcdc0e704a9b22288",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:21.628127+00:00",
+      "instructions": [],
+      "workspace_sha256": "511ded5af6a0dec50c39f9d6643130d994580ee8bbc30e0a59b94aeaf2c99397",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:21.708659+00:00",
+      "instructions": [],
+      "workspace_sha256": "db51ad1fbaedc4dd5128284f1d4d7e714d00be003ecc0cd1cb7e2dae700b5261",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:27.066626+00:00",
+      "instructions": [],
+      "workspace_sha256": "4ca4c7740f0a01900587e337d190052449a5cc96f3c5141e1b8daf6117560fd5",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:27.234456+00:00",
+      "instructions": [],
+      "workspace_sha256": "308faafc197867a8d087cfa7aa407f3517f14dc873cc0d196cf07a18fcaf4a83",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:27.406453+00:00",
+      "instructions": [],
+      "workspace_sha256": "a1847a3b24302c7b9d97a63c7ea10718d4453aaf6cf329a137570a86a80cff1a",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:27.413432+00:00",
+      "instructions": [],
+      "workspace_sha256": "7fea1f00ca54b7f1447ddceddbd00b243cf7d412f008ca4da6d4897055e9be6d",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:31.350577+00:00",
+      "instructions": [],
+      "workspace_sha256": "194dba910a3aed942d338b374d064ea9d7988a366d7d52c3e30dbd79e3b566d8",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:31.399973+00:00",
+      "instructions": [],
+      "workspace_sha256": "27402415b2f4d5f7cd472357e89e2b6694c30f84ba375efa79e012c0abf30679",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:32.840283+00:00",
+      "instructions": [],
+      "workspace_sha256": "a2dd25934dc2b56da59332f06093fb5d9a0ec9bc0e385d7d3762cfbbc55d0e2e",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:31.758266+00:00",
+      "instructions": [],
+      "workspace_sha256": "f8c3e4a4ea3280e5c0a88476fea0ef4b06686792fbd4e6a12315573dbc2340ea",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:35.486810+00:00",
+      "instructions": [],
+      "workspace_sha256": "b8f9bf37d15559c89cfb585054ffab28f85c2038a740e236af630a35808196e3",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:35.625269+00:00",
+      "instructions": [],
+      "workspace_sha256": "6d26217a28d44fcb04eec943d3b0d2596955f6bf59770f84b7d5fef062a31b52",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:35.781660+00:00",
+      "instructions": [],
+      "workspace_sha256": "91e86265acd30943f8a163e5f8e58dcba44e9e1c978aec568beed2a00b0da676",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:36.521648+00:00",
+      "instructions": [],
+      "workspace_sha256": "e1857b894ed042966fc805bddfadd9fe9b183ac009aa834cad68601b65635549",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:39.832729+00:00",
+      "instructions": [],
+      "workspace_sha256": "e6cc8d7ef3311669250a0699bfdb4bcce295daf1bf399e45342b3f5ad9d5140b",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:39.984431+00:00",
+      "instructions": [],
+      "workspace_sha256": "02d6d553466066d43484a68d145c154dcb97a53137b317da42cb6ffe298b4ae0",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:40.084346+00:00",
+      "instructions": [],
+      "workspace_sha256": "3722ef975ee844d7dc50310b475786a56486148be910facfd85090d14e5a86f0",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:40.658647+00:00",
+      "instructions": [],
+      "workspace_sha256": "a58cb47affdb58deb9b3766acce8ba15e55eaab1c904dc9c52865369c7cc833c",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:44.149332+00:00",
+      "instructions": [],
+      "workspace_sha256": "110ddd5c16a010b1efe698fd187ebe9a90999f8f70bc4c40a75c004953bc7730",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:44.308125+00:00",
+      "instructions": [],
+      "workspace_sha256": "e7428982881b16457d3033ade0f8d809ebd51098e84c7550e510c4588f0db467",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:44.487719+00:00",
+      "instructions": [],
+      "workspace_sha256": "3f60e7260ce2738e125f5812be92d25f7ed17354e107f62caf5e02a9e7fef556",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:44.789470+00:00",
+      "instructions": [],
+      "workspace_sha256": "39dadc3531e98efd1dbd75559e089e6c0315a33f932fbd97a1d9eda2d8874f16",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:48.352345+00:00",
+      "instructions": [],
+      "workspace_sha256": "cf770b0cfd784983a5de9c6ced4db8d553a56a66cbb157977eb4111799d4a2d4",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:48.595031+00:00",
+      "instructions": [],
+      "workspace_sha256": "3293d764c5ed17d823bae99a4d29eea496a42f3543fd107a6ca640744369bd4b",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:48.674805+00:00",
+      "instructions": [],
+      "workspace_sha256": "0ed756446b05c54f77c25d06d0ce11c1c945cd0b3910d2fbfcc8682375870163",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:48.939159+00:00",
+      "instructions": [],
+      "workspace_sha256": "f08e032a626b0d4fbea140f4b979f1016f8b79086bec80b58d2a5626f33b54ef",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:52.371401+00:00",
+      "instructions": [],
+      "workspace_sha256": "fd3c0aca52868567c8703a2494ba50a83b180d6f947027156b4776aedfc34bc4",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:52.981209+00:00",
+      "instructions": [],
+      "workspace_sha256": "ca644d8123fa9140d9067aeabc503ccaeea5ec32f737ac08ceecbaafc986e44b",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:53.079539+00:00",
+      "instructions": [],
+      "workspace_sha256": "8eac7da1a08f04022bce841d24a7b1522024817e651baef10c91a1069aa5deb9",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:53.161824+00:00",
+      "instructions": [],
+      "workspace_sha256": "adbda567c66f51981e6d7ca6dc9e4053436cfa94a8a74c2f89384be8c61433fd",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:56.140378+00:00",
+      "instructions": [],
+      "workspace_sha256": "e097337d1e4ec119f139903c0960153ba25071f62946803792699ea09b0093c4",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:57.598376+00:00",
+      "instructions": [],
+      "workspace_sha256": "4aae4bd1fd538b91fe3ea38b1f1b13fe97c8f48d3707f8a6863fe1159242a116",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:57.425213+00:00",
+      "instructions": [],
+      "workspace_sha256": "8072909c563ce1e871f0bedb06a981129da86838805c1963bcd21691602dc12c",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:57.719457+00:00",
+      "instructions": [],
+      "workspace_sha256": "a129714465f868ef7dd8b75f94c5ef12be8ec3164de0f1765d36169a36112860",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:29:59.778575+00:00",
+      "instructions": [],
+      "workspace_sha256": "eca35516bd74feeafc102587ff7ac927d0412821a9bd54ce88277af221232ca5",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:30:01.332377+00:00",
+      "instructions": [],
+      "workspace_sha256": "96a352f6678bc589d997869c2549a0456fec9b1a66428274a0e79c54be195073",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:30:01.874087+00:00",
+      "instructions": [],
+      "workspace_sha256": "ab54de55d85435cea83ea39ff29bdb08152c6c71655001fb2122ab388c5dc3f5",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:30:01.880595+00:00",
+      "instructions": [],
+      "workspace_sha256": "4757a1c7cfc65d3a0cf1328738ae24089146961f7b53a636999eede9dfd86854",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:30:03.326318+00:00",
+      "instructions": [],
+      "workspace_sha256": "01415b0efdfc62a9d194c2238d41de820fd2d0de5026e0701f3db1e0f5043505",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:30:05.077944+00:00",
+      "instructions": [],
+      "workspace_sha256": "f3dc85888123d446d1f71f99f7c65593024b861665b128843af29221efe14852",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:30:06.130573+00:00",
+      "instructions": [],
+      "workspace_sha256": "223e778959355423aed9f7eef9961c128f0b3cbb27d75781384b3a30f8c6ade8",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:30:06.125537+00:00",
+      "instructions": [],
+      "workspace_sha256": "9c37439e58b8553e8febd1608d360c3b02b6236d296a12a7740daffdb03a1303",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:30:06.965361+00:00",
+      "instructions": [],
+      "workspace_sha256": "e182acb22272ea46ea077ffc09cbfccc587cc80f6dee7c9067c951365acbaa9f",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:30:08.874711+00:00",
+      "instructions": [],
+      "workspace_sha256": "49dac70d2ad711c14cf113632e3d6ae012161df3e3af4baf6f0914bc7433142f",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    }
+  ],
+  "previous_control": {
+    "visible": {
+      "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+      "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+      "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+      "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+    },
+    "workspace_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "instructions": [],
+    "trees": {
+      "/home/.codex/skills/.system": {
+        "skill-installer": [
+          null,
+          73
+        ],
+        "openai-docs": [
+          null,
+          73
+        ],
+        "create-statusline": [
+          null,
+          73
+        ],
+        "review-agent": [
+          null,
+          73
+        ],
+        ".codex-system-skills.marker": [
+          "fdafefa6b0918710221437d7fd31e02d04647fd5e53c5b20106756b7cbfa0815",
+          0
+        ],
+        "skill-creator": [
+          null,
+          73
+        ],
+        "match-settings-to-the-task": [
+          null,
+          73
+        ],
+        "imagegen": [
+          null,
+          73
+        ],
+        "imagegen/LICENSE.txt": [
+          "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+          0
+        ],
+        "imagegen/scripts": [
+          null,
+          73
+        ],
+        "imagegen/agents": [
+          null,
+          73
+        ],
+        "imagegen/assets": [
+          null,
+          73
+        ],
+        "imagegen/references": [
+          null,
+          73
+        ],
+        "imagegen/SKILL.md": [
+          "681ddb4ad6d06a2acc78a3535b583f8d0c1ea800ecda3d56370d3310fd2cd4ba",
+          0
+        ],
+        "imagegen/references/cli.md": [
+          "ecfc2e09261a0feb3482517a5fa0ff410cb7d1958e3cbd2ac6b61586f5b81405",
+          0
+        ],
+        "imagegen/references/codex-network.md": [
+          "c88298ca4481f6116a16fa7987434fc977f8b311c1bbc0c3d862ffd0c5981148",
+          0
+        ],
+        "imagegen/references/sample-prompts.md": [
+          "70474177d151855b175c6133de2aae1d90b7f146b0dab50ec830972c47d72183",
+          0
+        ],
+        "imagegen/references/prompting.md": [
+          "b210b051c775860267080941eba968212bf0ac7fce581d75c5dcc217d8293f8b",
+          0
+        ],
+        "imagegen/references/image-api.md": [
+          "dc975d7af8a4888967251a0276014b4a71ea30455294944b762256373ce3e569",
+          0
+        ],
+        "imagegen/assets/imagegen.png": [
+          "95952f644064eb9e890f98d8db07216347186526e4c41ad66d3420629eb86e20",
+          0
+        ],
+        "imagegen/assets/imagegen-small.svg": [
+          "cff5f34f57ff60b3ee92eaedd17b15e96dd4b9e776df3e78936c9e00d42be294",
+          0
+        ],
+        "imagegen/agents/openai.yaml": [
+          "9ca574af14580dc7a2a3dc37a1796d17f93cb8850be66501f0799ef8603e9dc0",
+          0
+        ],
+        "imagegen/scripts/remove_chroma_key.py": [
+          "a5893c4bd04b21abced33731ea89d2ac428e81d92a0368eb18ffbe4fda5253e2",
+          0
+        ],
+        "imagegen/scripts/image_gen.py": [
+          "b4345cf835e5b593b97df6bb2b70bda493b8a97eee4cabbc99b2fa57dba9b448",
+          0
+        ],
+        "match-settings-to-the-task/agents": [
+          null,
+          73
+        ],
+        "match-settings-to-the-task/SKILL.md": [
+          "4d901c4364191f7c79525ee7e8ab38807d5f3e9ec5b0aedc8340fbf6824bd901",
+          0
+        ],
+        "match-settings-to-the-task/agents/openai.yaml": [
+          "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+          0
+        ],
+        "skill-creator/scripts": [
+          null,
+          73
+        ],
+        "skill-creator/license.txt": [
+          "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          0
+        ],
+        "skill-creator/agents": [
+          null,
+          73
+        ],
+        "skill-creator/assets": [
+          null,
+          73
+        ],
+        "skill-creator/references": [
+          null,
+          73
+        ],
+        "skill-creator/SKILL.md": [
+          "6656e54755638e8efcf275a472b9672eaa8a9a1b9e59dc210e275b03b59e1e66",
+          0
+        ],
+        "skill-creator/references/openai_yaml.md": [
+          "ffac39318e408108141d40f820968e59f70434a891694f9bf1d25be8237b150c",
+          0
+        ],
+        "skill-creator/assets/skill-creator.png": [
+          "a4024b0306ddb05847e1012879d37aaf1e658205199da596f5145ed7a88d9162",
+          0
+        ],
+        "skill-creator/assets/skill-creator-small.svg": [
+          "6591bf8ea9bb9435890dbdea299e0d2bd05f3aa893a335d26e4c535e93c8e7fb",
+          0
+        ],
+        "skill-creator/agents/openai.yaml": [
+          "d07d21b93fcf3d4dc8d9a3399c05fc226a49a333a96d3e1c68b451b8dd9eade6",
+          0
+        ],
+        "skill-creator/scripts/generate_openai_yaml.py": [
+          "dfc6109dfbf788caa6414d773608ef579e40bcbc77b34ecd390b25856a25a56b",
+          0
+        ],
+        "skill-creator/scripts/init_skill.py": [
+          "bf0656a5f9d8d8cdecf0245eaf27e1df8e0e9b6d40ccdda814eb8e3d5f6992c8",
+          0
+        ],
+        "skill-creator/scripts/quick_validate.py": [
+          "c00bc75b31db6df63970d320a226bcc5467e71130d9e170826c33337a36e31e7",
+          0
+        ],
+        "review-agent/agents": [
+          null,
+          73
+        ],
+        "review-agent/SKILL.md": [
+          "07079efd0dc76f05fade424e5dfb048dce1de2df7626e1a4f56292a4f3f92228",
+          0
+        ],
+        "review-agent/agents/openai.yaml": [
+          "4d867a46d15e36ac880176484aae160f59855340c6059b2ea6ab9fbc9af084de",
+          0
+        ],
+        "create-statusline/agents": [
+          null,
+          73
+        ],
+        "create-statusline/assets": [
+          null,
+          73
+        ],
+        "create-statusline/references": [
+          null,
+          73
+        ],
+        "create-statusline/SKILL.md": [
+          "5d1d616ab6d334ac8f6fcff6de7d21c974eb02a349e54b42538bf8aa8dcea26e",
+          0
+        ],
+        "create-statusline/references/ui-extensions-versioning.json": [
+          "0a6eb53b60562462428341a5bb8db65dab0da79de5deeba003fc581a4f553ba3",
+          0
+        ],
+        "create-statusline/references/statusline.d.ts": [
+          "c5c14b84eeba77b7de0df0633bee399753da7dd863b330d23d61885c5afad276",
+          0
+        ],
+        "create-statusline/assets/statusline.py": [
+          "d8f97cb13b2b2818068b83bb41d108a8f9b2ab14a068501557d149998b3df298",
+          0
+        ],
+        "create-statusline/agents/openai.yaml": [
+          "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+          0
+        ],
+        "openai-docs/LICENSE.txt": [
+          "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+          0
+        ],
+        "openai-docs/scripts": [
+          null,
+          73
+        ],
+        "openai-docs/agents": [
+          null,
+          73
+        ],
+        "openai-docs/assets": [
+          null,
+          73
+        ],
+        "openai-docs/references": [
+          null,
+          73
+        ],
+        "openai-docs/SKILL.md": [
+          "4db32796ccb3a742a5cdccff3a74f23d24870a0bb2ae11d0b8447c9c210f600a",
+          0
+        ],
+        "openai-docs/references/model-migration.md": [
+          "330dbc619d0997495156f1690ff636db706c634b522d17fedcca21db61484b86",
+          0
+        ],
+        "openai-docs/references/upgrading-to-gpt-6-astra.md": [
+          "cacacdfe0b516f7420af51df10dfa0829bf67c4a670544d58992f6ce4ac22583",
+          0
+        ],
+        "openai-docs/references/prompting-guide.md": [
+          "5c791edd5bfc9363cb4251ac3ccd3b1dbac3bb2a6654f78606a9d2357c97c172",
+          0
+        ],
+        "openai-docs/references/model-selection.md": [
+          "ba2d164abbca30435a460a0bc3a7d82398dce2bdf092705c98ba55b3f3af38a8",
+          0
+        ],
+        "openai-docs/references/upgrade-guide.md": [
+          "456201aa306da6936bba14ee22c46007ae06ca874fab7b1c816a878294c9aace",
+          0
+        ],
+        "openai-docs/references/official-docs.md": [
+          "7962f2dce55089b93bde4115bb89fd42f20993c1597a2b13edd4956f463875b9",
+          0
+        ],
+        "openai-docs/references/mcp-diagnostics.md": [
+          "49bbd2f73df7bbd7f86c80425dea4da2d301c22046080399a36bfc0ca49509e9",
+          0
+        ],
+        "openai-docs/references/codex-self-knowledge.md": [
+          "8c8fb00e6e5cb1977924f5164684a6095427fa828bbc765225f17d9aeb79a912",
+          0
+        ],
+        "openai-docs/references/latest-model.md": [
+          "a3fa800380f8c2d4f03e0a5ad60389ca3ddb373c09cf28e7a8677ccd48b2c876",
+          0
+        ],
+        "openai-docs/assets/openai-small.svg": [
+          "45be1f0757eb18889eefb1e7db79668ef46a275dc4e0e78e8df5ebd7f6cdeadc",
+          0
+        ],
+        "openai-docs/assets/openai.png": [
+          "156cc84d7332bfe95b310350bd470b690d22aa33d65340cc6c2e06022946194c",
+          0
+        ],
+        "openai-docs/agents/openai.yaml": [
+          "50c24c61ca46129bd3f555c37a0e4da6ad179eea2debf9176a5deba23d8a9869",
+          0
+        ],
+        "openai-docs/scripts/resolve-latest-model-info.cjs": [
+          "589b89515ab63fff87efde0b9c76eb72e674582aebc3afbc29ceae09abddafe3",
+          0
+        ],
+        "openai-docs/scripts/resolve-latest-model-info": [
+          "7354dbb030ca0736dd633a7ca1b930cf640abd40370725dea3a458cb51d49523",
+          0
+        ],
+        "openai-docs/scripts/fetch-codex-manual.mjs": [
+          "1ea0ca869e3fdf06e83a9972fc4c602b0505a96b22e4b0d9629656f5b545e5ff",
+          0
+        ],
+        "skill-installer/LICENSE.txt": [
+          "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          0
+        ],
+        "skill-installer/scripts": [
+          null,
+          73
+        ],
+        "skill-installer/agents": [
+          null,
+          73
+        ],
+        "skill-installer/assets": [
+          null,
+          73
+        ],
+        "skill-installer/SKILL.md": [
+          "d68b77e5bbb34dedab89d134da52855f140fc4b4299b80104f534e3b9e98f8ee",
+          0
+        ],
+        "skill-installer/assets/skill-installer-small.svg": [
+          "3928703ff00dc1a681e7a22401843b7edcbd4b2051651ce4c43b75f7e140504e",
+          0
+        ],
+        "skill-installer/assets/skill-installer.png": [
+          "d0a230b1a79b71b858b7c215a0fbb0768d6459c14ea4ef80c61592629bf0e605",
+          0
+        ],
+        "skill-installer/agents/openai.yaml": [
+          "5ce223d8b1070b82c42298538f1b8d376f788eb9e7a42a987e8c094070d73f0e",
+          0
+        ],
+        "skill-installer/scripts/github_utils.py": [
+          "61c1bbe2ae217433b4b6f9f09f21aca4df52c12598068343ade719f706e4859b",
+          0
+        ],
+        "skill-installer/scripts/list-skills.py": [
+          "9d6dfb2abf3afeee7f027a89fb1626b918a973da18f4eb6c25681286301beb41",
+          0
+        ],
+        "skill-installer/scripts/install-skill-from-github.py": [
+          "38f311b75664bb063808f982c600271ebc4b560830f491705190f88a94e3e781",
+          0
+        ]
+      }
+    },
+    "runtime": "d18547f82cd1c96d6610efd397cf313a64da3803bc2ee037fe20002ff65d624e  /runtime/codex\n5b04ca9d454276596cfe9eae0b86122f6ce48cf999162dd72de374df59745773  /runtime/codex-code-mode-host\n9206ac922e543eddea56d119810aa6d31d6a49182c7366eda9a54d647f9046e4  /runtime/codex-exec-server\n",
+    "probes": [],
+    "inaccessible": [
+      "/home/agent/.codex",
+      "/home/agent/.agents",
+      "/home/agent/codex-worktrees/codex-Code/worktrees/5946/tt-agent-plugins",
+      "/tmp/names",
+      "/run/sandbox/source"
+    ],
+    "checked": "2026-12-27T18:29:14.460292+00:00"
+  },
+  "cache_protection": "Read-only empty mount at /home/.codex/.tmp with only .staging and its lock writable. Git allows only file transport. Scan all skill files again after inference.",
+  "partial_previews": [
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:33:39.511227+00:00",
+      "instructions": [],
+      "workspace_sha256": "f0e98af2813c36508183a9a20151db0c11283b34941aa9a18ea6101b4f25fd86",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:33:39.360468+00:00",
+      "instructions": [],
+      "workspace_sha256": "6c38a19c1d4210b96fd060444c314ebcbd5f44cd8257d0cac69f73ce98ae97ae",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:33:39.366078+00:00",
+      "instructions": [],
+      "workspace_sha256": "d7e80d7234cc181db38004f2607b033d6544cfbff325cb34c47865059f3e5514",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:33:39.393588+00:00",
+      "instructions": [],
+      "workspace_sha256": "1a1e8fb03bef5cb74528657e45d8a716f792d92ec6cdb30ef8d2b1cf670ea092",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:33:47.769749+00:00",
+      "instructions": [],
+      "workspace_sha256": "475b1f8b9e74b94fa12c4ba9868e32091a7ba9a12cc79a4c7593c502c8a459dc",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:33:47.694138+00:00",
+      "instructions": [],
+      "workspace_sha256": "66f46b8cac2b02b56df456306794ad7f49c88eee5367a55c680000140d318c91",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:33:48.602702+00:00",
+      "instructions": [],
+      "workspace_sha256": "84a48065f2f789d24627af68677d4d4ae4e13080d8bfb4a58db14fc27b668160",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:33:47.739219+00:00",
+      "instructions": [],
+      "workspace_sha256": "e42f465e130ccb6fc8bc95e3ebc3b12e9030ac2401e456a81892c3c3c1b49d1b",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:33:55.304600+00:00",
+      "instructions": [],
+      "workspace_sha256": "3781eb8231fec31fe4422400b406780986ccd21d111833b40ae9b3035ce2cf45",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:33:55.361438+00:00",
+      "instructions": [],
+      "workspace_sha256": "70c1d27dca001b93c0b47d5deda33e9f1e65b93f2ce7de92305d35f9637e9854",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:33:55.869067+00:00",
+      "instructions": [],
+      "workspace_sha256": "f55dc0cd6fdf342a8cbbcd6fb00128eb9da5123f1437a671c7216520511816d8",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:33:55.642084+00:00",
+      "instructions": [],
+      "workspace_sha256": "b4b940d5dfc88144fd147c1752b388bfe9be614aaabc6ce6d232a31653a05a98",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:03.744736+00:00",
+      "instructions": [],
+      "workspace_sha256": "6b466b98825d381a6636e6800f099e419205a20adc6374ab2b25df4e71485b1e",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:03.856378+00:00",
+      "instructions": [],
+      "workspace_sha256": "ca9ebec8567ac4bed248245c9d8b9c2de2823eecc316053dd08e0c7fca823714",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:04.065042+00:00",
+      "instructions": [],
+      "workspace_sha256": "6ba7d95fecedeb40545042407e5ae58ef21724c87717cefcf01fbebbf52eea53",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:03.973525+00:00",
+      "instructions": [],
+      "workspace_sha256": "da6642e43bd441a29bd2c727efafdd7eeec15792fb9fe781875dab904dc286bb",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:09.714770+00:00",
+      "instructions": [],
+      "workspace_sha256": "12be723c3cf7b5e627cfff4bc8308654e52ef677c2996ab29a9e36cc6f0be6b3",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:09.728504+00:00",
+      "instructions": [],
+      "workspace_sha256": "b3fc33aed7b559b3d3417862015cd9212639c32519d348cdd46c6bedfcd9eb03",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:09.760527+00:00",
+      "instructions": [],
+      "workspace_sha256": "a33140708f72b7d733ddf81fe29cb3a2af41ea5bbfcd8ae0ef01df388048f4fb",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:09.780216+00:00",
+      "instructions": [],
+      "workspace_sha256": "34199afb921a215547e994c3c269ff9a7b2c499044053dc4f682c84d162d3111",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:15.361949+00:00",
+      "instructions": [],
+      "workspace_sha256": "4a2c3fa5dd341ab684ae527f4d0035e17fd7495e9b0b7a0302587996cf0aaf74",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:15.386829+00:00",
+      "instructions": [],
+      "workspace_sha256": "e2bf845d97c145a87919334d5dd8f800b2e6ff16e7678c45e7e8e7e180100a5d",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:15.347793+00:00",
+      "instructions": [],
+      "workspace_sha256": "f46d91ae032947305517427cfbf48d1a310c519fbd7a7ee9ac50ba1c833ae5ca",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:15.447264+00:00",
+      "instructions": [],
+      "workspace_sha256": "79c0050e6d4f53aeed5780b112f0d535be2a5b525131635ad415a8dbb09f60a4",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:20.902923+00:00",
+      "instructions": [],
+      "workspace_sha256": "91a70ba2011c456261821851a49bef2aa8afce0fa0e5d483b1ad6fba88e216d4",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:20.901902+00:00",
+      "instructions": [],
+      "workspace_sha256": "6289651ac2163d7b3f566d058151f29b32d76367ce9b64e3f97ab183d5de62fd",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:20.937715+00:00",
+      "instructions": [],
+      "workspace_sha256": "6c79055a3e4756beb31276580f7516e7a81b6741749aa145c48578be5efa817b",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:20.996118+00:00",
+      "instructions": [],
+      "workspace_sha256": "43fe6d8551e2e39178d35b7e3f6542697879b00d085c98f9a59f1d3dfede7c3c",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:26.777914+00:00",
+      "instructions": [],
+      "workspace_sha256": "1034e6a9591c277dce0cce6821f43363b4463ccaf40a618c142ed40dffed6983",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:26.855565+00:00",
+      "instructions": [],
+      "workspace_sha256": "50a3a6686c3ab3d73597ac4df7104f6fb9b7019686bd7c66212d21ec25f056a9",
+      "input_sha256": "61866a141d6cfe7bb8b741799995083a821e5ed63c1095b3dd2f2d1078b4ad9e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:26.810194+00:00",
+      "instructions": [],
+      "workspace_sha256": "f99f30aff09fe1ceb3121d12fc87ae68467923cc4219d54d8eec02c3029ca604",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:26.905210+00:00",
+      "instructions": [],
+      "workspace_sha256": "13d61004fcbdc313bc17175fc8d0c3e9ee9d54dc788962e53851492192f10f47",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:32.242270+00:00",
+      "instructions": [],
+      "workspace_sha256": "1d3276d5ac5ea431ae86c8cae9623d79a049e0629490841b56cb45e921621519",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:32.237520+00:00",
+      "instructions": [],
+      "workspace_sha256": "40317d718b4b40e6fb878900d95c0cb7aa27f189b63b789dcb2d17dd1a9d6cd5",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:32.303322+00:00",
+      "instructions": [],
+      "workspace_sha256": "692146ed74ace27ffc57757018719705bb55920ffd81f3345d7683fed0379fef",
+      "input_sha256": "ddad564684b31c44ea27c19dfdab81f0cf3d28ad70f7fab65a5746ece44c362e",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:32.349265+00:00",
+      "instructions": [],
+      "workspace_sha256": "52a47f0c26d0eccabed45c2153f82d6288d27e5ed9f7f0d7c98c61adebd93864",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:39.319790+00:00",
+      "instructions": [],
+      "workspace_sha256": "7ddc8480fbb30f32e5474d615c9510a039389767e5812b9d0937392e081118c9",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:39.683812+00:00",
+      "instructions": [],
+      "workspace_sha256": "5639a3740cb541ce02ac4f3acbdfd1c990eb0e13c88f2bd8acdeef28a6359779",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:39.232874+00:00",
+      "instructions": [],
+      "workspace_sha256": "f2ef5aa1cd4506b8b08ac70588e7bb05faed90d1e871853e7fc9e9df869f56f6",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:39.414702+00:00",
+      "instructions": [],
+      "workspace_sha256": "74ccd2a7414476d283c8f304028a7dc30743f0fb9d3239ef2893c0110546ff80",
+      "input_sha256": "2763c7102da3471c780899db8e8ec8e4808062164df0293ba71ad7311033614d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:45.014091+00:00",
+      "instructions": [],
+      "workspace_sha256": "063aadfb289e4689a6d74dc226ed9f4b0a9c1a1a90f271b752564b07a82e6829",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:46.868442+00:00",
+      "instructions": [],
+      "workspace_sha256": "9aeb4107451d6ddebda9e6020d945afc86429ca622e500eef89cbc22361c861f",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:46.776821+00:00",
+      "instructions": [],
+      "workspace_sha256": "5ff0e2579e14d69d64337b6ef57767b6c0886b351d8d6629356c19c458bb2796",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:46.806084+00:00",
+      "instructions": [],
+      "workspace_sha256": "313bfe8ed19abdfc0e6eaaef070a7cca5e91375b526ced9b29104678ca448b62",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:51.446951+00:00",
+      "instructions": [],
+      "workspace_sha256": "03f5eaf3f03613595730489628776e04ce6593c381663e8badb76662b48a880c",
+      "input_sha256": "61e6be1a49379320b6b62ad1fc474085c2c06e2f0db3d9961b48b144dfd668fb",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:52.857259+00:00",
+      "instructions": [],
+      "workspace_sha256": "356220afb958c268be6a8bc66664ecb95e3c5ed10006431894c3f85ebc09d8c9",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "0"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:52.851367+00:00",
+      "instructions": [],
+      "workspace_sha256": "1e6baf51fc77e6f604205b7428a352f24ce27dd8075e8f2793d749e3631e2358",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "1"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:52.909629+00:00",
+      "instructions": [],
+      "workspace_sha256": "f56a2c56f0a40c30eb64524d900322202ae788245a209161ca92c1ae80678eb0",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "2"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:56.057947+00:00",
+      "instructions": [],
+      "workspace_sha256": "d0b04fe2eea49886fbbfaea7b4a4f5b2c24f6ad84c41d73ac981efa4e8dabcc7",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "3"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T18:34:58.105765+00:00",
+      "instructions": [],
+      "workspace_sha256": "19d76a74ff2b9b8b50f0eede3bc86db659d94484aaeb624b811437bd4740e1a8",
+      "input_sha256": "446c75a6714b3f70e59b070287814289feb6e74b23a79573e4a269dba7bb3259",
+      "capabilities": {
+        "test": "pass"
+      },
+      "inventory": "control plus extra",
+      "variant": "5"
+    }
+  ],
+  "end": "2026-12-27T18:42:56.435174+00:00",
+  "postflight": "Checked the complete SKILL.md inventory and all pinned trees after each scored session. All matched preflight.",
+  "history": "No earlier run shared these full fingerprints. The direct invocation has a different prompt and activation target than the baseline.",
+  "attempts": {
+    "previous_previews": "Thirty launches. Excluded after Codex populated the plugin catalog cache.",
+    "partial_previews": "Preflight only.",
+    "previews": "Fifty final jobs with catalog parent blocked and postflight checks."
+  },
+  "installation": "Installed go@tt-agent-plugins from a private local marketplace at /market. Removed the mount for inference. Compared each installed tree with the staged package excluding evals.",
+  "totals": {
+    "attempts": 80,
+    "valid": 50,
+    "excluded": 30
+  }
+}

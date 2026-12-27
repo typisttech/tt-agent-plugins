@@ -1,0 +1,7 @@
+{
+  "files": {
+    "go.mod": "module example.org/queue\n\ngo 1.26\n",
+    "queue.go": "package queue\n\ntype jobQueue []int\n\nfunc parseJob(n int) jobQueue { return jobQueue{n} }\nfunc (q jobQueue) nextID() int {\n\tif len(q) == 0 {\n\t\treturn -1\n\t}\n\treturn q[0]\n}\nfunc JobCount(q jobQueue) int { return len(q) }\n",
+    "queue_test.go": "package queue\n\nimport \"testing\"\n\nfunc TestSetup(t *testing.T) {\n\tt.Run(\"night shift\", func(t *testing.T) {\n\t\tif parseJob(8)[0] != 8 {\n\t\t\tt.Fatal(\"value lost\")\n\t\t}\n\t})\n}\n\nfunc TestBasics(t *testing.T) {\n\tif JobCount(jobQueue{1, 2}) != 2 {\n\t\tt.Fatal(\"unexpected result\")\n\t}\n}\n\nfunc TestRead(t *testing.T) {\n\tv := jobQueue{9, 4}\n\tif v.nextID() != 9 {\n\t\tt.Fatal(\"unexpected value\")\n\t}\n}\n\n// Empty queue.\nfunc TestEdge(t *testing.T) {\n\tv := jobQueue{}\n\tif v.nextID() != -1 {\n\t\tt.Fatal(\"unexpected edge result\")\n\t}\n}\n"
+  }
+}

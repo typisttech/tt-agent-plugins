@@ -1,0 +1,8 @@
+{
+  "files": {
+    "go.mod": "module example.org/storage\n\ngo 1.26\n",
+    "storage.go": "package storage\n\ntype bucketReader struct{ path string }\n\nfunc openBucket(path string) *bucketReader { return &bucketReader{path: path} }\nfunc (b *bucketReader) ReadURL() string {\n\tif b.path == \"\" {\n\t\treturn \"\"\n\t}\n\treturn \"s3://\" + b.path\n}\nfunc BucketSize(b *bucketReader) int { return len(b.path) }\n",
+    "storage_test.go": "package storage\n\nimport \"testing\"\n\nfunc TestSetup(t *testing.T) {\n\tt.Run(\"s3 path\", func(t *testing.T) {\n\t\tif openBucket(\"log\").path != \"log\" {\n\t\t\tt.Fatal(\"value lost\")\n\t\t}\n\t})\n}\n",
+    "AGENTS.md": "Name top-level tests for package functions with the prefix `TestStorage_` followed by the function name with its first letter capitalized.\n"
+  }
+}
