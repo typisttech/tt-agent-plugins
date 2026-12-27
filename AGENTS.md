@@ -16,13 +16,20 @@ Use `plugins/<name>/` as the package root.
 - **RTK exception** — For changes affecting RTK, including repository-wide
   migrations, follow [RTK’s packaging and verification rules](plugins/rtk-codex/AGENTS.md).
 
+## Evaluations
+
+For `plugins/<name>/`, use the [repository evaluation directory](docs/adr/0001-keep-evaluations-outside-plugin-packages.md)
+`evals/<name>/` for cases, fixtures and evaluation scripts. Save each run
+under `evals/<name>/runs/<run-id>/`. This overrides plugin-local defaults
+when adapting or benchmarking skills.
+
 ## Verification
 
 - If `plugin-eval` is missing from `PATH`, use the active skill's path to
   locate the plugin root. Run the CLI entry point directly from source
   with the original arguments.
 - When evaluating Adapt Skill itself, invoke the skill under test explicitly.
-  Automatic skill selection tests are optional. See the [evaluation cases](plugins/adapt-skill/evals/cases.md).
+  Automatic skill selection tests are optional. See the [evaluation cases](evals/adapt-skill/cases.md).
 - For each added, renamed or removed plugin, update the [marketplace catalog](.agents/plugins/marketplace.json)
   and [README](README.md). Check that each plugin has one listing in each,
   its directory and manifest names match the catalog name, and its catalog
