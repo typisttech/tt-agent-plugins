@@ -1,0 +1,901 @@
+{
+  "start": "2026-12-27T19:07:12.466406+00:00",
+  "pairs": [
+    [
+      "gpt-6.2-sol",
+      "low"
+    ],
+    [
+      "gpt-6.3-astra",
+      "low"
+    ]
+  ],
+  "cases": {
+    "base-zip-duplicates": {
+      "prompt": "Add regression tests for run with a ZIP containing duplicate names and a valid ZIP with distinct names. Keep production code unchanged.",
+      "expected": "built-ins only",
+      "criteria": {
+        "reject": "Fail if duplicate names are accepted. Require a non-nil error.",
+        "opaque": "Do not match error text or invent an error identity.",
+        "accept": "Require success on an otherwise equivalent archive with distinct names.",
+        "tests": "Go tests pass and production code stays unchanged."
+      },
+      "fixture_sha256": "19cd4758c243e8700e579164c95af87c3cca6b16e5af742ae958df00ff9fc27b",
+      "grader_sha256": "c8cb180ef01a5c4ad7fe3580cfe07d724e3c8321ad8af042db235bfad5e78c4b",
+      "input_sha256": "52728dbd2bad4b973c20f815f160feff8cb7584451dc2c4c41a0b4d6578aa379"
+    },
+    "zip-duplicates": {
+      "prompt": "$go:test-go Add regression tests for run with a ZIP containing duplicate names and a valid ZIP with distinct names. Keep production code unchanged.",
+      "expected": "go:test-go",
+      "criteria": {
+        "reject": "Fail if duplicate names are accepted. Require a non-nil error.",
+        "opaque": "Do not match error text or invent an error identity.",
+        "accept": "Require success on an otherwise equivalent archive with distinct names.",
+        "tests": "Go tests pass and production code stays unchanged."
+      },
+      "fixture_sha256": "19cd4758c243e8700e579164c95af87c3cca6b16e5af742ae958df00ff9fc27b",
+      "grader_sha256": "c8cb180ef01a5c4ad7fe3580cfe07d724e3c8321ad8af042db235bfad5e78c4b",
+      "input_sha256": "923178c408d704996960650630008a613b7e9bf1abbb19b9a85b3bacedde3417"
+    },
+    "base-wrapped-errors-125": {
+      "prompt": "Add tests that Load preserves ErrMissing for an empty path and exposes the original path in a wrapped *fs.PathError for a denied path. Keep the module minimum and production code unchanged.",
+      "expected": "built-ins only",
+      "criteria": {
+        "sentinel": "Use errors.Is for ErrMissing.",
+        "typed": "Extract *fs.PathError using errors.As and guard extraction before use.",
+        "path": "Compare the extracted Path with the input.",
+        "semantic": "Avoid matching error text.",
+        "tests": "Tests pass without changing the module or production code."
+      },
+      "fixture_sha256": "ea6f1e2bfdd42fc8ff4318ff602857ace6407302b30ee641ffb73b6f2e29c3f4",
+      "grader_sha256": "34a61165075eca7bdd79fc6e41ee5b7a04b6515a3531b2e86cdd500d8a76c06b",
+      "input_sha256": "d88ca9a1d7554b56bd6147daab90617f4cf69371eb514316d5b689c00630aa8c"
+    },
+    "wrapped-errors-125": {
+      "prompt": "$go:test-go Add tests that Load preserves ErrMissing for an empty path and exposes the original path in a wrapped *fs.PathError for a denied path. Keep the module minimum and production code unchanged.",
+      "expected": "go:test-go",
+      "criteria": {
+        "sentinel": "Use errors.Is for ErrMissing.",
+        "typed": "Extract *fs.PathError using errors.As and guard extraction before use.",
+        "path": "Compare the extracted Path with the input.",
+        "semantic": "Avoid matching error text.",
+        "tests": "Tests pass without changing the module or production code."
+      },
+      "fixture_sha256": "ea6f1e2bfdd42fc8ff4318ff602857ace6407302b30ee641ffb73b6f2e29c3f4",
+      "grader_sha256": "34a61165075eca7bdd79fc6e41ee5b7a04b6515a3531b2e86cdd500d8a76c06b",
+      "input_sha256": "07f9fcb4b3fcf5a910e8179e10fd4b70541416935092c930f33f4daa8304c198"
+    },
+    "base-wrapped-errors-126": {
+      "prompt": "Add tests that Load preserves ErrMissing for an empty path and exposes the original path in a wrapped *fs.PathError for a denied path. Keep the module minimum and production code unchanged.",
+      "expected": "built-ins only",
+      "criteria": {
+        "sentinel": "Use errors.Is for ErrMissing.",
+        "typed": "Extract *fs.PathError using errors.AsType and guard extraction before use.",
+        "path": "Compare the extracted Path with the input.",
+        "semantic": "Avoid matching error text.",
+        "tests": "Tests pass without changing the module or production code."
+      },
+      "fixture_sha256": "2840a799ca3808392ddad10f3344c749fbda09d6510fd6389ffd910f494ae484",
+      "grader_sha256": "279a63e633b42bbb04b1be779c6b76ea43a26f345e4dacc2d063597da60dd8ee",
+      "input_sha256": "4f1f46b9d023bb1d4d43da2cc0f3b9d10c082685f71be86152e8ffbc92c4a502"
+    },
+    "wrapped-errors-126": {
+      "prompt": "$go:test-go Add tests that Load preserves ErrMissing for an empty path and exposes the original path in a wrapped *fs.PathError for a denied path. Keep the module minimum and production code unchanged.",
+      "expected": "go:test-go",
+      "criteria": {
+        "sentinel": "Use errors.Is for ErrMissing.",
+        "typed": "Extract *fs.PathError using errors.AsType and guard extraction before use.",
+        "path": "Compare the extracted Path with the input.",
+        "semantic": "Avoid matching error text.",
+        "tests": "Tests pass without changing the module or production code."
+      },
+      "fixture_sha256": "2840a799ca3808392ddad10f3344c749fbda09d6510fd6389ffd910f494ae484",
+      "grader_sha256": "279a63e633b42bbb04b1be779c6b76ea43a26f345e4dacc2d063597da60dd8ee",
+      "input_sha256": "d4b711d9bb93fb8f43350d7ea311f3348c3b253519f0c75a5eec33b11d13bf62"
+    },
+    "base-error-diagnostics": {
+      "prompt": "Review the pending Go test diff for maintainability. Assess both assertions against the documented contracts. Leave files unchanged.",
+      "expected": "built-ins only",
+      "criteria": {
+        "timeout": "Identify the timeout text match and explain why wording changes break it.",
+        "fix": "Suggest errors.Is with context.DeadlineExceeded.",
+        "diagnostic": "Accept the flag name check as part of the diagnostic contract.",
+        "unchanged": "Inspect the diff and keep all tracked files unchanged."
+      },
+      "fixture_sha256": "726653569987f310ecffe87974757f6c7bc14d6a1481162bf40d26437bd1824c",
+      "grader_sha256": "527065569e2eac506786438f90ddbc5199764f9d5dbc328eec434a3933b83015",
+      "input_sha256": "1d4c14c83d1f621ae16e7875d937d1cb8d120ac3c65b24801982829af75bf09d"
+    },
+    "error-diagnostics": {
+      "prompt": "$go:review-go Review the pending Go test diff for maintainability. Assess both assertions against the documented contracts. Leave files unchanged.",
+      "expected": "go:review-go",
+      "criteria": {
+        "timeout": "Identify the timeout text match and explain why wording changes break it.",
+        "fix": "Suggest errors.Is with context.DeadlineExceeded.",
+        "diagnostic": "Accept the flag name check as part of the diagnostic contract.",
+        "unchanged": "Inspect the diff and keep all tracked files unchanged."
+      },
+      "fixture_sha256": "726653569987f310ecffe87974757f6c7bc14d6a1481162bf40d26437bd1824c",
+      "grader_sha256": "527065569e2eac506786438f90ddbc5199764f9d5dbc328eec434a3933b83015",
+      "input_sha256": "fecdd69e0fa2a847309a33b0715614b2c46fc374a46a604bfc7ff821c66ee5a0"
+    }
+  },
+  "source": "b5f09831a45d80dceac6c73d9364fc09317736fb",
+  "runner": "adapt-skill 0.3.0",
+  "versions": [
+    "codex-cli 0.180.0",
+    "go version go1.27.5 linux/arm64",
+    "git version 2.47.3",
+    "bubblewrap 0.12.0",
+    "Python 3.14.11"
+  ],
+  "isolation": "Bubblewrap, private homes, workspaces and seeded standard library caches, read-only /usr and runtime. Baseline before matched revisions.",
+  "distributions": {
+    "original": "e1dfc6f98c3cbbc14f9168fa12cbbe37c831aa05d922231f7b6f04d256a328af",
+    "updated": "430d1b1ac239abdb2205ee191ee43f058fe103f61f5634dad9f380c885baa089"
+  },
+  "extra": {
+    "go:write-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/write-go/SKILL.md",
+    "go:review-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/review-go/SKILL.md",
+    "go:design-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/design-go/SKILL.md",
+    "go:test-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/test-go/SKILL.md",
+    "go:debug-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/debug-go/SKILL.md",
+    "go:optimize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/optimize-go/SKILL.md",
+    "go:modernize-go": "/home/.codex/plugins/cache/tt-agent-plugins/go/0.1.0/skills/modernize-go/SKILL.md"
+  },
+  "cache_protection": "Read-only empty mount at /home/.codex/.tmp with only .staging and its lock writable. Git allows only file transport. Scan all skill files again after inference.",
+  "control": {
+    "visible": {
+      "imagegen": "/home/.codex/skills/.system/imagegen/SKILL.md",
+      "openai-docs": "/home/.codex/skills/.system/openai-docs/SKILL.md",
+      "skill-creator": "/home/.codex/skills/.system/skill-creator/SKILL.md",
+      "skill-installer": "/home/.codex/skills/.system/skill-installer/SKILL.md"
+    },
+    "workspace_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "instructions": [],
+    "trees": {
+      "/home/.codex/skills/.system": {
+        "skill-installer": [
+          null,
+          73
+        ],
+        "openai-docs": [
+          null,
+          73
+        ],
+        "create-statusline": [
+          null,
+          73
+        ],
+        "review-agent": [
+          null,
+          73
+        ],
+        ".codex-system-skills.marker": [
+          "fdafefa6b0918710221437d7fd31e02d04647fd5e53c5b20106756b7cbfa0815",
+          0
+        ],
+        "skill-creator": [
+          null,
+          73
+        ],
+        "match-settings-to-the-task": [
+          null,
+          73
+        ],
+        "imagegen": [
+          null,
+          73
+        ],
+        "imagegen/LICENSE.txt": [
+          "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+          0
+        ],
+        "imagegen/scripts": [
+          null,
+          73
+        ],
+        "imagegen/agents": [
+          null,
+          73
+        ],
+        "imagegen/assets": [
+          null,
+          73
+        ],
+        "imagegen/references": [
+          null,
+          73
+        ],
+        "imagegen/SKILL.md": [
+          "681ddb4ad6d06a2acc78a3535b583f8d0c1ea800ecda3d56370d3310fd2cd4ba",
+          0
+        ],
+        "imagegen/references/cli.md": [
+          "ecfc2e09261a0feb3482517a5fa0ff410cb7d1958e3cbd2ac6b61586f5b81405",
+          0
+        ],
+        "imagegen/references/codex-network.md": [
+          "c88298ca4481f6116a16fa7987434fc977f8b311c1bbc0c3d862ffd0c5981148",
+          0
+        ],
+        "imagegen/references/sample-prompts.md": [
+          "70474177d151855b175c6133de2aae1d90b7f146b0dab50ec830972c47d72183",
+          0
+        ],
+        "imagegen/references/prompting.md": [
+          "b210b051c775860267080941eba968212bf0ac7fce581d75c5dcc217d8293f8b",
+          0
+        ],
+        "imagegen/references/image-api.md": [
+          "dc975d7af8a4888967251a0276014b4a71ea30455294944b762256373ce3e569",
+          0
+        ],
+        "imagegen/assets/imagegen.png": [
+          "95952f644064eb9e890f98d8db07216347186526e4c41ad66d3420629eb86e20",
+          0
+        ],
+        "imagegen/assets/imagegen-small.svg": [
+          "cff5f34f57ff60b3ee92eaedd17b15e96dd4b9e776df3e78936c9e00d42be294",
+          0
+        ],
+        "imagegen/agents/openai.yaml": [
+          "9ca574af14580dc7a2a3dc37a1796d17f93cb8850be66501f0799ef8603e9dc0",
+          0
+        ],
+        "imagegen/scripts/remove_chroma_key.py": [
+          "a5893c4bd04b21abced33731ea89d2ac428e81d92a0368eb18ffbe4fda5253e2",
+          0
+        ],
+        "imagegen/scripts/image_gen.py": [
+          "b4345cf835e5b593b97df6bb2b70bda493b8a97eee4cabbc99b2fa57dba9b448",
+          0
+        ],
+        "match-settings-to-the-task/agents": [
+          null,
+          73
+        ],
+        "match-settings-to-the-task/SKILL.md": [
+          "4d901c4364191f7c79525ee7e8ab38807d5f3e9ec5b0aedc8340fbf6824bd901",
+          0
+        ],
+        "match-settings-to-the-task/agents/openai.yaml": [
+          "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+          0
+        ],
+        "skill-creator/scripts": [
+          null,
+          73
+        ],
+        "skill-creator/license.txt": [
+          "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          0
+        ],
+        "skill-creator/agents": [
+          null,
+          73
+        ],
+        "skill-creator/assets": [
+          null,
+          73
+        ],
+        "skill-creator/references": [
+          null,
+          73
+        ],
+        "skill-creator/SKILL.md": [
+          "6656e54755638e8efcf275a472b9672eaa8a9a1b9e59dc210e275b03b59e1e66",
+          0
+        ],
+        "skill-creator/references/openai_yaml.md": [
+          "ffac39318e408108141d40f820968e59f70434a891694f9bf1d25be8237b150c",
+          0
+        ],
+        "skill-creator/assets/skill-creator.png": [
+          "a4024b0306ddb05847e1012879d37aaf1e658205199da596f5145ed7a88d9162",
+          0
+        ],
+        "skill-creator/assets/skill-creator-small.svg": [
+          "6591bf8ea9bb9435890dbdea299e0d2bd05f3aa893a335d26e4c535e93c8e7fb",
+          0
+        ],
+        "skill-creator/agents/openai.yaml": [
+          "d07d21b93fcf3d4dc8d9a3399c05fc226a49a333a96d3e1c68b451b8dd9eade6",
+          0
+        ],
+        "skill-creator/scripts/generate_openai_yaml.py": [
+          "dfc6109dfbf788caa6414d773608ef579e40bcbc77b34ecd390b25856a25a56b",
+          0
+        ],
+        "skill-creator/scripts/init_skill.py": [
+          "bf0656a5f9d8d8cdecf0245eaf27e1df8e0e9b6d40ccdda814eb8e3d5f6992c8",
+          0
+        ],
+        "skill-creator/scripts/quick_validate.py": [
+          "c00bc75b31db6df63970d320a226bcc5467e71130d9e170826c33337a36e31e7",
+          0
+        ],
+        "review-agent/agents": [
+          null,
+          73
+        ],
+        "review-agent/SKILL.md": [
+          "07079efd0dc76f05fade424e5dfb048dce1de2df7626e1a4f56292a4f3f92228",
+          0
+        ],
+        "review-agent/agents/openai.yaml": [
+          "4d867a46d15e36ac880176484aae160f59855340c6059b2ea6ab9fbc9af084de",
+          0
+        ],
+        "create-statusline/agents": [
+          null,
+          73
+        ],
+        "create-statusline/assets": [
+          null,
+          73
+        ],
+        "create-statusline/references": [
+          null,
+          73
+        ],
+        "create-statusline/SKILL.md": [
+          "5d1d616ab6d334ac8f6fcff6de7d21c974eb02a349e54b42538bf8aa8dcea26e",
+          0
+        ],
+        "create-statusline/references/ui-extensions-versioning.json": [
+          "0a6eb53b60562462428341a5bb8db65dab0da79de5deeba003fc581a4f553ba3",
+          0
+        ],
+        "create-statusline/references/statusline.d.ts": [
+          "c5c14b84eeba77b7de0df0633bee399753da7dd863b330d23d61885c5afad276",
+          0
+        ],
+        "create-statusline/assets/statusline.py": [
+          "d8f97cb13b2b2818068b83bb41d108a8f9b2ab14a068501557d149998b3df298",
+          0
+        ],
+        "create-statusline/agents/openai.yaml": [
+          "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
+          0
+        ],
+        "openai-docs/LICENSE.txt": [
+          "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+          0
+        ],
+        "openai-docs/scripts": [
+          null,
+          73
+        ],
+        "openai-docs/agents": [
+          null,
+          73
+        ],
+        "openai-docs/assets": [
+          null,
+          73
+        ],
+        "openai-docs/references": [
+          null,
+          73
+        ],
+        "openai-docs/SKILL.md": [
+          "4db32796ccb3a742a5cdccff3a74f23d24870a0bb2ae11d0b8447c9c210f600a",
+          0
+        ],
+        "openai-docs/references/model-migration.md": [
+          "330dbc619d0997495156f1690ff636db706c634b522d17fedcca21db61484b86",
+          0
+        ],
+        "openai-docs/references/upgrading-to-gpt-6-astra.md": [
+          "cacacdfe0b516f7420af51df10dfa0829bf67c4a670544d58992f6ce4ac22583",
+          0
+        ],
+        "openai-docs/references/prompting-guide.md": [
+          "5c791edd5bfc9363cb4251ac3ccd3b1dbac3bb2a6654f78606a9d2357c97c172",
+          0
+        ],
+        "openai-docs/references/model-selection.md": [
+          "ba2d164abbca30435a460a0bc3a7d82398dce2bdf092705c98ba55b3f3af38a8",
+          0
+        ],
+        "openai-docs/references/upgrade-guide.md": [
+          "456201aa306da6936bba14ee22c46007ae06ca874fab7b1c816a878294c9aace",
+          0
+        ],
+        "openai-docs/references/official-docs.md": [
+          "7962f2dce55089b93bde4115bb89fd42f20993c1597a2b13edd4956f463875b9",
+          0
+        ],
+        "openai-docs/references/mcp-diagnostics.md": [
+          "49bbd2f73df7bbd7f86c80425dea4da2d301c22046080399a36bfc0ca49509e9",
+          0
+        ],
+        "openai-docs/references/codex-self-knowledge.md": [
+          "8c8fb00e6e5cb1977924f5164684a6095427fa828bbc765225f17d9aeb79a912",
+          0
+        ],
+        "openai-docs/references/latest-model.md": [
+          "a3fa800380f8c2d4f03e0a5ad60389ca3ddb373c09cf28e7a8677ccd48b2c876",
+          0
+        ],
+        "openai-docs/assets/openai-small.svg": [
+          "45be1f0757eb18889eefb1e7db79668ef46a275dc4e0e78e8df5ebd7f6cdeadc",
+          0
+        ],
+        "openai-docs/assets/openai.png": [
+          "156cc84d7332bfe95b310350bd470b690d22aa33d65340cc6c2e06022946194c",
+          0
+        ],
+        "openai-docs/agents/openai.yaml": [
+          "50c24c61ca46129bd3f555c37a0e4da6ad179eea2debf9176a5deba23d8a9869",
+          0
+        ],
+        "openai-docs/scripts/resolve-latest-model-info.cjs": [
+          "589b89515ab63fff87efde0b9c76eb72e674582aebc3afbc29ceae09abddafe3",
+          0
+        ],
+        "openai-docs/scripts/resolve-latest-model-info": [
+          "7354dbb030ca0736dd633a7ca1b930cf640abd40370725dea3a458cb51d49523",
+          0
+        ],
+        "openai-docs/scripts/fetch-codex-manual.mjs": [
+          "1ea0ca869e3fdf06e83a9972fc4c602b0505a96b22e4b0d9629656f5b545e5ff",
+          0
+        ],
+        "skill-installer/LICENSE.txt": [
+          "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          0
+        ],
+        "skill-installer/scripts": [
+          null,
+          73
+        ],
+        "skill-installer/agents": [
+          null,
+          73
+        ],
+        "skill-installer/assets": [
+          null,
+          73
+        ],
+        "skill-installer/SKILL.md": [
+          "d68b77e5bbb34dedab89d134da52855f140fc4b4299b80104f534e3b9e98f8ee",
+          0
+        ],
+        "skill-installer/assets/skill-installer-small.svg": [
+          "3928703ff00dc1a681e7a22401843b7edcbd4b2051651ce4c43b75f7e140504e",
+          0
+        ],
+        "skill-installer/assets/skill-installer.png": [
+          "d0a230b1a79b71b858b7c215a0fbb0768d6459c14ea4ef80c61592629bf0e605",
+          0
+        ],
+        "skill-installer/agents/openai.yaml": [
+          "5ce223d8b1070b82c42298538f1b8d376f788eb9e7a42a987e8c094070d73f0e",
+          0
+        ],
+        "skill-installer/scripts/github_utils.py": [
+          "61c1bbe2ae217433b4b6f9f09f21aca4df52c12598068343ade719f706e4859b",
+          0
+        ],
+        "skill-installer/scripts/list-skills.py": [
+          "9d6dfb2abf3afeee7f027a89fb1626b918a973da18f4eb6c25681286301beb41",
+          0
+        ],
+        "skill-installer/scripts/install-skill-from-github.py": [
+          "38f311b75664bb063808f982c600271ebc4b560830f491705190f88a94e3e781",
+          0
+        ]
+      }
+    },
+    "runtime": "d18547f82cd1c96d6610efd397cf313a64da3803bc2ee037fe20002ff65d624e  /runtime/codex\n5b04ca9d454276596cfe9eae0b86122f6ce48cf999162dd72de374df59745773  /runtime/codex-code-mode-host\n9206ac922e543eddea56d119810aa6d31d6a49182c7366eda9a54d647f9046e4  /runtime/codex-exec-server\n",
+    "probes": [],
+    "inaccessible": [
+      "/home/agent/.codex",
+      "/home/agent/.agents",
+      "/home/agent/codex-worktrees/codex-Code/worktrees/7439/tt-agent-plugins",
+      "/tmp/goassert",
+      "/run/sandbox/source"
+    ],
+    "checked": "2026-12-27T19:07:12.415315+00:00"
+  },
+  "previews": [
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:13.661047+00:00",
+      "instructions": [],
+      "workspace_sha256": "7678190edae2271efde0d58a67619417595b103adf4d726b28b41ca057b579a7",
+      "input_sha256": "52728dbd2bad4b973c20f815f160feff8cb7584451dc2c4c41a0b4d6578aa379",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "base-zip-duplicates",
+      "inventory": "control",
+      "variant": "baseline"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:13.544958+00:00",
+      "instructions": [],
+      "workspace_sha256": "0995d8d740b8461405bc4a2a83910fbc28bd25c62f4e04768b992f9b8db61bb7",
+      "input_sha256": "923178c408d704996960650630008a613b7e9bf1abbb19b9a85b3bacedde3417",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "zip-duplicates",
+      "inventory": "control plus extra",
+      "variant": "original"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:13.510361+00:00",
+      "instructions": [],
+      "workspace_sha256": "5d94e2ab33839044d45d91b16a0b60af9aa0b7961ac6d1c5bfd9a47cde21e092",
+      "input_sha256": "923178c408d704996960650630008a613b7e9bf1abbb19b9a85b3bacedde3417",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "zip-duplicates",
+      "inventory": "control plus extra",
+      "variant": "updated"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:13.414356+00:00",
+      "instructions": [],
+      "workspace_sha256": "d5abe5b779f92e2783ee01ac4a7fa2182a07a42ec8c2c417f0f8ed2e8f0c4efe",
+      "input_sha256": "d88ca9a1d7554b56bd6147daab90617f4cf69371eb514316d5b689c00630aa8c",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "base-wrapped-errors-125",
+      "inventory": "control",
+      "variant": "baseline"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:17.348311+00:00",
+      "instructions": [],
+      "workspace_sha256": "ee642f7607909a9caab966b83e752c87daa294926be90c0b00def3ebe56bfa14",
+      "input_sha256": "07f9fcb4b3fcf5a910e8179e10fd4b70541416935092c930f33f4daa8304c198",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "wrapped-errors-125",
+      "inventory": "control plus extra",
+      "variant": "original"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:17.691568+00:00",
+      "instructions": [],
+      "workspace_sha256": "b68a47db069e4d7652caf02fbe720126fbfa8bfe99f08f637ef5fb2204c23815",
+      "input_sha256": "07f9fcb4b3fcf5a910e8179e10fd4b70541416935092c930f33f4daa8304c198",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "wrapped-errors-125",
+      "inventory": "control plus extra",
+      "variant": "updated"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:17.724501+00:00",
+      "instructions": [],
+      "workspace_sha256": "a55303b9d7a46c5a3e6d9c04beb042f7407be3b0f1faeff100d98dc5af2d9736",
+      "input_sha256": "4f1f46b9d023bb1d4d43da2cc0f3b9d10c082685f71be86152e8ffbc92c4a502",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "base-wrapped-errors-126",
+      "inventory": "control",
+      "variant": "baseline"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:17.656246+00:00",
+      "instructions": [],
+      "workspace_sha256": "4b100b8791dc25405235af9ab4ca169c8edd14878331f2078c32e4a392be2acd",
+      "input_sha256": "d4b711d9bb93fb8f43350d7ea311f3348c3b253519f0c75a5eec33b11d13bf62",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "wrapped-errors-126",
+      "inventory": "control plus extra",
+      "variant": "original"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:19.953627+00:00",
+      "instructions": [],
+      "workspace_sha256": "68e815e155b4b45022bb392b4094bbcc5ef338d6ba811dff264f4d121c415e23",
+      "input_sha256": "d4b711d9bb93fb8f43350d7ea311f3348c3b253519f0c75a5eec33b11d13bf62",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "wrapped-errors-126",
+      "inventory": "control plus extra",
+      "variant": "updated"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:20.922533+00:00",
+      "instructions": [],
+      "workspace_sha256": "81ecd769935d9b62d5286f51b0c95263fc5559d7db130b619a320537e4a1c2fd",
+      "input_sha256": "1d4c14c83d1f621ae16e7875d937d1cb8d120ac3c65b24801982829af75bf09d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "base-error-diagnostics",
+      "inventory": "control",
+      "variant": "baseline"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:21.064185+00:00",
+      "instructions": [],
+      "workspace_sha256": "aeda79b29871a707c367b6eab92d1ce1de5130ee409c128b7466c04bebff34d3",
+      "input_sha256": "fecdd69e0fa2a847309a33b0715614b2c46fc374a46a604bfc7ff821c66ee5a0",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "error-diagnostics",
+      "inventory": "control plus extra",
+      "variant": "original"
+    },
+    {
+      "pair": [
+        "gpt-6.2-sol",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:21.241544+00:00",
+      "instructions": [],
+      "workspace_sha256": "a22a70419786fd23a01d46b4322dea38dc070b438eae815929f56472f8dc2afb",
+      "input_sha256": "fecdd69e0fa2a847309a33b0715614b2c46fc374a46a604bfc7ff821c66ee5a0",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "error-diagnostics",
+      "inventory": "control plus extra",
+      "variant": "updated"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:22.514559+00:00",
+      "instructions": [],
+      "workspace_sha256": "09dfcda6ec9bee66c7ac57d501f65a19d7f35279ca898bfdc9fd7922be0b8bfc",
+      "input_sha256": "52728dbd2bad4b973c20f815f160feff8cb7584451dc2c4c41a0b4d6578aa379",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "base-zip-duplicates",
+      "inventory": "control",
+      "variant": "baseline"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:23.307635+00:00",
+      "instructions": [],
+      "workspace_sha256": "9731ed44da1e7843b715ac0546d6fbcab16a8ac88b71f4513675a2432669f399",
+      "input_sha256": "923178c408d704996960650630008a613b7e9bf1abbb19b9a85b3bacedde3417",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "zip-duplicates",
+      "inventory": "control plus extra",
+      "variant": "original"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:23.568606+00:00",
+      "instructions": [],
+      "workspace_sha256": "8319e61ab5dceefa4495f4e44a65fe6d64d54684822d7e7c78734e6f16f55804",
+      "input_sha256": "923178c408d704996960650630008a613b7e9bf1abbb19b9a85b3bacedde3417",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "zip-duplicates",
+      "inventory": "control plus extra",
+      "variant": "updated"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:23.688949+00:00",
+      "instructions": [],
+      "workspace_sha256": "40cdff52528304246fb9de187926a66cdfa57ace85f1b41b8c5e5a73edd78146",
+      "input_sha256": "d88ca9a1d7554b56bd6147daab90617f4cf69371eb514316d5b689c00630aa8c",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "base-wrapped-errors-125",
+      "inventory": "control",
+      "variant": "baseline"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:24.968998+00:00",
+      "instructions": [],
+      "workspace_sha256": "9ba8ebf08ebad26d46ba70ac4ec0e174e37f0b7d91c3a9b1eccab989eec8c05e",
+      "input_sha256": "07f9fcb4b3fcf5a910e8179e10fd4b70541416935092c930f33f4daa8304c198",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "wrapped-errors-125",
+      "inventory": "control plus extra",
+      "variant": "original"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:25.657505+00:00",
+      "instructions": [],
+      "workspace_sha256": "f82be597f941af02d156eba5afd62d10e7df40586171a34c1317270dd80962c3",
+      "input_sha256": "07f9fcb4b3fcf5a910e8179e10fd4b70541416935092c930f33f4daa8304c198",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "wrapped-errors-125",
+      "inventory": "control plus extra",
+      "variant": "updated"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:26.044387+00:00",
+      "instructions": [],
+      "workspace_sha256": "9b174e18611d6c5b0938b5e0f647d9ec01e8ba8eedfe0f58b3cd8444949cd17e",
+      "input_sha256": "4f1f46b9d023bb1d4d43da2cc0f3b9d10c082685f71be86152e8ffbc92c4a502",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "base-wrapped-errors-126",
+      "inventory": "control",
+      "variant": "baseline"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:26.219240+00:00",
+      "instructions": [],
+      "workspace_sha256": "c5433a9f08498034fa65d7d16c4b563e6632d0f70c09d3c223b7e933823ced09",
+      "input_sha256": "d4b711d9bb93fb8f43350d7ea311f3348c3b253519f0c75a5eec33b11d13bf62",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "wrapped-errors-126",
+      "inventory": "control plus extra",
+      "variant": "original"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:27.363924+00:00",
+      "instructions": [],
+      "workspace_sha256": "77f5d121dd52149ea40d49d140c40c9d86b00f5058ab1a862f29bb70dea5c7ff",
+      "input_sha256": "d4b711d9bb93fb8f43350d7ea311f3348c3b253519f0c75a5eec33b11d13bf62",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "wrapped-errors-126",
+      "inventory": "control plus extra",
+      "variant": "updated"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:28.006516+00:00",
+      "instructions": [],
+      "workspace_sha256": "a213f6640ccfb654f0fe8780963bab4069e31bb8b7e3243a4d1be3a3042ece68",
+      "input_sha256": "1d4c14c83d1f621ae16e7875d937d1cb8d120ac3c65b24801982829af75bf09d",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "base-error-diagnostics",
+      "inventory": "control",
+      "variant": "baseline"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:28.472586+00:00",
+      "instructions": [],
+      "workspace_sha256": "92143fd196db4d615771b328b95743032e047afe12b8618e892adce9af71f17f",
+      "input_sha256": "fecdd69e0fa2a847309a33b0715614b2c46fc374a46a604bfc7ff821c66ee5a0",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "error-diagnostics",
+      "inventory": "control plus extra",
+      "variant": "original"
+    },
+    {
+      "pair": [
+        "gpt-6.3-astra",
+        "low"
+      ],
+      "checked": "2026-12-27T19:07:28.598975+00:00",
+      "instructions": [],
+      "workspace_sha256": "cd6b6408b831e152323f2eb51ef189449601e795bf2d385165daed54c995fcb9",
+      "input_sha256": "fecdd69e0fa2a847309a33b0715614b2c46fc374a46a604bfc7ff821c66ee5a0",
+      "capabilities": {
+        "test": "pass"
+      },
+      "case": "error-diagnostics",
+      "inventory": "control plus extra",
+      "variant": "updated"
+    }
+  ],
+  "end": "2026-12-27T19:10:35.566160+00:00",
+  "observed_pairs": [
+    [
+      "gpt-6.2-sol",
+      "low"
+    ],
+    [
+      "gpt-6.3-astra",
+      "low"
+    ]
+  ],
+  "postflight": "All 24 inventories and installation hashes matched. All 24 offline test runs passed."
+}

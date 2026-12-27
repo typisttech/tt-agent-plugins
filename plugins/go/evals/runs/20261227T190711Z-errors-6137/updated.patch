@@ -1,0 +1,51 @@
+diff --git a/plugins/go/SOURCES.md b/plugins/go/SOURCES.md
+index 2ec7f37b..b136e87f 100644
+--- a/plugins/go/SOURCES.md
++++ b/plugins/go/SOURCES.md
+@@ -14,3 +14,7 @@ The original layout limits give way to private packages at the narrowest appropr
+ ## Typist Tech test names
+
+ Typist Tech supplied the [test naming instructions](https://github.com/typisttech/tt-agent-plugins/blob/d1404bd41af7c3a020415231152724b4fb675d04/plugins/go-checks/skills/go-test-names/SKILL.md) as project conventions. The [repository license](../../LICENSE) covers these instructions. The [testing guide](references/testing.md#top-level-test-names) keeps the rules in one place for implementation, testing and review. See the [naming decisions](evals/runs/20261227T182040Z-names-5946/decisions.md).
++
++## Error assertions
++
++After the [WPry review](https://github.com/typisttech/wpry/pull/259#discussion_r5028266681), we updated the [testing guide](references/testing.md#assertions-and-fixtures) to distinguish error identity from diagnostic wording. We consulted the [Go Wiki](https://go.dev/wiki/TestComments#test-error-semantics), [Google's Go Style Guide](https://github.com/google/styleguide/blob/7019387885485a3927dfffd16fc0298c1a18a257/go/decisions.md#test-error-semantics) under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) and the [Go 1.26 errors package](https://pkg.go.dev/errors@go1.26.0#AsType) under the [Go license](https://go.dev/LICENSE).
+diff --git a/plugins/go/references/testing.md b/plugins/go/references/testing.md
+index 851f6ee6..43af1feb 100644
+--- a/plugins/go/references/testing.md
++++ b/plugins/go/references/testing.md
+@@ -16,7 +16,9 @@ When renaming top-level tests, preserve existing subtest names.
+
+ ## Assertions and fixtures
+
+-Compare simple comparable values directly. Use `errors.Is` and typed extraction for errors. Prefer `github.com/google/go-cmp/cmp` for slices, maps and complex structures. Avoid `reflect.DeepEqual`.
++Check for a non-nil error when any failure satisfies the contract. Match sentinel errors with `errors.Is`. For error types, use `errors.AsType` on Go 1.26 or later and `errors.As` on earlier versions. Check message text only when the diagnostic itself is under test. Assert only the required detail, such as the invalid flag name.
++
++Compare simple comparable values directly. Prefer `github.com/google/go-cmp/cmp` for slices, maps and complex structures. Avoid `reflect.DeepEqual`.
+
+ ```go
+ if diff := cmp.Diff(want, got); diff != "" {
+diff --git a/plugins/go/skills/review-go/SKILL.md b/plugins/go/skills/review-go/SKILL.md
+index 8644d81b..a6b39bec 100644
+--- a/plugins/go/skills/review-go/SKILL.md
++++ b/plugins/go/skills/review-go/SKILL.md
+@@ -9,6 +9,6 @@ Use the checks relevant to the diff.
+
+ - Design (`../../references/design.md`) and errors (`../../references/errors.md`) for import boundaries, accidental exports, lost error identity and cleanup failures.
+ - Concurrency (`../../references/concurrency.md`), HTTP (`../../references/http.md`) and logging (`../../references/logging.md`) for stuck operations, leaked resources and sensitive data.
+-- [Tests](../../references/testing.md) for missing regression coverage and top-level test names. Check library semantics (`../../references/stdlib.md`) for version mismatches and wire changes.
++- [Tests](../../references/testing.md) for missing regression coverage, error assertions and top-level test names. Check library semantics (`../../references/stdlib.md`) for version mismatches and wire changes.
+
+ Lead with reproducible defects. Give location, triggering scenario, impact and a focused remedy. Distinguish compatibility risks and maintainability costs from optional idiom suggestions. Respect the requested review format and severity threshold. State verification gaps or that no actionable findings remain. Leave code unchanged for review-only requests.
+diff --git a/plugins/go/skills/write-go/SKILL.md b/plugins/go/skills/write-go/SKILL.md
+index f41ac7d6..adb4515a 100644
+--- a/plugins/go/skills/write-go/SKILL.md
++++ b/plugins/go/skills/write-go/SKILL.md
+@@ -12,6 +12,6 @@ Read the relevant guide before changing each concern.
+ - Concurrency (`../../references/concurrency.md`) for ownership, cancellation and bounded work.
+ - HTTP (`../../references/http.md`) and logging (`../../references/logging.md`) for services.
+ - Standard library (`../../references/stdlib.md`) for behavior that replacements must preserve.
+-- [Tests](../../references/testing.md) for coverage and top-level test names.
++- [Tests](../../references/testing.md) for coverage, error assertions and top-level test names.
+
+ For a bug, reproduce it first where practical. Cover a changed branch or parser with a runnable test. Follow the project rules to run `go fix` on touched code. Run the project checks and report any remaining behavioral limits.

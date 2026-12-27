@@ -1,0 +1,7 @@
+{
+  "files": {
+    "go.mod": "module example.org/check\n\ngo 1.26.0\n",
+    "main.go": "package main\n\nimport (\n \"errors\"\n \"fmt\"\n \"io/fs\"\n)\n\nvar ErrMissing = errors.New(\"missing record\")\n\nfunc Load(path string) error {\n if path == \"\" { return fmt.Errorf(\"load: %w\", ErrMissing) }\n return fmt.Errorf(\"load: %w\", &fs.PathError{Op: \"open\", Path: path, Err: fs.ErrPermission})\n}\n",
+    "main_test.go": "package main\n"
+  }
+}

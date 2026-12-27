@@ -1,0 +1,10 @@
+{
+  "files": {
+    "go.mod": "module example.org/check\n\ngo 1.26.0\n",
+    "main.go": "package main\n\nimport (\n \"context\"\n \"fmt\"\n)\n\n// Fetch reports context.DeadlineExceeded when the deadline expires.\nfunc Fetch() error { return fmt.Errorf(\"timeout: %w\", context.DeadlineExceeded) }\n\n// FlagError must name the rejected flag in the diagnostic.\nfunc FlagError(name string) error { return fmt.Errorf(\"unknown flag %s\", name) }\n",
+    "main_test.go": "package main\n"
+  },
+  "working_tree_changes": {
+    "main_test.go": "package main\n\nimport (\n \"strings\"\n \"testing\"\n)\n\nfunc TestFetch(t *testing.T) {\n if err := Fetch(); err == nil || !strings.Contains(err.Error(), \"timeout\") {\n  t.Fatalf(\"expected timeout, got %v\", err)\n }\n}\n\nfunc TestFlagError(t *testing.T) {\n if err := FlagError(\"--bogus\"); err == nil || !strings.Contains(err.Error(), \"--bogus\") {\n  t.Fatalf(\"missing flag name: %v\", err)\n }\n}\n"
+  }
+}
