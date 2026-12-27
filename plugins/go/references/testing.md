@@ -16,7 +16,11 @@ When renaming top-level tests, preserve existing subtest names.
 
 ## Assertions and fixtures
 
-Compare simple comparable values directly. Use `errors.Is` and typed extraction for errors. Prefer `github.com/google/go-cmp/cmp` for slices, maps and complex structures. Avoid `reflect.DeepEqual`.
+If the API promises only that the operation fails, check `err != nil`. Match error text only when the diagnostic itself is under test.
+
+Use `errors.Is` for sentinels. For typed errors, use `errors.AsType` if the module requires Go 1.26 or later. Otherwise use `errors.As`.
+
+Compare simple comparable values directly. Prefer `github.com/google/go-cmp/cmp` for slices, maps and complex structures. Avoid `reflect.DeepEqual`.
 
 ```go
 if diff := cmp.Diff(want, got); diff != "" {
