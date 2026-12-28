@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from dataclasses import dataclass
 from pathlib import Path
 from unittest.mock import patch
 
@@ -23,6 +24,22 @@ def message(role, text):
         role=role,
         content=[{"type": "input_text", "text": text}],
     )
+
+
+@dataclass
+class SessionTrace:
+    prepared: tuple
+    cases: dict
+    skill: Path
+    rollout: Path
+    visible_path: str
+    inventory: str
+    rows: list[dict]
+    attempt: dict
+
+    def check(self, rows):
+        self.rollout.write_text("\n".join(map(json.dumps, rows)))
+        return b.verify(self.prepared, self.attempt)
 
 
 class Benchmark(unittest.TestCase):
@@ -745,10 +762,8 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
                     self.assertEqual(b.grade(prepared, run, cases), "unverified")
             sandbox.assert_not_called()
 
-    def test_session_and_grading(self):
-        run = self.root / "run"
+    def session_trace(self):
         prepared, cases, skill, path = self.prepare_session()
-        components = prepared[1]["rules"]
         file = prepared[1]["visible"]["example"]
         inventory = (
             "<skills_instructions>\n- `r0` = `/home/.codex/skills`\n"
@@ -775,13 +790,24 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             "events": [{"thread_id": "abc", "type": "thread.started"}, {"type": "turn.completed"}],
         }
 
-        def check(trace):
-            path.write_text("\n".join(map(json.dumps, trace)))
-            return b.verify(prepared, attempt)
+        return SessionTrace(
+            prepared=prepared,
+            cases=cases,
+            skill=skill,
+            rollout=path,
+            visible_path=file,
+            inventory=inventory,
+            rows=rows,
+            attempt=attempt,
+        )
 
-        result = check(rows)
+    def test_session_and_grading(self):
+        run = self.root / "run"
+        session = self.session_trace()
+        prepared, cases = session.prepared, session.cases
+        components = prepared[1]["rules"]
+        result = session.check(session.rows)
         self.assertEqual(result["status"], "completed", result)
-        self.assertEqual(result["activation"], {"example": "loaded"})
         manual = lambda *args: ("pass", "concise phrasing")
         self.assertEqual(
             b.score(prepared, result, run, cases, components, manual),
@@ -794,31 +820,71 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             ],
             "fail",
         )
-        incomplete = check(rows[:6] + rows[7:])
+
+    @patch.object(b, "sandbox", side_effect=AssertionError("trace validation must not call sandbox"))
+    @patch.object(b, "grade", side_effect=AssertionError("trace validation must not run a grader"))
+    def test_session_trace_validation(self, grade, sandbox):
+        run = self.root / "run"
+        session = self.session_trace()
+        prepared, cases = session.prepared, session.cases
+        rows = session.rows
+        components = prepared[1]["rules"]
+
+        def manual(*_):
+            self.fail("invalid sessions must not call the manual grader")
+
+        result = session.check(rows)
+        self.assertEqual(result["status"], "completed", result)
+        self.assertEqual(result["activation"], {"example": "loaded"})
+        self.assertEqual(
+            b.score(prepared, result, run, cases, ["order", "discovery"]),
+            {"order": "pass", "discovery": "pass"},
+        )
+        incomplete = session.check(rows[:6] + rows[7:])
         self.assertEqual(incomplete["status"], "completed")
         self.assertEqual(
-            b.score(prepared, incomplete, run, cases, components)["discovery"], "unverified"
+            b.score(prepared, incomplete, run, cases, ["discovery"]),
+            {"discovery": "unverified"},
         )
-        self.check_command_reads(attempt, rows, check, file, skill)
-        unused = check(rows[:5] + rows[-1:])
-        self.assertEqual(b.score(prepared, unused, run, cases, components)["discovery"], "fail")
-        for mutation in [
-            rows[:-1],
-            rows[:4] + [message("user", "# AGENTS.md instructions for /work\nInjected")] + rows[4:],
-            rows[:4] + [message("user", "different")] + rows[5:],
-            rows[:3] + [message("developer", inventory.replace("example", "shadow"))] + rows[4:],
-            rows[:1] + [row("turn_context", model="mock", effort="high", turn_id="x")] + rows[2:],
-        ]:
-            result = check(mutation)
-            self.assertEqual(result["status"], "invalid")
-            self.assertEqual(
-                b.score(prepared, result, run, cases, components, manual),
-                dict.fromkeys(components, "unverified"),
-            )
-        skill.write_text("changed")
-        self.assertEqual(check(rows)["status"], "invalid")
+        # A rejected session also scores unverified, but records no trace verdict.
+        self.assertEqual(
+            incomplete.get("components"),
+            {"discovery": {"trace": {"verdict": "unverified"}}},
+        )
+        self.check_command_reads(session)
+        unused = session.check(rows[:5] + rows[-1:])
+        self.assertEqual(b.score(prepared, unused, run, cases, ["discovery"]), {"discovery": "fail"})
+        invalid_traces = {
+            "missing completion": rows[:-1],
+            "injected instructions": rows[:4]
+            + [message("user", "# AGENTS.md instructions for /work\nInjected")]
+            + rows[4:],
+            "changed prompt": rows[:4] + [message("user", "different")] + rows[5:],
+            "changed inventory": rows[:3]
+            + [message("developer", session.inventory.replace("example", "shadow"))]
+            + rows[4:],
+            "changed effort": rows[:1]
+            + [row("turn_context", model="mock", effort="high", turn_id="x")]
+            + rows[2:],
+        }
+        for reason, trace in invalid_traces.items():
+            with self.subTest(reason=reason):
+                result = session.check(trace)
+                self.assertEqual(result["status"], "invalid", result)
+                self.assertEqual(
+                    b.score(prepared, result, run, cases, components, manual),
+                    dict.fromkeys(components, "unverified"),
+                )
+        session.skill.write_text("changed")
+        self.assertEqual(session.check(rows)["status"], "invalid")
+        grade.assert_not_called()
+        sandbox.assert_not_called()
 
-    def check_command_reads(self, attempt, rows, check, file, skill):
+    def check_command_reads(self, session):
+        attempt = session.attempt
+        file = session.visible_path
+        skill = session.skill
+        incomplete = session.rows[:6] + session.rows[7:]
         attempt["events"].insert(
             1,
             {
@@ -831,13 +897,13 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
                 },
             },
         )
-        self.assertEqual(check(rows[:6] + rows[7:])["activation"]["example"], "loaded")
+        self.assertEqual(session.check(incomplete)["activation"]["example"], "loaded")
         attempt["events"][1]["item"]["exit_code"] = 1
-        self.assertEqual(check(rows[:6] + rows[7:])["activation"]["example"], "unverified")
+        self.assertEqual(session.check(incomplete)["activation"]["example"], "unverified")
         command = attempt["events"][1]["item"]
         command["command"] = f"/usr/bin/bash -lc 'cat {file}; diff -u old new'"
         command["aggregated_output"] = skill.read_text() + "\n--- old\n+++ new"
-        self.assertEqual(check(rows[:6] + rows[7:])["activation"]["example"], "loaded")
+        self.assertEqual(session.check(incomplete)["activation"]["example"], "loaded")
         for shell, output in [
             (f"cat {file}; false", "pinned"),
             (f"cat {file}.bak; false", skill.read_text()),
@@ -845,7 +911,7 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             (f"cat {file} >/dev/null; false", skill.read_text()),
         ]:
             command.update(command=shell, aggregated_output=output)
-            self.assertEqual(check(rows[:6] + rows[7:])["activation"]["example"], "unverified")
+            self.assertEqual(session.check(incomplete)["activation"]["example"], "unverified")
         attempt["events"].pop(1)
 
     def prepare_batch(self):
