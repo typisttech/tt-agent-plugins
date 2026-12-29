@@ -10,6 +10,10 @@ Split when independent state shares a lock, imports divide by concern, testing r
 
 Move state, its protecting lock, associated methods and tests together. Avoid copying a used lock. Construct the new component at the wiring boundary. Verify it independently and through existing callers.
 
+## Process entrypoints
+
+Keep process setup, diagnostic reporting and exit status at `main`. Let a callable operation return errors or an explicit result, with invocation-local flags and only the inputs it needs. Prefer `flag.ContinueOnError` when callers need to handle flag parse results; distinguish help or version success, invalid usage and operational failure. Preserve CLI diagnostics and exit codes. Avoid a uniform `run` signature or injecting trivial OS functions without a concrete benefit. Retain real [CLI subprocess tests](testing.md#assertions-and-fixtures) for behavior requiring a process.
+
 ## Public contracts
 
 - Start with concrete types. Accept the smallest useful interface, usually owned by its consumer. Provider-owned extension points can be intentional. Return concrete types unless callers need interchangeable implementations hidden behind a contract.
