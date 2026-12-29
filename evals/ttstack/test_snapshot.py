@@ -9,7 +9,7 @@ from pathlib import Path
 
 PROCEDURE = (
     Path(__file__).resolve().parents[2]
-    / "plugins/tstack/skills/independent-review/references/round.md"
+    / "plugins/ttstack/skills/independent-review/references/round.md"
 )
 
 

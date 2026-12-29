@@ -13,7 +13,7 @@
    plus relevant untracked files for pending scope. Append `--` and requested
    paths to either command for partial reviews. Verify the applied contents
    against that scope before testing. Preserve the original index and files.
-3. Check that snapshot with `$tstack:verify`. If absent, respect any required-skill
+3. Check that snapshot with `$ttstack:verify`. If absent, respect any required-skill
    block. Where optional, discover and run applicable repository and CI checks
    directly. Reuse only matching evidence. After fixes refresh inputs and checks.
    Slow checks can overlap review of a stable target.

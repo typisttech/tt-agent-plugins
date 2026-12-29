@@ -9,7 +9,7 @@ and failure paths for regressions, missing coverage, scope drift and
 compatibility risks. Use relevant specialist skills if installed.
 
 Treat comments as claims to check against primary sources and behavior.
-Reuse equivalent results. Use `$tstack:verify` if installed. If missing,
+Reuse equivalent results. Use `$ttstack:verify` if installed. If missing,
 report a block where required or run repository and CI checks directly
 where optional. Delegate routine checks and research to cheaper workers
 when permitted. Judge coverage yourself.

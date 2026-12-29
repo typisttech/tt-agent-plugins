@@ -1,17 +1,17 @@
-# tstack
+# ttstack
 
 Install from the [Typist Tech marketplace](../../README.md).
 
 ```sh
-codex plugin add tstack@tt-agent-plugins
+codex plugin add ttstack@tt-agent-plugins
 ```
 
 | Request | What to expect |
 | --- | --- |
-| `$tstack:verify` | Run applicable checks and report failures and coverage gaps. |
+| `$ttstack:verify` | Run applicable checks and report failures and coverage gaps. |
 | “Run quick verification on the parser.” | Run focused checks during development. |
 | “Reproduce CI locally.” | Compare local results with required CI jobs. |
-| `$tstack:independent-review` “Review the staged changes.” | Get a fresh assessment without editing the implementation. |
+| `$ttstack:independent-review` “Review the staged changes.” | Get a fresh assessment without editing the implementation. |
 | “Fix this bug and open a PR.” | Verify the fix, get an independent review and account for each finding. |
 | “Explain F2. Fix only F1.” | Refer to findings by stable ID within the task. |
 

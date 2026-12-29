@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "tstack",
+  "name": "ttstack",
   "version": "0.1.0",
   "description": "Verify repository changes and coordinate independent code reviews with reproducible findings.",
   "author": {
@@ -15,7 +15,7 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "tstack",
+        "displayName": "ttstack",
         "shortDescription": "Verify changes and coordinate independent reviews",
         "longDescription": "Verify repository changes and coordinate independent code reviews with reproducible findings.",
         "developerName": "Typist Tech Limited",
