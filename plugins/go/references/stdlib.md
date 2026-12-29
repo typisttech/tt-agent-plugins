@@ -6,7 +6,7 @@ Preserve sort stability and the ordering of equal elements when callers rely on 
 
 Map order is unspecified. Sort keys when output must be deterministic. For lazy sequences, stop as soon as `yield` returns false. Document single-use streams. Prefer slices for indexing or repeated traversal.
 
-`cmp.Or` chooses the first nonzero value. Arguments evaluate eagerly. Use only when zero means absent. Use `sync.OnceValue` for concurrency-safe lazy initialization when a single cached result is intended.
+`cmp.Or` chooses the first nonzero value. Arguments evaluate eagerly. Use only when zero means absent. Use `sync.OnceValue` or `sync.OnceValues` when concurrency-safe lazy initialization should cache one result, including any returned error. Concurrent first callers may wait during initialization. Initialize required dependencies before advertising readiness; defer expensive optional setup only when access patterns or measurements justify first-call cost. Use an explicit retry and lifetime design when failures should be retried or initialization depends on request-specific cancellation; do not cache a transient error indefinitely by accident.
 
 ## Input and output
 
