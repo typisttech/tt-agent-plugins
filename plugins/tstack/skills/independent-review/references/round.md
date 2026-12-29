@@ -8,8 +8,8 @@
    Supply the exact verification directory. Reuse a clean matching checkout
    only if stable. Otherwise use a detached worktree at the target commit.
    For local edits, snapshot into a separate worktree based on HEAD. Capture
-   `git diff --cached --binary --no-ext-diff --no-textconv` for staged scope
-   or `git diff --binary --no-ext-diff --no-textconv HEAD`
+   `git diff --cached --binary --no-ext-diff --no-textconv --default-prefix` for staged scope
+   or `git diff --binary --no-ext-diff --no-textconv --default-prefix HEAD`
    plus relevant untracked files for pending scope. Append `--` and requested
    paths to either command for partial reviews. Verify the applied contents
    against that scope before testing. Preserve the original index and files.

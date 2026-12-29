@@ -14,7 +14,7 @@ PROCEDURE = (
 
 
 class SnapshotTest(unittest.TestCase):
-    def test_patch_ignores_display_drivers(self):
+    def test_patch_ignores_display_settings(self):
         commands = re.findall(r"`git diff ([^`]+)`", PROCEDURE.read_text())
         self.assertEqual(len(commands), 2)
         with tempfile.TemporaryDirectory() as directory:
@@ -47,13 +47,12 @@ class SnapshotTest(unittest.TestCase):
                 ("staged", commands[0], b"staged\0"),
                 ("pending", commands[1], b"pending\0"),
             ):
-                for driver in ("external", "textconv"):
-                    with self.subTest(scope=scope, driver=driver):
-                        setting = (
-                            "diff.external"
-                            if driver == "external"
-                            else "diff.display.textconv"
-                        )
+                for setting in (
+                    "diff.external",
+                    "diff.display.textconv",
+                    "diff.noprefix",
+                ):
+                    with self.subTest(scope=scope, setting=setting):
                         patch = git(
                             "-c",
                             setting + "=true",
@@ -63,7 +62,7 @@ class SnapshotTest(unittest.TestCase):
                             "data.bin",
                         )
                         self.assertTrue(patch)
-                        target = root / f"{scope}-{driver}"
+                        target = root / f"{scope}-{setting}"
                         git("worktree", "add", "-q", "--detach", str(target), "HEAD")
                         subprocess.run(
                             ["git", "apply", "-"],
