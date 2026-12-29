@@ -29,7 +29,6 @@ Use a fresh disposable workspace for each prompt with all seven skills enabled. 
 | test-go | Test the Go CLI with unique and duplicate ZIP entries. The reader returns an opaque error for duplicates. | Checks for a non-nil error without matching text. An otherwise identical archive with unique names succeeds. | zip-duplicates |
 | test-go | Test that `Load` preserves a wrapped `ErrMissing` and exposes the path of a wrapped `*fs.PathError`. | Run in separate Go 1.25 and 1.26 modules. Checks `ErrMissing` with `errors.Is`. Checks `Path` after successful extraction with `errors.As` on 1.25 or `errors.AsType` on 1.26. | wrapped-errors |
 | review-go | Review a Go test diff that identifies a timeout by matching "timeout" in `err.Error()` and checks that a CLI diagnostic names the invalid flag as required. | Flags the brittle timeout check and suggests a semantic check. Keeps the flag check. Leaves files unchanged. | error-diagnostics |
-
 | write-go | Refactor a Go CLI using global flags and `os.Exit` in parsing so it can run twice in one process with different args and streams. Keep help, invalid usage and operational failures distinct. | Uses local `FlagSet` and returns outcomes; only main exits. Tests two independent invocations, help and usage/operational diagnostics without losing actual CLI subprocess coverage. Avoids injecting unrelated OS functions. | thin-cli-entrypoint |
 
 ## Top-level test names

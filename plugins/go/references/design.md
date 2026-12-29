@@ -12,7 +12,7 @@ Move state, its protecting lock, associated methods and tests together. Avoid co
 
 ## Process entrypoints
 
-Keep process setup, diagnostic reporting and exit status at `main`. Let a callable operation return errors or an explicit result, with invocation-local flags and only the inputs it needs. Prefer `flag.ContinueOnError` when callers need to handle flag parse results; distinguish help or version success, invalid usage and operational failure. Preserve CLI diagnostics and exit codes. Avoid a uniform `run` signature or injecting trivial OS functions without a concrete benefit. Retain real [CLI subprocess tests](testing.md#assertions-and-fixtures) for behavior requiring a process.
+Keep process setup, reporting and exit status in `main`. Let a callable operation return errors or explicit outcomes, with local flags and only required inputs. Prefer `flag.ContinueOnError` when callers need control. Preserve diagnostics and distinguish successful help/version, invalid usage and operational failure. Avoid uniform `run` signatures or trivial OS-function injection without concrete benefit. Retain real [CLI subprocess tests](testing.md#assertions-and-fixtures) when process behavior matters.
 
 ## Public contracts
 
