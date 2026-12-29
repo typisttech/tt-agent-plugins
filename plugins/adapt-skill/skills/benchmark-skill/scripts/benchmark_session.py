@@ -96,11 +96,18 @@ def _verify_messages(items, evidence, prompt):
     ]
     if prompts != [prompt]:
         raise ValueError("prompt")
-    return [
+    injected = [
         t
         for role, t in messages
         if role in ("user", "developer") and t.startswith("<skill>") and t != prompt
     ]
+    for text in injected:
+        # Codex injects the selected skill's name and absolute path before
+        # its body. Read only that identity header, not examples in the body.
+        identity = re.match(r"<skill>\s*<name>([^<]+)</name>\s*<path>([^<]+)</path>", text)
+        if not identity or evidence["visible"].get(identity[1]) != identity[2]:
+            raise ValueError("unexpected injected skill")
+    return injected
 
 
 def _verify_completion(rows, events, sid, context):

@@ -821,6 +821,29 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             "fail",
         )
 
+    def test_injected_skill_identity(self):
+        session = self.session_trace()
+        prepared, cases = session.prepared, session.cases
+        rows = session.rows
+        body = session.skill.read_text()
+        for name, path, expected in (
+            ("example", session.visible_path, "completed"),
+            ("shadow", session.visible_path, "invalid"),
+            ("example", session.visible_path + ".bak", "invalid"),
+        ):
+            with self.subTest(name=name, path=path):
+                injected = message("user", f"<skill>\n<name>{name}</name>\n<path>{path}</path>\n{body}\n</skill>")
+                result = session.check(rows[:5] + [injected] + rows[5:])
+                self.assertEqual(result["status"], expected, result)
+                if expected == "invalid":
+                    self.assertEqual(result["error"], "unexpected injected skill")
+                    with patch.object(b, "grade", side_effect=AssertionError("invalid attempt reached grader")):
+                        components = prepared[1]["rules"]
+                        self.assertEqual(
+                            b.score(prepared, result, self.root / "run", cases, components),
+                            dict.fromkeys(components, "unverified"),
+                        )
+
     @patch.object(b, "sandbox", side_effect=AssertionError("trace validation must not call sandbox"))
     @patch.object(b, "grade", side_effect=AssertionError("trace validation must not run a grader"))
     def test_session_trace_validation(self, grade, sandbox):
