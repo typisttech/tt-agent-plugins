@@ -3,6 +3,8 @@
 Distribute plugins through this repository’s marketplace only. Skip the
 [OpenAI directory submission workflow](https://developers.openai.com/plugins/deploy/submission).
 
+For plugin terminology and design decisions, consult the [glossary map](GLOSSARY-MAP.md).
+
 ## Packaging
 
 When adding a plugin or changing its layout or metadata, follow
