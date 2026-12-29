@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tstack",
+  "version": "0.1.0",
+  "description": "Verify repository changes and coordinate independent code reviews with reproducible findings.",
+  "author": {
+    "name": "Typist Tech Limited",
+    "url": "https://typist.tech"
+  },
+  "repository": "https://github.com/typisttech/tt-agent-plugins",
+  "keywords": [
+    "verification",
+    "code-review"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "tstack",
+        "shortDescription": "Verify changes and coordinate independent reviews",
+        "longDescription": "Verify repository changes and coordinate independent code reviews with reproducible findings.",
+        "developerName": "Typist Tech Limited",
+        "category": "Developer Tools",
+        "websiteURL": "https://github.com/typisttech/tt-agent-plugins",
+        "defaultPrompt": [
+          "Verify my changes before I push.",
+          "Get an independent review of my current branch against main."
+        ]
+      }
+    }
+  }
+}
