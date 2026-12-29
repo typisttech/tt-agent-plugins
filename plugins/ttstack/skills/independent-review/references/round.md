@@ -20,9 +20,11 @@
 
 ## Start one fresh round
 
-Follow the model policy. Default to Astra Medium. Get approval for concurrent
-reviewers. Use absolute paths and a fresh output directory. The CLI rejects
-`-C` with `--remote`.
+Apply the user's model and effort choices and the active approval policy.
+Use policy defaults for unspecified settings. Omit flags without a selection
+to inherit CLI defaults. Get approval for concurrent reviewers.
+
+Use absolute paths and a fresh output directory. The CLI rejects `-C` with `--remote`.
 
 Include the [reviewer instructions](reviewer.md), requirements, scope, paths,
 pinned target, model constraints and neutral evidence in the brief. Share
@@ -30,7 +32,7 @@ general tools and fixtures. Withhold implementation reasoning, previous
 reports and finding-specific reproductions until the first assessment ends.
 
 ```sh
-codex exec -C "$main" --model "$model" --effort "$effort" --json \
+codex exec -C "$main" ${model:+--model "$model"} ${effort:+--effort "$effort"} --json \
   -o "$out/assessment.md" "$brief" </dev/null >"$out/events.jsonl"
 ```
 

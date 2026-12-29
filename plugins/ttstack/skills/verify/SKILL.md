@@ -21,7 +21,7 @@ components and shared dependencies. For reviews, compare against the intended ba
 
 ## Plan and run
 
-Delegate substantial batches to one fresh Luna Low worker when permitted.
+When permitted, delegate substantial batches to one fresh worker under the active model policy.
 Supply scope, mode, workspace, evidence and these steps. Workers never
 redelegate. Run trivial or nondelegable checks directly. Judge coverage yourself.
 
