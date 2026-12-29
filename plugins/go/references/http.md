@@ -4,7 +4,7 @@ Use `http.ServeMux` for methods and parameters. A `{path...}` wildcard must come
 
 ## Handler composition
 
-Assemble the router and its shared middleware at the application boundary. A constructor returning `http.Handler` is useful when callers need the composed handler rather than a service object. Keep route registration inspectable and route-specific middleware visible. Give handler factories only their necessary dependencies; return `http.HandlerFunc` when callers need a function. Avoid retaining request contexts or mutable shared state without explicit ownership.
+Compose the router and shared middleware at the application boundary. Return `http.Handler` when callers need only the composed handler. Keep routes and route-specific middleware visible. Give handler factories only the dependencies they use; return `http.HandlerFunc` when useful. Avoid retaining request contexts or mutable shared state without explicit ownership.
 
 ## Production lifetimes
 
