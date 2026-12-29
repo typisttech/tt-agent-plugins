@@ -5,8 +5,7 @@ description: Use when checking changes on request, after implementation or merge
 
 # Verify
 
-Group edits by milestone. Report evidence only. Leave fixes, review initiation,
-commits and pushes to the caller.
+Batch edits by milestone. Leave fixes, reviews, commits and pushes to the caller.
 
 ## Scope
 
@@ -22,10 +21,9 @@ components and shared dependencies. For reviews, compare against the intended ba
 
 ## Plan and run
 
-For a substantial batch, delegate discovery and execution together to one fresh
-Luna Low worker first when permitted. Supply scope, mode, workspace, prior evidence
-and these instructions. Workers run directly without further delegation. Handle
-trivial or nondelegable checks directly. The caller judges coverage.
+Delegate substantial batches to one fresh Luna Low worker when permitted.
+Supply scope, mode, workspace, evidence and these steps. Workers never
+redelegate. Run trivial or nondelegable checks directly. Judge coverage yourself.
 
 1. Follow user and repository instructions. Inspect aggregate commands and their
    underlying scripts, then CI jobs and reusable workflows. Fill gaps with available
@@ -41,13 +39,12 @@ trivial or nondelegable checks directly. The caller judges coverage.
 
 ## Report
 
-Give mode, target, counts and concise commands with relevant diagnostics.
+Give mode, target, counts, commands and diagnostics. Label each check.
 
-- **PASS** succeeded.
-- **FAIL** failed. Identify confirmed baseline or intermittent failures.
+- **PASS** or **FAIL** marks completed checks. Flag baseline or intermittent failures.
 - **BLOCKED** lacks a prerequisite. Name it.
 - **SKIP** is outside scope or depends on a failed check. Explain why.
 - **REUSED** cites the original outcome and why it applies.
 
-Account for each check. Flag material gaps, missing automation and CI jobs
-that silently skip or tolerate failures. Label partial verification explicitly.
+Report partial coverage, missing automation and CI jobs that skip checks
+or tolerate failures.

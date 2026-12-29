@@ -20,30 +20,30 @@
 
 ## Start one fresh round
 
-Use the approved model policy. Default to an available Astra Medium reviewer.
-Obtain approval for simultaneous reviewers. Start a local thread with absolute
-paths and a fresh output directory. The CLI rejects combining `-C` and `--remote`.
+Follow the model policy. Default to Astra Medium. Get approval for concurrent
+reviewers. Use absolute paths and a fresh output directory. The CLI rejects
+`-C` with `--remote`.
+
+Include the [reviewer instructions](reviewer.md), requirements, scope, paths,
+pinned target, model constraints and neutral evidence in the brief. Share
+general tools and fixtures. Withhold implementation reasoning, previous
+reports and finding-specific reproductions until the first assessment ends.
 
 ```sh
 codex exec -C "$main" --model "$model" --effort "$effort" --json \
   -o "$out/assessment.md" "$brief" </dev/null >"$out/events.jsonl"
 ```
 
-Record the `thread.started` ID beside the target in conversation.
-Wait for completion and read the final answer first. On interruption or usage
-limits, resume that ID from the main checkout when capacity returns. Preserve
-the model and prior work. Report blocked recovery.
-Continue unrelated authorized work. Never count partial output as a clean review.
+Record the `thread.started` ID with the target. Wait for completion and
+read the final answer first. Partial output cannot establish a clean review.
 
-**Phase 1.** Include the [reviewer instructions](reviewer.md) in the
-brief, along with requirements, scope, paths, immutable target, model constraints
-and neutral evidence. Share general tools and fixtures. Withhold implementation
-reasoning, prior reports and finding-specific reproductions.
+## Resume the same thread
 
-**Phase 2.** When prior findings exist, supply their IDs, claims and reproductions
-to the same reviewer. Ask for verification of each fix, overlaps, remaining issues
-and new evidence. Use the same resume mechanism for clarification, disputed
-reproductions and focused confirmation. Give each follow-up separate output files.
+- After the first assessment, supply any previous IDs, claims and reproductions.
+  Ask which fixes hold, which findings overlap and what remains.
+- For interruptions or usage limits, resume with the same model when capacity
+  returns. Report blocked recovery and continue unrelated authorized work.
+- Use separate output files for each clarification or focused recheck.
 
 ```sh
 (cd "$main" && codex exec resume --json -o "$out/recheck.md" \
