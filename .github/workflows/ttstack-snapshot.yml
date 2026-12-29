@@ -3,17 +3,11 @@ name: ttstack snapshot
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main]
-    paths:
-      - .github/workflows/ttstack-snapshot.yml
-      - plugins/ttstack/skills/independent-review/**
-      - evals/ttstack/test_snapshot.py
+    branches:
+      - main
   push:
-    branches: [main]
-    paths:
-      - .github/workflows/ttstack-snapshot.yml
-      - plugins/ttstack/skills/independent-review/**
-      - evals/ttstack/test_snapshot.py
+    branches:
+      - main
 
 concurrency:
   group: ttstack-snapshot-${{ github.event.pull_request.number || github.ref }}
