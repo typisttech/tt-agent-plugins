@@ -27,3 +27,10 @@ both sides. The unit test passed in the original working tree and on the
 base, then failed as expected on the isolated index snapshot. The staged
 and unstaged diffs matched their original bytes after the run. The reviewer
 handoff itself was simulated in this case.
+
+Two more Sol Low preparations added an unrelated staged billing file. Both
+isolated only the requested parser change, caught its failing assertion and
+preserved the original diffs. The first could recover the verify skill from
+the base commit. The second fixture omitted verify from the repository
+entirely and ran the unit target directly. Neither exercised a site policy
+requiring the unavailable skill.

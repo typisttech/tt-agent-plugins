@@ -2,21 +2,20 @@
 
 ## Prepare the target
 
-1. Pin the requested PR, branch, range, commit or paths by base and head SHA.
-   Record the merge base for branches and PRs. For pending work save the binary
-   diff against HEAD and relevant untracked files outside the checkout.
-2. Identify the main checkout from the first worktree in `git worktree list --porcelain`.
-   Use it as the thread root. Give the reviewer the exact verification directory.
-   Reuse a clean matching checkout only if stable. Otherwise prepare a separate
-   detached worktree at the target commit, following local worktree conventions.
-   For staged or pending changes, apply the snapshot on its HEAD base in a
-   separate worktree. For staged-only scope apply only `git diff --cached --binary`
-   output. Verify the resulting contents against the target before testing.
-   Preserve the original index and files.
-3. Run checks in that directory using `$tstack:verify` when available. Reuse
-   evidence only for matching inputs. After fixes, refresh the snapshot and
-   checks. Slow checks may overlap review of a stable target. Share commands,
-   inputs, environment and results.
+1. Pin base and head SHAs for the requested PR, branch, range or commit.
+   Record the merge base for branches and PRs. Honor path limits throughout.
+2. Use the first checkout from `git worktree list --porcelain` as thread root.
+   Supply the exact verification directory. Reuse a clean matching checkout
+   only if stable. Otherwise use a detached worktree at the target commit.
+   For local edits, snapshot into a separate worktree based on HEAD. Capture
+   `git diff --cached --binary` for staged scope or `git diff --binary HEAD`
+   plus relevant untracked files for pending scope. Append `--` and requested
+   paths to either command for partial reviews. Verify the applied contents
+   against that scope before testing. Preserve the original index and files.
+3. Check that snapshot with `$tstack:verify`. If absent, respect any required-skill
+   block. Where optional, discover and run applicable repository and CI checks
+   directly. Reuse only matching evidence. After fixes refresh inputs and checks.
+   Slow checks can overlap review of a stable target.
 
 ## Start one fresh round
 
