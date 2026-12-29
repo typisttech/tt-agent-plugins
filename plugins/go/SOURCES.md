@@ -18,3 +18,7 @@ Typist Tech supplied the [test naming instructions](https://github.com/typisttec
 ## Error assertions
 
 After the [WPry review](https://github.com/typisttech/wpry/pull/259#discussion_r5028266681), we updated the [testing guide](references/testing.md#assertions-and-fixtures) to distinguish error identity from diagnostic wording. We consulted the [Go Wiki](https://go.dev/wiki/TestComments#test-error-semantics), [Google's Go Style Guide](https://github.com/google/styleguide/blob/7019387885485a3927dfffd16fc0298c1a18a257/go/decisions.md#test-error-semantics) under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) and the [Go 1.26 errors package](https://pkg.go.dev/errors@go1.26.0#AsType) under the [Go license](https://go.dev/LICENSE).
+
+## Testing composed HTTP boundaries and actual readiness
+
+Consulted Mat Ryer, [How I write HTTP services in Go after 13 years](https://grafana.com/blog/how-i-write-http-services-in-go-after-13-years/), published 2024-02-10. Adapted the principle to the local [testing guide](references/testing.md) and current Go APIs; no source text or code imported.
