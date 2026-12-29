@@ -15,5 +15,15 @@ check. The integration target simulated an unavailable prerequisite.
 | quick-verification | Ran the unit check and whitespace check, skipped integration with a reason. | Pass |
 | missing-prerequisites | Ran local checks, identified TEST_DB as missing and reported partial verification. | Pass |
 
-Both fixtures retained only the original parser modification. The other
+Both fixtures retained only the original parser modification. Additional
 cases remain evaluation scenarios for future runs.
+
+## Staged-only handoff
+
+A third fresh Sol Low session exercised the preparation phase of
+`staged-only-divergence` up to the reviewer launch. The staged change used
+`lstrip()` in place of `strip()`. An unstaged change restored trimming of
+both sides. The unit test passed in the original working tree and on the
+base, then failed as expected on the isolated index snapshot. The staged
+and unstaged diffs matched their original bytes after the run. The reviewer
+handoff itself was simulated in this case.
