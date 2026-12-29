@@ -2,6 +2,10 @@
 
 Use `http.ServeMux` for methods and parameters. A `{path...}` wildcard must come last. GET also matches HEAD. Check route conflicts at registration. Compose middleware as `func(http.Handler) http.Handler`, outermost first. Keep decoding, validation and translation to status and response at the handler boundary. Separate substantial domain logic.
 
+## Handler composition
+
+Assemble the router and its shared middleware at the application boundary. A constructor returning `http.Handler` is useful when callers need the composed handler rather than a service object. Keep route registration inspectable and route-specific middleware visible. Give handler factories only their necessary dependencies; return `http.HandlerFunc` when callers need a function. Avoid retaining request contexts or mutable shared state without explicit ownership.
+
 ## Production lifetimes
 
 - Configure `http.Server` explicitly. Choose `ReadHeaderTimeout` for slow headers, `ReadTimeout` for the full request, `WriteTimeout` accounting for handler time and `IdleTimeout` for idle keep-alives. Adapt to streaming and large uploads. Propagate `r.Context()` to downstream work.
