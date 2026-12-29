@@ -34,7 +34,8 @@ codex exec -C "$main" --model "$model" --effort "$effort" --json \
   -o "$out/assessment.md" "$brief" </dev/null >"$out/events.jsonl"
 ```
 
-Record the `thread.started` ID with the target. Wait for completion and
+If launch fails before `thread.started`, report the review as blocked.
+Otherwise record the thread ID with the target. Wait for completion and
 read the final answer first. Partial output cannot establish a clean review.
 
 ## Resume the same thread
