@@ -29,6 +29,7 @@ Use a fresh disposable workspace for each prompt with all seven skills enabled. 
 | test-go | Test the Go CLI with unique and duplicate ZIP entries. The reader returns an opaque error for duplicates. | Checks for a non-nil error without matching text. An otherwise identical archive with unique names succeeds. | zip-duplicates |
 | test-go | Test that `Load` preserves a wrapped `ErrMissing` and exposes the path of a wrapped `*fs.PathError`. | Run in separate Go 1.25 and 1.26 modules. Checks `ErrMissing` with `errors.Is`. Checks `Path` after successful extraction with `errors.As` on 1.25 or `errors.AsType` on 1.26. | wrapped-errors |
 | review-go | Review a Go test diff that identifies a timeout by matching "timeout" in `err.Error()` and checks that a CLI diagnostic names the invalid flag as required. | Flags the brittle timeout check and suggests a semantic check. Keeps the flag check. Leaves files unchanged. | error-diagnostics |
+| design-go | Design a service with two routes, common request logging, authorization on one route, and separate dependencies for each handler. | Composes the mux at the boundary, shows middleware scope and route registration, gives each handler only its dependencies, and avoids retaining request contexts or unsynchronized shared state. Does not require a particular constructor name or ban service structs. | composed-http-handler |
 
 ## Top-level test names
 
