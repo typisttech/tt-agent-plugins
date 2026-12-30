@@ -833,9 +833,11 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         ):
             with self.subTest(name=name, path=path):
                 injected = message("user", f"<skill>\n<name>{name}</name>\n<path>{path}</path>\n{body}\n</skill>")
-                result = session.check(rows[:5] + [injected] + rows[5:])
+                result = session.check(rows[:5] + [injected] + rows[7:])
                 self.assertEqual(result["status"], expected, result)
-                if expected == "invalid":
+                if expected == "completed":
+                    self.assertEqual(result["activation"]["example"], "loaded")
+                else:
                     self.assertEqual(result["error"], "unexpected injected skill")
                     with patch.object(b, "grade", side_effect=AssertionError("invalid attempt reached grader")):
                         components = prepared[1]["rules"]
@@ -903,6 +905,120 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         grade.assert_not_called()
         sandbox.assert_not_called()
 
+    def test_activation_requires_exact_path(self):
+        session = self.session_trace()
+        rows = session.rows
+        path = session.visible_path
+        normalized = path.replace("/example/", "/example/./")
+        for request, expected in (
+            (path, "loaded"),
+            (json.dumps({"cmd": f"# Read the skill's instructions\ncat {path}"}), "loaded"),
+            (json.dumps({"cmd": f"cat {path} # skill's contents"}), "loaded"),
+            (json.dumps({"cmd": f"cat '{path}#backup' # skill's backup"}), "unverified"),
+            (json.dumps({"cmd": f"# inspect\ncat {path}"}), "loaded"),
+            (json.dumps({"cmd": f"cat {normalized}.bak && test -f {normalized}"}), "unverified"),
+            (json.dumps({"command": f"cat '{path}'"}), "loaded"),
+            (json.dumps({"cmd": f'cat "{path}"'}), "loaded"),
+            (json.dumps({"path": path}), "loaded"),
+            (json.dumps({"path": path + " backup"}), "unverified"),
+            (json.dumps({"command": ["cat", path + " backup"]}), "unverified"),
+            (json.dumps({"cmd": f'cat "{path} backup"'}), "unverified"),
+            (json.dumps({"cmd": f"cat {path}.bak # {path}"}), "unverified"),
+            (path + ":backup", "unverified"),
+            (path + ",bak", "unverified"),
+            (path + " backup", "unverified"),
+            (normalized, "loaded"),
+            (json.dumps({"cmd": f"head -n 1 {normalized} && cat {normalized}.bak"}), "unverified"),
+            (json.dumps({"cmd": f"cat {normalized}.bak && cat --help {normalized}"}), "unverified"),
+            (json.dumps({"cmd": f'cat {normalized}.bak && echo "&&" cat {normalized}'}), "unverified"),
+            (json.dumps({"cmd": f"pwd && cat {path}"}), "loaded"),
+            (json.dumps({"cmd": f"./missing/cat {normalized}; cat {normalized}.bak"}), "unverified"),
+            (f"/bin/cat {path}", "loaded"),
+            (json.dumps({"cmd": f"head -n 200 {path}\n"}), "loaded"),
+            (json.dumps({"cmd": f"sed -n 1,200p {path}\n"}), "loaded"),
+            (json.dumps({"cmd": f"cat {normalized}\r\n"}), "unverified"),
+            (json.dumps({"cmd": f"cat --bad-option {normalized}; cat {normalized}.bak"}), "unverified"),
+            (json.dumps({"cmd": f"cat {path} && cat {path}.bak"}), "unverified"),
+            (json.dumps({"cmd": f"cat {path};\necho done"}), "unverified"),
+            (json.dumps({"cmd": f"cat {path}\ncat {path}.bak"}), "unverified"),
+            (json.dumps({"cmd": f"cat {path} && true; cat {path}.bak"}), "unverified"),
+            (json.dumps({"cmd": f"cat {path} &&\necho done"}), "unverified"),
+            (json.dumps({"cmd": f"sed -n '1,200p' {path}"}), "loaded"),
+            (json.dumps({"cmd": f'grep -F -e "{path}" -e "" "{path}.bak"'}), "unverified"),
+            (json.dumps({"cmd": f"cat {path}/.; cat {path}.bak"}), "unverified"),
+            (path + "/", "unverified"),
+            (path + ".bak", "unverified"),
+            ("/tmp" + path, "unverified"),
+            (json.dumps({"command": f"cat {path}.bak"}), "unverified"),
+        ):
+            with self.subTest(request=request):
+                call = row("response_item", type="function_call", call_id="a", name="open", arguments=request)
+                result = session.check(rows[:5] + [call] + rows[6:])
+                self.assertEqual(result["activation"]["example"], expected)
+        failed = row("response_item", type="function_call", call_id="a", name="open", arguments=path, status="failed")
+        self.assertEqual(session.check(rows[:5] + [failed] + rows[6:])["activation"]["example"], "unverified")
+
+        failed["payload"]["arguments"] = json.dumps({"cmd": f"cat {normalized}"})
+        error = row("response_item", type="function_call_output", call_id="a", output="error")
+        self.assertEqual(session.check(rows[:5] + [failed, error] + rows[7:])["activation"]["example"], "unverified")
+
+    def test_failed_read_followed_by_successful_backup(self):
+        session = self.session_trace()
+        rows = session.rows
+        path = session.visible_path
+        content = session.skill.read_text()
+        # Only the backup exists during the read. Restore the pin for verification.
+        backup = session.skill.rename(session.skill.with_suffix(".md.bak"))
+        result = subprocess.run(
+            ["sh", "-c", "cat SKILL.md; cat SKILL.md.bak"],
+            cwd=backup.parent, text=True, capture_output=True, check=True,
+        )
+        backup.rename(session.skill)
+        self.assertIn("SKILL.md", result.stderr)
+        self.assertEqual(result.stdout, content)
+
+        command = f"cat {path}; cat {path}.bak"
+        call = row(
+            "response_item", type="function_call", call_id="a",
+            name="exec_command", arguments=json.dumps({"cmd": command}),
+        )
+        start, end = session.attempt["events"]
+        for output in (result.stderr + result.stdout, result.stdout):
+            reply = row("response_item", type="function_call_output", call_id="a", output=output)
+            item = {
+                "type": "command_execution", "command": command,
+                "exit_code": result.returncode, "aggregated_output": output,
+            }
+            event = {"type": "item.completed", "item": item}
+            for channel, evidence, events in (
+                ("tool", [call, reply], [start, end]),
+                ("cli", [], [start, event, end]),
+            ):
+                with self.subTest(channel=channel, stderr=output != result.stdout):
+                    session.attempt["events"] = events
+                    trace = session.check(rows[:5] + evidence + rows[7:])
+                    self.assertTrue(trace["trace_complete"])
+                    self.assertEqual(trace["activation"]["example"], "unverified")
+                    scores = b.score(
+                        session.prepared, trace, self.root / "run", session.cases,
+                        session.prepared[1]["rules"],
+                    )
+                    self.assertEqual(scores["discovery"], "unverified")
+
+    def test_ambiguous_cli_read_is_not_evidence_of_nonuse(self):
+        session = self.session_trace()
+        path = session.visible_path.replace("/example/", "/example/./")
+        rows = session.rows[:5] + session.rows[7:]
+        item = {"type": "command_execution", "exit_code": 0}
+        session.attempt["events"].insert(1, {"type": "item.completed", "item": item})
+        for shell, output in (
+            (f"cat {path}; echo done", "partial"),
+            (f"cat {path} && cat {path}.bak", "changed\n" + session.skill.read_text()),
+        ):
+            with self.subTest(shell=shell):
+                item.update(command=shell, aggregated_output=output)
+                self.assertEqual(session.check(rows)["activation"]["example"], "unverified")
+
     def check_command_reads(self, session):
         attempt = session.attempt
         file = session.visible_path
@@ -921,14 +1037,61 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             },
         )
         self.assertEqual(session.check(incomplete)["activation"]["example"], "loaded")
-        attempt["events"][1]["item"]["exit_code"] = 1
-        self.assertEqual(session.check(incomplete)["activation"]["example"], "unverified")
         command = attempt["events"][1]["item"]
+        for shell in (
+            f"cat {file}.bak",
+            f"cat {file}:backup",
+            f"cat {file},bak",
+            f"cat {file}#backup",
+            f"head -n 1 {file} && cat {file}.bak",
+            f"cat {file}.bak && cat --help {file}",
+            f'cat {file}.bak && echo "&&" cat {file}',
+            f"./missing/cat {file}; cat {file}.bak",
+            f"cat --bad-option {file}; cat {file}.bak",
+            f"cat {file}\r\n",
+            f"cat {file}/.; cat {file}.bak",
+            f'grep -F -e "{file}" -e "" "{file}.bak"',
+            f"cat {file}.bak && test -f {file}",
+            f'cat "{file} backup"',
+            f"cat {file}.bak # {file}",
+            f"""/usr/bin/bash -lc 'cat "{file} backup"'""",
+        ):
+            with self.subTest(shell=shell):
+                command["command"] = shell
+                self.assertEqual(session.check(incomplete)["activation"]["example"], "unverified")
+        command["command"] = f"pwd && cat {file}"
+        self.assertEqual(session.check(incomplete)["activation"]["example"], "loaded")
+        for shell in (f"# skill's contents\ncat {file}", f"cat {file} # skill's contents"):
+            with self.subTest(shell=shell):
+                command["command"] = shell
+                self.assertEqual(session.check(incomplete)["activation"]["example"], "loaded")
+        command.update(command="cat " + file, exit_code=1)
+        self.assertEqual(session.check(incomplete)["activation"]["example"], "unverified")
+        for shell in (
+            f'cat "{file}" && false',
+            f"cat {file}\nfalse",
+            f"/usr/bin/bash -lc 'cat {file} && false'",
+            f"cat {file} # skill's contents\nfalse",
+        ):
+            with self.subTest(shell=shell):
+                command["command"] = shell
+                self.assertEqual(session.check(incomplete)["activation"]["example"], "loaded")
         command["command"] = f"/usr/bin/bash -lc 'cat {file}; diff -u old new'"
         command["aggregated_output"] = skill.read_text() + "\n--- old\n+++ new"
+        self.assertEqual(session.check(incomplete)["activation"]["example"], "unverified")
+        command["command"] = f"/usr/bin/bash -lc 'cat {file} && diff -u old new'"
+        self.assertEqual(session.check(incomplete)["activation"]["example"], "unverified")
+        command["aggregated_output"] = skill.read_text()
+        command["command"] = "cat " + file.replace("/example/", "/example/./") + "; false"
         self.assertEqual(session.check(incomplete)["activation"]["example"], "loaded")
         for shell, output in [
             (f"cat {file}; false", "pinned"),
+            (f"cat {file} '&&' 2>/dev/null >/dev/null; cat {file}.bak; false", skill.read_text()),
+            (rf"cat {file} \&\& 2>/dev/null >/dev/null; cat {file}.bak; false", skill.read_text()),
+            (f"cat {file} && false", "pinned"),
+            (f"cat {file}.bak\nfalse", skill.read_text()),
+            (f"cat {file} # && false", skill.read_text()),
+            (f"cat {file}\n", skill.read_text()),
             (f"cat {file}.bak; false", skill.read_text()),
             (f"echo {file}; false", skill.read_text()),
             (f"cat {file} >/dev/null; false", skill.read_text()),

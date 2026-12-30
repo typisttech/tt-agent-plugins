@@ -37,25 +37,141 @@ def inventory(block):
     return entries
 
 
+def _shell_parts(command):
+    """Split on unquoted operators before shlex removes quotes and escapes."""
+    quote = None
+    boundary = True
+    start = i = 0
+    while i < len(command):
+        char = command[i]
+        if char == "\\" and quote != "'":
+            boundary = False
+            i += 2
+            continue
+        if quote:
+            if char == quote:
+                quote = None
+        elif char in "'\"":
+            quote = char
+        elif char == "#" and boundary:
+            yield command[start:i], "\n"
+            i = command.find("\n", i)
+            if i == -1:
+                return
+            start = i + 1
+            char = "\n"
+        elif char in "();<>|&\n":
+            operator = "&&" if command.startswith("&&", i) else char
+            yield command[start:i], operator
+            i += len(operator) - 1
+            start = i + 1
+        boundary = not quote and char in " \t\n();<>|&"
+        i += 1
+    yield command[start:], ""
+
+
+def _shell_words(command):
+    """Return the read arguments and whether a plain cat precedes another command."""
+    commands = []
+    for part, operator in _shell_parts(command):
+        if operator not in ("", ";", "&&", "\n"):
+            return [], False
+        if not part.strip(" \t"):
+            continue
+        lexer = shlex.shlex(part, posix=True)
+        lexer.whitespace = " \t"
+        lexer.whitespace_split = True
+        lexer.commenters = ""
+        commands.append((list(lexer), operator))
+
+    if commands and commands[0] == (["pwd"], "&&"):
+        commands.pop(0)
+    if len(commands) == 1:
+        return commands[0][0], False
+    if len(commands) != 2:
+        return [], False
+
+    # Even after &&, the next command could supply the pinned body.
+    # Only accept a successor that cannot contribute any output.
+    (words, _), (later, _) = commands
+    if len(words) != 2 or words[0] not in ("cat", "/bin/cat", "/usr/bin/cat"):
+        return [], False
+    if later not in (["true"], ["false"], [":"]):
+        return [], False
+    return words, True
+
+
+def _command_files(command, *, require_leading_cat=False):
+    """Accept one identifiable file operand, preserving quoted filenames."""
+    leading_cat = False
+    try:
+        if isinstance(command, str):
+            command, leading_cat = _shell_words(command)
+        if not isinstance(command, list) or not all(isinstance(arg, str) for arg in command):
+            return []
+        if (
+            len(command) == 3
+            and command[0] in ("bash", "sh", "/bin/bash", "/bin/sh", "/usr/bin/bash", "/usr/bin/sh")
+            and command[1] in ("-c", "-lc")
+        ):
+            command, leading_cat = _shell_words(command[2])
+    except ValueError:
+        return []
+    if len(command) < 2 or (require_leading_cat and not leading_cat):
+        return []
+    program, *options, file = command
+    name = Path(program).name
+    if program not in (name, "/bin/" + name, "/usr/bin/" + name):
+        return []
+    if name == "cat" and options in ([], ["--"]):
+        return [file]
+    if name in ("head", "tail") and (
+        not options or (len(options) == 2 and options[0] == "-n" and options[1].isdigit())
+    ):
+        return [file]
+    if name == "sed" and len(options) == 2 and options[0] == "-n":
+        if re.fullmatch(r"[0-9]+,(?:[0-9]+|\$)p", options[1]):
+            return [file]
+    return []
+
+
+def _request_args(request):
+    try:
+        data = json.loads(request)
+    except json.JSONDecodeError:
+        if request.startswith("/") and not re.match(r"^/(?:usr/)?bin/(?:cat|head|tail|sed|bash|sh)[ \t]", request):
+            return [request]
+        return _command_files(request)
+    if isinstance(data, dict):
+        for key in ("cmd", "command"):
+            if key in data:
+                return _command_files(data[key])
+        return [data.get("path"), data.get("file_path")]
+    return [data] if isinstance(data, str) else _command_files(data)
+
+
+def _has_path(args, path):
+    # Normalize redundant separators and . without crossing possible symlinks.
+    expected = Path(path)
+    return any(
+        isinstance(arg, str)
+        and arg.endswith("/" + expected.name)
+        and Path(arg) == expected
+        for arg in args
+    )
+
+
 def _command_read(item, path, content):
     """A later command can fail after cat delivered the entire pinned file."""
     command = item.get("command", "")
     output = item.get("aggregated_output") or ""
     body = content.strip()
-    if not body or path not in command or body not in output:
+    if not body or body not in output:
         return False
-    if item.get("exit_code") == 0:
-        return True
-    if not item.get("exit_code") or not output.startswith(content):
+    failed = item.get("exit_code") != 0
+    if failed and (not item.get("exit_code") or not output.startswith(content)):
         return False
-    try:
-        argv = shlex.split(command)
-        if len(argv) == 3 and Path(argv[0]).name in ("bash", "sh") and argv[1] in ("-c", "-lc"):
-            command = argv[2]
-        first, _, later = command.partition(";")
-        return bool(later.strip()) and shlex.split(first) == ["cat", path]
-    except ValueError:
-        return False
+    return _has_path(_command_files(command, require_leading_cat=failed), path)
 
 
 def _read_rollout(home, sid):
@@ -101,13 +217,15 @@ def _verify_messages(items, evidence, prompt):
         for role, t in messages
         if role in ("user", "developer") and t.startswith("<skill>") and t != prompt
     ]
+    validated = []
     for text in injected:
         # Codex injects the selected skill's name and absolute path before
         # its body. Read only that identity header, not examples in the body.
         identity = re.match(r"<skill>\s*<name>([^<]+)</name>\s*<path>([^<]+)</path>", text)
         if not identity or evidence["visible"].get(identity[1]) != identity[2]:
             raise ValueError("unexpected injected skill")
-    return injected
+        validated.append((identity[2], text[identity.end():]))
+    return validated
 
 
 def _verify_completion(rows, events, sid, context):
@@ -169,28 +287,41 @@ class _Trace:
     complete: bool
     paths: tuple
 
-    def activation(self, name, path, content):
+    def _ambiguous(self, request, args, output, path, body):
+        return (
+            path in request
+            or _has_path(args, path)
+            or (body and body in output)
+            or ("SKILL.md" in request and not any(_has_path(args, p) for p in self.paths))
+        )
+
+    def activation(self, path, content):
         body = content.strip()
         loaded = any(
-            body and body in t and (path in t or f"<name>{name}</name>" in t) for t in self.injected
+            source == path and body and body in text for source, text in self.injected
         )
         # A custom tool can omit the command output in the rollout while
         # the CLI retains the complete, successful read.
-        loaded |= any(_command_read(item, path, content) for item in self.commands)
-        uncertain = not self.complete or any(body in t for t in self.injected)
+        uncertain = not self.complete or any(body in text for _, text in self.injected)
+        for item in self.commands:
+            if _command_read(item, path, content):
+                loaded = True
+            else:
+                # A complete rollout can still omit the corresponding tool call.
+                command = item.get("command", "")
+                uncertain = uncertain or self._ambiguous(
+                    str(command), _command_files(command), item.get("aggregated_output") or "", path, body
+                )
         for cid, call in self.calls.items():
             request = str(call.get("arguments", call.get("input", "")))
+            args = _request_args(request)
             output = self.outputs.get(cid, "")
             failed = call.get("status") == "failed" or re.search(
                 r"(?:exit code|exited with code) [1-9]", output, re.IGNORECASE
             )
-            if path in request and body and body in output and not failed:
+            if _has_path(args, path) and body and body in output and not failed:
                 loaded = True
-            elif (
-                path in request
-                or (body and body in output)
-                or ("SKILL.md" in request and not any(p in request for p in self.paths))
-            ):
+            elif self._ambiguous(request, args, output, path, body):
                 uncertain = True
         return "loaded" if loaded else ("unverified" if uncertain else "unused")
 
@@ -236,7 +367,7 @@ def verify(prepared, attempt):
                 result["activation"][name] = "unverified"
                 continue
             content = _pinned_content(job.home, evidence["trees"], path)
-            result["activation"][name] = trace.activation(name, path, content)
+            result["activation"][name] = trace.activation(path, content)
         result["status"] = "completed"
     except (ValueError, KeyError, IndexError, AttributeError, TypeError, OSError) as exc:
         result["error"] = str(exc) if type(exc) is ValueError else type(exc).__name__
