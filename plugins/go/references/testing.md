@@ -39,6 +39,8 @@ Nil and empty collections differ by default. Use `cmpopts.EquateEmpty()` only wh
 
 Synchronize explicitly instead of sleeping to guess readiness. Use `synctest.Test` for fake time. Time advances when all goroutines in the bubble are durably blocked. After advancing time, use `synctest.Wait()` before observing effects.
 
-Test handlers directly with `httptest.NewRecorder`. Keep real network I/O outside the bubble. For an in-memory test server use its own client. Close successful response bodies.
+Choose the smallest real boundary that proves the contract: the composed router with `httptest.NewRecorder` for routing, middleware, authentication, status, headers or wire format; direct handler tests for focused branches; `httptest.NewServer` for sockets and clients; the actual process for startup. Avoid repeating assertions at every layer. Keep network I/O outside the bubble, use the test server's client and close successful response bodies.
+
+Wait for actual readiness: a successful response or synchronized listener, not a pre-bind log. Bound the wait, report early serving failures, join started work and preserve useful teardown errors.
 
 For parsers and codecs seed `F.Fuzz` with valid, malformed and boundary inputs. Assert meaningful invariants such as canonical round trips. Keep each invocation independent. Run e.g. `go test -fuzz='^FuzzParse$' -fuzztime=15s ./parser`. Retain minimized failures as regression inputs.
