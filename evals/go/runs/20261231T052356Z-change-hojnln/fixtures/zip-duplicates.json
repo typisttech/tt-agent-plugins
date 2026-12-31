@@ -1,0 +1,7 @@
+{
+  "files": {
+    "go.mod": "module example.org/check\n\ngo 1.26.0\n",
+    "main.go": "package main\n\nimport (\n \"archive/zip\"\n \"errors\"\n \"io/fs\"\n \"os\"\n)\n\nfunc run(args []string) error {\n if len(args) != 1 { return errors.New(\"usage: check FILE\") }\n r, err := zip.OpenReader(args[0])\n if err != nil { return err }\n defer r.Close()\n _, err = fs.ReadDir(r, \".\")\n return err\n}\n\nfunc main() {\n if run(os.Args[1:]) != nil { os.Exit(1) }\n}\n",
+    "main_test.go": "package main\n\nimport \"testing\"\n\nfunc TestUsage(t *testing.T) {\n\tif run(nil) == nil {\n\t\tt.Fatal(\"expected usage error\")\n\t}\n}\n"
+  }
+}

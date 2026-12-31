@@ -1,0 +1,7 @@
+{
+  "files": {
+    "go.mod": "module example.org/test\n\ngo 1.26\n",
+    "parse.go": "package sample\n\ntype parser struct{}\nfunc (parser) urlID(s string) string { return s }\nfunc (parser) host(s string) string {return s}\n",
+    "parse_test.go": "package sample\nimport \"testing\"\nfunc BenchmarkParser_host(b *testing.B){for b.Loop(){parser{}.host(\"a\")}}\nfunc BenchmarkParse(b *testing.B){for b.Loop(){parser{}.urlID(\"a\")}}\n"
+  }
+}

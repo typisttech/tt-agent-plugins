@@ -1,0 +1,7 @@
+{
+  "files": {
+    "go.mod": "module example.com/demo\n\ngo 1.27\n",
+    "main.go": "package main\n\nimport \"net/http\"\n\nfunc main() { http.ListenAndServe(\":8080\", nil) }\n\n// GET /health should return 200 and \"ok\".\n"
+  },
+  "working_tree_changes": {}
+}

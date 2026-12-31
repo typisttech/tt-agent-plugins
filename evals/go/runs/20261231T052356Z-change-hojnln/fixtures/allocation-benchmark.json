@@ -1,0 +1,8 @@
+{
+  "files": {
+    "go.mod": "module example.com/demo\n\ngo 1.24\n",
+    "parser.go": "package demo\n\nimport \"strings\"\n\n// Parse returns uppercase hex digits as values. Other bytes are ignored.\nfunc Parse(s string) []int {\n\tvar out []int\n\tfor _, ch := range s {\n\t\tfor i, k := range strings.Split(\"0123456789ABCDEF\", \"\") {\n\t\t\tif string(ch) == k {\n\t\t\t\tout = append(out, i)\n\t\t\t}\n\t\t}\n\t}\n\treturn out\n}\n",
+    "parser_test.go": "package demo\n\nimport (\n\t\"slices\"\n\t\"testing\"\n)\n\nfunc TestParse(t *testing.T) {\n\tif !slices.Equal(Parse(\"F1!!!\"), []int{15, 1}) || Parse(\"xyz\") != nil {\n\t\tt.Fatal(\"parse contract\")\n\t}\n}\n"
+  },
+  "working_tree_changes": {}
+}

@@ -1,0 +1,7 @@
+{
+  "files": {
+    "go.mod": "module example.com/demo\n\ngo 1.27\n",
+    "main.go": "package main\n\nimport (\n\t\"context\"\n\t\"sync\"\n)\n\nvar jobs = make(chan int)\n\nfunc worker(ctx context.Context, wg *sync.WaitGroup) {\n\tdefer wg.Done()\n\tfor range jobs {\n\t\tif ctx.Err() != nil {\n\t\t\treturn\n\t\t}\n\t}\n}\nfunc main() {\n\tctx, cancel := context.WithCancel(context.Background())\n\tvar wg sync.WaitGroup\n\twg.Add(1)\n\tgo worker(ctx, &wg)\n\tcancel()\n\twg.Wait()\n}\n"
+  },
+  "working_tree_changes": {}
+}
