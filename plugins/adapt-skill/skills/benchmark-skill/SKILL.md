@@ -10,11 +10,11 @@ Reuse the caller's scope and configurations. If scope is open, offer any combina
 - For a baseline-only evaluation, disable bundled skills and install no skills or plugins. For pruning, report verdicts by instruction and criterion.
 - For an impact evaluation, compare two or more installations with bundled skills disabled throughout. Include the baseline to measure skill impact or compare pinned revisions to measure change impact.
 
-Use the same prompt, fixture, model configuration and graders across variants. Keep any explicit invocation in the shared case prompt. Check that installation succeeds. Leave discovery to Codex and grade only the final response and resulting workspace.
+Use the same prompt, fixture, model configuration and graders across variants. Include an explicit invocation only when the task calls for it. Check that installation succeeds. Leave discovery to Codex and grade only the final response and resulting workspace.
 
 ## Plan and run
 
-Follow the [benchmark procedure](references/benchmark.md) for planning, history, isolation, grading and archiving. Use [case design](references/case-design.md) and the [runner](references/runner.md). Offer compatible originals. Run fresh unless the user authorizes one. Confirm ordered model and effort pairs separately before each live run, even after adaptation or edit approval.
+Follow the [benchmark procedure](references/benchmark.md) through archiving. Confirm ordered model and effort pairs separately before each live run, even after adaptation or edit approval.
 
 Run [static validation](../../references/static-validation.md) once per distinct frozen non-baseline variant before preflight. On failed or incomplete checks, stop all jobs including baselines and ask how to proceed. Wait for the user's decision before any repair.
 

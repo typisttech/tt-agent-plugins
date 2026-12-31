@@ -4,7 +4,7 @@ Summarize coverage, untestable instructions, model configurations in order and e
 
 Run matched jobs for every selected installation and model configuration. Use sequential elimination only for explicit pruning cases. After the first verified failure, skip that criterion on later baseline jobs. Continue independent criteria. Resolve all baselines before running other variants. Skip jobs with no remaining criteria.
 
-Design [realistic tasks and graders](case-design.md) before running. Map each meaningful instruction to at least one criterion. Group independent criteria in realistic tasks and reuse compatible cases and graders across test types. Keep domain-specific cases, fixtures, capability requirements and grading logic with the evaluated project.
+For new or revised cases, follow [case design](case-design.md). Reuse compatible cases and graders across test types. Keep domain-specific cases, fixtures, capabilities and graders with the evaluated project.
 
 For reruns, offer the archived inputs or the current suite if the choice is unclear. Treat history as reference material. Verify selected inputs against their recorded hashes before execution. Disclose missing or reconstructed inputs, including unpinned graders. Leave older runs intact. Never silently substitute current cases.
 

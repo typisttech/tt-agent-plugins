@@ -54,13 +54,6 @@ For each shared criterion supply its risk (`routine`, `subtle`, `high`) and a ma
 
 ## Prepare installations
 
-| Input to preparation | Work shared within one run |
-| --- | --- |
-| Cases | Freeze the exact prompt, criteria, fixture, project instructions and grader inputs |
-| Runtime environments | Check each distinct runtime, required commands and representative capabilities on disposable fixtures |
-| Graders | Run controls once per distinct grader and environment |
-| Variants | Stage and validate each distinct nonempty set of pinned sources once, then install it once |
-
 Use an empty source list for the baseline. For other variants, supply pinned standalone skills, plugins or both. Keep graders and control fixtures outside installed content. Staging excludes `evals/` subtrees and the benchmark runner’s own development tests. Install through a private marketplace, enable only the selected plugins and keep the marketplace outside the inference sandbox. Check installation success and record the frozen source identities. Do not query prompt inventories or inspect activation.
 
 ## Configure checks and grading
@@ -76,11 +69,14 @@ For independent criteria, give `freeze` a mapping of IDs to expectations and a g
 ```python
 grading = {"kind": "hybrid", "components": {
     "facts": [{"kind": "executable", "script": "check-facts"}],
-    "style": [{"kind": "manual", "rubric": rubric, "evaluator": "human"}],
+    "style": [{"kind": "manual", "rubric": rubric, "evaluator": "human",
+               "evidence_files": ["notes.md"]}],
 }}
 ```
 
-The callback `review_answer(criterion_id, component, work, final_response)` returns a verdict and supporting evidence as a pair. Review the response and files before returning. Links inside `/work` remain usable in the grading copy. A link that escapes it leaves the component unverified. A single top-level grader uses the criterion ID `overall`. A hybrid criterion requires all its components to pass. Missing evidence leaves the criterion unverified.
+Apply the [frozen evidence rule](case-design.md#select-evidence-before-launch) in `review_answer(criterion_id, component, work, final_response)`. Here the callback reads `component["evidence_files"]` under `work` and sends only those contents and the rubric to the reviewer. Return the verdict and supporting evidence as a pair.
+
+Links inside `/work` remain usable in the grading copy. A link that escapes it leaves the component unverified. A single top-level grader uses the criterion ID `overall`. A hybrid criterion requires all its components to pass. Missing evidence leaves the criterion unverified.
 
 ## Record results
 

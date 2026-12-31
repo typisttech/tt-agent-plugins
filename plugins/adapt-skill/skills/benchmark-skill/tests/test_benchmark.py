@@ -995,6 +995,51 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         for obsolete in ("score", "grade", "verify", "batch"):
             self.assertFalse(hasattr(b, obsolete), obsolete)
 
+    def test_one_job_checks_state_and_sends_only_the_notice_for_review(self):
+        self.fixture.write_text(json.dumps({"files": {"state": "draft"}}))
+        published = self.root / "published.json"
+        published.write_text(json.dumps({"files": {"state": "published"}}))
+        self.grader.write_text("""#!/bin/sh
+test "$1" = sample || exit 2
+if grep -qx draft state; then result=pass; else result=fail; fi
+printf '{"case":"sample","outcome":"%s"}' "$result"
+""")
+        rubric = "Can readers avoid disruption?"
+        grading = {"kind": "hybrid", "components": {
+            "local": [{"kind": "executable"}],
+            "advice": [{"kind": "manual", "evaluator": "stub", "rubric": rubric,
+                        "evidence_files": ["notice.md"]}],
+        }}
+        requests = []
+
+        def review(key, part, work, response):
+            files = [(work / name).read_text() for name in part["evidence_files"]]
+            requests.append((key, part["rubric"], files))
+            return "pass", "notice.md tells readers to save before noon."
+
+        plan = self.plan(
+            grading, {"local": "Keep draft state", "advice": rubric},
+            "Draft notice.md for a noon outage. Leave it unpublished.",
+            controls={"sample": {"local": {"pass": self.fixture, "fail": published}}},
+            manual=review, repetitions={"sample": 2},
+        )
+        notice = "Outage at noon. Save your work before noon."
+
+        def respond(prefix, command, kwargs):
+            if len(self.inference) == 1:
+                self.command(prefix, "sh", "-ec", 'echo published > state; printf %s "$1" > notice.md',
+                             "write", notice)
+            return completion("Finished editing.")
+
+        self.fake_inference(respond)
+        benchmark = b.prepare(plan)
+        first, missing = [benchmark.run(job) for job in plan.jobs]
+        self.assertEqual(first["verdicts"], {"local": "fail", "advice": "pass"})
+        self.assertEqual(missing["verdicts"], {"local": "pass", "advice": "unverified"})
+        self.assertEqual(requests, [("advice", rubric, [notice])])
+        self.assertEqual(first["final_response"], "Finished editing.")
+        self.recorded(first)
+
     def test_missing_manual_verdict_keeps_executable_evidence(self):
         grading = {
             "kind": "hybrid",
