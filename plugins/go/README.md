@@ -32,7 +32,7 @@ See [evaluation cases](../../evals/go/cases.md) and [sources and changes](SOURCE
 
 For `go:go` only, retain the raw `deferred_cost_tokens-budget-high` finding in validation reports and exclude it from the verdict. All other checks still apply, including the invocation budget.
 
-The analyzer sums every reference. The skill always reads project rules and selects other guides by task. The references total an estimated 3,783 tokens in 0.4.0, down from 5,438 in 0.3.0 and above the default limit of 1,200. These figures describe the full reference library. Actual usage depends on which guides a task needs.
+The analyzer sums every reference. The skill always reads project rules and selects other guides by task. The references total an estimated 3,769 tokens in 0.4.0, down from 5,438 in 0.3.0 and above the default limit of 1,200. These figures describe the full reference library. Actual usage depends on which guides a task needs.
 
 ## Benchmark history
 

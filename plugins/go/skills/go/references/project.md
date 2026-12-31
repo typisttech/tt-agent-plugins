@@ -6,6 +6,6 @@ Target Go 1.26+. Check the owning go.mod and per-file build constraints. The ins
 
 ## Verify changes
 
-Follow project checks. Format touched Go files. Per affected module run `gofmt -l .`, `go vet ./...`, `go test -race ./...` and configured or available `golangci-lint run` or `staticcheck ./...`. Prefer project configuration. Investigate new findings without unrelated formatting or linter installs.
+Follow project checks. Format touched Go files. In each affected module run `go test -race ./...` and, when available, `golangci-lint run` with the project configuration. Investigate new findings without unrelated formatting or linter installs.
 
 Only if race instrumentation is unsupported, run `go test ./...` and disclose missing race coverage. Treat detected races as defects. For compatibility changes verify the minimum toolchain and relevant build variants when available.
