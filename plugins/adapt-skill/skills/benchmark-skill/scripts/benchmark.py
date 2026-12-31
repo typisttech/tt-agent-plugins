@@ -811,22 +811,21 @@ def prepare(plan):
         protected, cases, files, environments, controls, variants,
     )
     (run_dir / "attempts").mkdir()
-    _write_new_json(
-        run_dir / "environment.json",
-        {
-            "prepared": utc(),
-            "pairs": list(plan.pairs),
-            "repetitions": dict(plan.repetitions),
-            "timeout": plan.timeout,
-            "cases": cases,
-            "variants": {name: installation for name, (_, installation) in variants.items()},
-            "environments": evidence,
-        },
-    )
+    manifest = {
+        "run_id": uuid4().hex,
+        "prepared": utc(),
+        "pairs": list(plan.pairs),
+        "repetitions": dict(plan.repetitions),
+        "timeout": plan.timeout,
+        "cases": cases,
+        "variants": {name: installation for name, (_, installation) in variants.items()},
+        "environments": evidence,
+    }
+    _write_new_json(run_dir / "environment.json", manifest)
     return _Benchmark(
         planned_jobs, run_dir, cases, variants, frozenset(planned_jobs), rules, environments,
         frozenset(protected), runtime_identity,
-        evidence, plan.manual, plan.timeout,
+        manifest, plan.manual, plan.timeout,
     )
 
 
@@ -863,7 +862,7 @@ class _Benchmark:
     _environments: dict
     _protected: frozenset
     _runtime_identity: tuple
-    _environment_evidence: dict
+    _manifest: dict
     _manual: object
     _timeout: int
 
@@ -874,6 +873,10 @@ class _Benchmark:
     @property
     def run_dir(self):
         return self._run_dir
+
+    @property
+    def manifest(self):
+        return deepcopy(self._manifest)
 
     def run(self, job):
         """Create, execute, grade and archive one fresh eligible attempt."""
@@ -889,10 +892,11 @@ class _Benchmark:
         case = self._cases[job.case]
         mounts, installation = self._variants[job.variant]
         environment = self._environments.get(job.case, Environment())
-        environment_evidence = self._environment_evidence[job.case]
+        environment_evidence = self._manifest["environments"][job.case]
         dependencies = environment_evidence["dependency_sha256"]
         result = {
             "attempt_id": uuid4().hex,
+            "run_id": self._manifest["run_id"],
             "case": job.case,
             "variant": job.variant,
             "repetition": job.repetition,

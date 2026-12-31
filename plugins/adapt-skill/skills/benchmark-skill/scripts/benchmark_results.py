@@ -5,6 +5,7 @@ import json
 import os
 import re
 from collections import Counter, defaultdict
+from copy import deepcopy
 from datetime import datetime
 from itertools import combinations
 from pathlib import Path
@@ -97,7 +98,21 @@ def _recorded_verdict(record, job, key, rules):
     return "unverified"
 
 
-def _completed(record, job, case_digest, variant, environment):
+def _belongs_to_run(record, job, manifest):
+    try:
+        variant = manifest["variants"][job.variant]
+        return (
+            record["run_id"] == manifest["run_id"]
+            and record["input_sha256"] == manifest["cases"][job.case]["input_sha256"]
+            and record["variant_sha256"] == variant["sha256"]
+            and record["mount_sha256"] == variant["mount_sha256"]
+            and record["environment_sha256"] == manifest["environments"][job.case]["reuse_sha256"]
+        )
+    except (KeyError, TypeError):
+        return False
+
+
+def _completed(record, job):
     try:
         start, end = (datetime.fromisoformat(record[key]) for key in ("start", "end"))
         response = record["final_response"]
@@ -108,58 +123,48 @@ def _completed(record, job, case_digest, variant, environment):
             and isinstance(record.get("session"), str) and bool(record["session"])
             and record.get("actual_model", job.model) == job.model
             and record.get("actual_effort", job.effort) == job.effort
-            and record["input_sha256"] == case_digest
-            and record["variant_sha256"] == variant["sha256"]
-            and record["mount_sha256"] == variant["mount_sha256"]
-            and record["environment_sha256"] == environment
-            and _record_intact(record, record["attempt_sha256"])
         )
     except (KeyError, TypeError, ValueError):
         return False
 
 
 class _Archive:
-    def __init__(self, path, current_dir):
+    def __init__(self, path, benchmark):
         self.path = Path(path).resolve(strict=True)
-        if self.path == current_dir:
+        if self.path == benchmark.run_dir:
             raise ValueError("select a prior benchmark archive")
-        self.current_dir = current_dir
-        self.current = _read_object(current_dir / "environment.json")
+        self.current_dir = benchmark.run_dir
+        self.current = benchmark.manifest
         self.attempts = defaultdict(list)
-        try:
-            self.saved = _read_object(self.path / "environment.json")
-            for job, source, record in _attempts(self.path):
-                self.attempts[job.case, job.model, job.effort, job.repetition].append(
-                    (job, source, record)
-                )
-        except (KeyError, OSError, TypeError, ValueError):
-            self.saved = {}
+        for job, source, record in _attempts(self.path):
+            self.attempts[job.case, job.model, job.effort, job.repetition].append((job, source, record))
 
     def matching_attempts(self, job):
         case = self.current["cases"][job.case]
         variant = self.current["variants"][job.variant]
         environment = self.current["environments"][job.case].get("reuse_sha256")
         try:
-            saved_case = self.saved["cases"][job.case]
+            saved = _read_object(self.path / "environment.json")
+            saved_case = saved["cases"][job.case]
             if (
-                not environment or environment != self.saved["environments"][job.case]["reuse_sha256"]
-                or self.current["timeout"] != self.saved["timeout"]
+                not environment or environment != saved["environments"][job.case]["reuse_sha256"]
+                or self.current["timeout"] != saved["timeout"]
                 or case["input_sha256"] != saved_case["input_sha256"]
-                or [job.model, job.effort] not in self.saved["pairs"]
+                or [job.model, job.effort] not in saved["pairs"]
+                or job.repetition > saved["repetitions"].get(job.case, 1)
             ):
                 return []
             for root, snapshot in ((self.path, saved_case), (self.current_dir, case)):
                 _case_files(root, job.case, snapshot)
             matches = []
-            if job.repetition > self.saved["repetitions"].get(job.case, 1):
-                return []
             for saved_job, source, record in self.attempts[job.case, job.model, job.effort, job.repetition]:
-                saved_variant = self.saved["variants"][saved_job.variant]
+                saved_variant = saved["variants"][saved_job.variant]
                 if saved_variant["sha256"] != variant["sha256"]:
                     continue
                 if (
-                    _completed(record, job, case["input_sha256"], saved_variant, environment)
-                    and _source_intact(source, record["attempt_sha256"])
+                    _belongs_to_run(record, saved_job, saved)
+                    and _completed(record, job)
+                    and _source_intact(source, record.get("attempt_sha256"))
                 ):
                     matches.append((source, record))
             return matches
@@ -175,7 +180,7 @@ class Results:
         self.jobs = benchmark.jobs
         self.rules = benchmark.rules
         self._archive = (
-            _Archive(approved_archive, benchmark.run_dir) if approved_archive is not None else None
+            _Archive(approved_archive, benchmark) if approved_archive is not None else None
         )
         self._reused = {}
 
@@ -202,21 +207,22 @@ class Results:
             gap = "Multiple verified attempts for the same repetition" if verified else "No compatible verdict"
             result = {"status": "missing", "verdicts": planned, "gap": gap}
             self._reused[identity] = (None, result, None)
-            return result
+            return deepcopy(result)
         path, record, verdicts = verified[0]
         if any(source == path and other != identity for other, (source, _, _) in self._reused.items()):
             result = {"status": "missing", "verdicts": planned,
                       "gap": "Original attempt already used for another job"}
             self._reused[identity] = (None, result, None)
-            return result
+            return deepcopy(result)
         result = {**record, "verdicts": planned | verdicts}
         del result["attempt_sha256"]
         self._reused[identity] = (path, result, record["attempt_sha256"])
-        return result
+        return deepcopy(result)
 
     def write_report(self, rows=()):
         """Summarize every attempt and each unmeasured job in the current plan."""
         root = self._benchmark.run_dir
+        manifest = self._benchmark.manifest
         outcomes = dict(rows)
         fresh = defaultdict(list)
         for job, path, record in _attempts(root):
@@ -225,14 +231,17 @@ class Results:
         for job in self.jobs:
             if self._archive and job in self._reused:
                 source, result, checksum = self._reused[job]
-                if source and not _source_intact(source, checksum):
+                if source and not any(
+                    path == source and record["attempt_sha256"] == checksum
+                    for path, record in self._archive.matching_attempts(job)
+                ):
                     source = None
                     result = {**result, "status": "missing", "usage": None,
-                              "gap": "Original attempt is missing or changed"}
+                              "gap": "Original attempt or its inputs are missing or changed"}
                 records.append(_row(root, job, source, result, "reused" if source else "gap"))
             elif fresh[job] and not self._archive:
                 for source, result in fresh[job]:
-                    result = _fresh_result(job, result, self.rules[job.case])
+                    result = _fresh_result(job, result, self.rules[job.case], manifest)
                     records.append(_row(root, job, source, result, "current"))
             else:
                 verdicts = outcomes.get(job, dict.fromkeys(self.rules[job.case], "unverified"))
@@ -242,12 +251,18 @@ class Results:
         _write_reports(root, records, self._archive)
 
 
-def _fresh_result(job, record, rules):
+def _fresh_result(job, record, rules, manifest):
     if not _record_intact(record, record.get("attempt_sha256")):
-        return {**record, "status": "invalid", "verdicts": dict.fromkeys(rules, "unverified"),
+        return {**record, "status": "invalid", "usage": None, "verdicts": dict.fromkeys(rules, "unverified"),
                 "gap": "Attempt checksum is missing or changed"}
+    if not _belongs_to_run(record, job, manifest):
+        return {**record, "status": "invalid", "usage": None, "verdicts": dict.fromkeys(rules, "unverified"),
+                "gap": "Attempt does not match the prepared run"}
     if record["status"] != "completed":
         return record
+    if not _completed(record, job):
+        return {**record, "status": "invalid", "usage": None, "verdicts": dict.fromkeys(rules, "unverified"),
+                "gap": "Attempt lacks verified completion metadata"}
     declared = record["verdicts"]
     verdicts = {
         key: "skipped" if declared.get(key) == "skipped" else _recorded_verdict(record, job, key, parts)

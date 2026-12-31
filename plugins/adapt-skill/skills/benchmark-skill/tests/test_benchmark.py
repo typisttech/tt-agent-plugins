@@ -1191,7 +1191,7 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
                 with (plan.run_dir / "results.csv").open(newline="") as output:
                     row, = csv.DictReader(output)
                 self.assertEqual(json.loads(row["verdicts"]), {"overall": "unverified"})
-                self.assertEqual(row["output_tokens"], "2")
+                self.assertEqual(row["output_tokens"], "2" if rehashed else "")
                 self.assertEqual(row["evidence"], f"attempts/{path.name}")
                 self.assertTrue(row["note"])
 
@@ -1227,6 +1227,61 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         results = Results(b.prepare(current), approved_archive=old.run_dir)
         self.assertEqual(results.run(results.jobs[0])["status"], "completed")
         self.assertEqual(len(self.inference), 1)
+
+    def test_fresh_report_rejects_an_intact_attempt_from_another_run(self):
+        self.fake_inference(lambda *_: completion(usage={"output_tokens": 2}))
+        old = self.plan(MANUAL, manual=lambda *_: ("pass", "Audience headings present"))
+        path = self.recorded(b.prepare(old).run(old.jobs[0]))
+        for name, prompt in (("matching", "Improve the draft."), ("changed", "Change the draft.")):
+            with self.subTest(name=name):
+                current = self.plan(MANUAL, run_dir=self.root / name, prompt=prompt)
+                results = Results(b.prepare(current))
+                shutil.copyfile(path, current.run_dir / "attempts" / path.name)
+                results.write_report()
+                with (current.run_dir / "results.csv").open(newline="") as output:
+                    row, = csv.DictReader(output)
+                self.assertEqual(row["status"], "invalid")
+                self.assertEqual(row["output_tokens"], "")
+                self.assertIn("does not match the prepared run", row["note"])
+        self.assertEqual(len(self.inference), 1)
+
+    def test_report_keeps_usage_from_an_intact_failed_execution(self):
+        self.fake_inference(lambda *_: jsonl(
+            {"type": "thread.started", "thread_id": "failed-session"},
+            {"type": "turn.failed", "usage": {"output_tokens": 4}},
+        ))
+        plan = self.plan(MANUAL)
+        results = Results(b.prepare(plan))
+        self.assertEqual(results.run(results.jobs[0])["status"], "invalid")
+        results.write_report()
+        with (plan.run_dir / "results.csv").open(newline="") as output:
+            row, = csv.DictReader(output)
+        self.assertEqual(row["output_tokens"], "4")
+        self.assertEqual(json.loads(row["verdicts"]), {"overall": "unverified"})
+
+    def test_reused_report_is_independent_of_caller_edits_and_rechecks_inputs(self):
+        self.fake_inference(lambda *_: completion(usage={"output_tokens": 4}))
+        old = self.plan(MANUAL, manual=lambda *_: ("fail", "Draft lacks audience headings"))
+        b.prepare(old).run(old.jobs[0])
+        current = self.plan(MANUAL, run_dir=self.root / "current")
+        results = Results(b.prepare(current), approved_archive=old.run_dir)
+        outcome = results.run(results.jobs[0])
+        outcome["verdicts"]["overall"] = "pass"
+        outcome["usage"]["output_tokens"] = 10000
+        results.write_report()
+        csv_path = current.run_dir / "results.csv"
+        with csv_path.open(newline="") as output:
+            row, = csv.DictReader(output)
+        self.assertEqual(row["output_tokens"], "4")
+        self.assertEqual(json.loads(row["verdicts"]), {"overall": "fail"})
+        (old.run_dir / "fixtures" / "sample.json").write_text("{}")
+        results.write_report()
+        with csv_path.open(newline="") as output:
+            row, = csv.DictReader(output)
+        self.assertEqual(row["status"], "missing")
+        self.assertEqual(row["output_tokens"], "")
+        self.assertEqual(json.loads(row["verdicts"]), {"overall": "unverified"})
+        self.assertIn("inputs are missing or changed", row["note"])
 
     def test_token_usage_distinguishes_zero_unknown_and_inconsistent_counts(self):
         self.assertEqual(token_usage({"input_tokens": 19, "cached_input_tokens": 0,
