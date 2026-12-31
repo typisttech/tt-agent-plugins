@@ -338,15 +338,23 @@ class Results:
             records.extend(fresh_rows)
             if self._archive and job in self._reused:
                 source, result, checksum = self._reused[job]
+                active = tuple(key for key, verdict in result["verdicts"].items() if verdict != "skipped")
+                verified, issue = self._archive.verified_attempts(job, self.rules[job.case], active)
+                conflicting = len(verified) > 1
                 if source:
-                    active = tuple(key for key, verdict in result["verdicts"].items() if verdict != "skipped")
-                    verified, issue = self._archive.verified_attempts(job, self.rules[job.case], active)
                     if len(verified) != 1 or (verified[0][0], verified[0][1]["attempt_sha256"]) != (source, checksum):
-                        gap = issue or ("Multiple verified attempts for the same repetition" if len(verified) > 1
+                        gap = issue or ("Multiple verified attempts for the same repetition" if conflicting
                                         else "Original attempt or its inputs are missing or changed")
                         source = None
                         result = {**result, "status": "missing", "usage": None, "gap": gap}
-                if not source and _covers_gap(fresh_rows, result["verdicts"]):
+                elif issue:
+                    result = {**result, "gap": issue}
+                if conflicting:
+                    for path, attempt, verdicts in verified:
+                        historic = {**attempt, "verdicts": verdicts}
+                        records.append(_row(root, job, path, historic, "archive"))
+                    result = {**result, "gap": "Multiple verified attempts for the same repetition"}
+                elif not source and _covers_gap(fresh_rows, result["verdicts"]):
                     result = {**result, "status": "resolved", "gap": f"Fresh result covers archive gap. {result['gap']}"}
                 records.append(_row(root, job, source, result, "reused" if source else "gap"))
             elif not fresh[job]:
@@ -368,7 +376,7 @@ def _covers_gap(rows, verdicts):
 
 
 def _fresh_result(job, record, rules, manifest, manifest_sha256, registered, inputs_issue):
-    issue = inputs_issue
+    issue = None
     if not _record_intact(record, record.get("attempt_sha256")):
         issue = "Attempt checksum is missing or changed"
     elif not _belongs_to_run(record, job, manifest, manifest_sha256):
@@ -378,6 +386,9 @@ def _fresh_result(job, record, rules, manifest, manifest_sha256, registered, inp
     if issue:
         return {**record, "status": "invalid", "usage": None, "verdicts": dict.fromkeys(rules, "unverified"),
                 "gap": issue}
+    if inputs_issue:
+        verdicts = {key: "skipped" if record["verdicts"].get(key) == "skipped" else "unverified" for key in rules}
+        return {**record, "status": "invalid", "verdicts": verdicts, "gap": inputs_issue}
     if record["status"] != "completed":
         return record
     if not _completed(record, job):
@@ -453,7 +464,7 @@ def _write_reports(root, records, archive, variant_order, manifest_intact):
         configuration = (row["model"], row["effort"], row["variant"], row["origin"])
         quality[(*configuration, row["repetition"])].update(row["verdicts"].values())
         for key, verdict in row["verdicts"].items():
-            coverage[(*configuration, row["case"], key)][verdict] += 1
+            coverage[(row["model"], row["effort"], row["variant"], row["case"], key)][verdict] += 1
         if row["attempt_id"] and row["origin"] in {"current", "reused"}:
             usage[configuration].append(row)
     for keys, counts in sorted(quality.items()):
@@ -479,7 +490,7 @@ def _write_reports(root, records, archive, variant_order, manifest_intact):
     lines += ["", "## Measured token usage", "",
               "Each cell shows the sum of available counts and the number of attempts with a count. "
               "Current totals include recorded usage from invalid attempts. "
-              "Reused totals describe the original attempts.", "",
+              "Reused totals cover accepted archived attempts.", "",
               "| Model | Effort | Variant | Origin | Attempts | Cached input | Uncached input | Output |",
               "| --- | --- | --- | --- | ---: | ---: | ---: | ---: |"]
     for keys, attempts in sorted(usage.items()):
@@ -506,7 +517,8 @@ def _matched_outcomes(records, variant_order):
             for key in left.keys() & right.keys():
                 if len(left[key]) == len(right[key]) == 1:
                     first, second = left[key][0], right[key][0]
-                    by_origin[first["origin"], second["origin"]].append((first, second))
+                    if "archive" not in (first["origin"], second["origin"]):
+                        by_origin[first["origin"], second["origin"]].append((first, second))
             for (first_origin, second_origin), pairs in sorted(by_origin.items()):
                 origin = first_origin if first_origin == second_origin else f"{first_origin} to {second_origin}"
                 values = (*configuration, origin, before, after, *_compare_pairs(pairs))

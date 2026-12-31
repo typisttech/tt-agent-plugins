@@ -80,7 +80,7 @@ The callback `review_answer(criterion_id, component, work, final_response)` retu
 
 The [results driver](../scripts/benchmark_results.py) checks the case and grader snapshots against their hashes. Reuse requires matching model, effort, installation, runtime fingerprint, and repetition. The fingerprint covers the executables and output of capability checks and version probes on the case fixture. The attempt checksum covers the original response, evidence, and verdicts.
 
-Multiple eligible attempts for one repetition leave a gap. Labels for the same installation do not resolve that gap. An unreadable attempt can hide a conflicting verdict, so use archives with damaged records for historical context.
+Multiple eligible attempts for one repetition leave a gap. The report lists their verdicts and original attempt links as historical evidence. A fresh result leaves those conflicts visible. An unreadable attempt can hide a conflicting verdict, so use archives with damaged records for historical context.
 
 ## Write the report
 

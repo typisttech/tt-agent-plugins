@@ -1306,7 +1306,9 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         benchmark.run(old.jobs[0])
         results.write_report()
         with (current.run_dir / "results.csv").open(newline="") as output:
-            row, = csv.DictReader(output)
+            rows = list(csv.DictReader(output))
+        row, = [row for row in rows if row["origin"] == "gap"]
+        self.assertEqual(len([row for row in rows if row["origin"] == "archive"]), 2)
         self.assertEqual(row["status"], "missing")
         self.assertIn("Multiple verified attempts", row["note"])
         self.assertEqual(results.run(results.jobs[0])["status"], "missing")
@@ -1489,7 +1491,9 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.assertIn("| mock | low | drafting | current | 1 | unknown | unknown | 7 (1/1) |", report)
 
     def test_fresh_report_rechecks_frozen_inputs_and_published_manifest(self):
-        self.fake_inference(lambda *_: completion())
+        self.fake_inference(lambda *_: completion(usage={
+            "input_tokens": 20, "cached_input_tokens": 4, "output_tokens": 7,
+        }))
         plan = self.plan(MANUAL, manual=lambda *_: ("pass", "Audience headings present"))
         results = Results(b.prepare(plan))
         results.run(plan.jobs[0])
@@ -1502,6 +1506,8 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             row, = csv.DictReader(output)
         self.assertEqual(row["status"], "invalid")
         self.assertIn("Frozen case inputs", row["note"])
+        self.assertEqual([row[key] for key in ("cached_input_tokens", "uncached_input_tokens", "output_tokens")],
+                         ["4", "16", "7"])
         fixture_path.write_bytes(fixture)
         manifest_path.unlink()
         results.write_report()
@@ -1510,6 +1516,42 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.assertEqual(json.loads(row["verdicts"]), {"overall": "unverified"})
         self.assertIn("configuration is missing", row["note"])
         self.assertNotIn("(environment.json)", (plan.run_dir / "report.md").read_text())
+
+    def test_fresh_pass_does_not_hide_conflicting_historical_failure(self):
+        self.fake_inference(lambda *_: completion())
+        evidence = iter((("fail", "Audience headings absent"), ("pass", "Audience headings present")))
+        old = self.plan(MANUAL, manual=lambda *_: next(evidence))
+        archived = b.prepare(old)
+        for _ in range(2):
+            archived.run(old.jobs[0])
+        current = self.plan(MANUAL, run_dir=self.root / "current",
+                            manual=lambda *_: ("pass", "Audience headings present"))
+        benchmark = b.prepare(current)
+        results = Results(benchmark, approved_archive=old.run_dir)
+        self.assertEqual(results.run(results.jobs[0])["status"], "missing")
+        benchmark.run(current.jobs[0])
+        results.write_report()
+        with (current.run_dir / "results.csv").open(newline="") as output:
+            rows = list(csv.DictReader(output))
+        historical = [row for row in rows if row["origin"] == "archive"]
+        self.assertEqual({json.loads(row["verdicts"])["overall"] for row in historical}, {"pass", "fail"})
+        self.assertTrue(all((current.run_dir / row["evidence"]).is_file() for row in historical))
+        self.assertNotIn("resolved", {row["status"] for row in rows})
+
+    def test_repetition_coverage_combines_verified_outcomes_across_origins(self):
+        self.fake_inference(lambda *_: completion())
+        old = self.plan(MANUAL, manual=lambda *_: ("fail", "Audience headings absent"))
+        b.prepare(old).run(old.jobs[0])
+        current = self.plan(MANUAL, run_dir=self.root / "current", repetitions={"sample": 2},
+                            manual=lambda *_: ("pass", "Audience headings present"))
+        benchmark = b.prepare(current)
+        results = Results(benchmark, approved_archive=old.run_dir)
+        self.assertEqual(results.run(current.jobs[0])["status"], "completed")
+        benchmark.run(current.jobs[1])
+        results.write_report()
+        report = (current.run_dir / "report.md").read_text()
+        self.assertIn("Mixed verdicts for mock / low / baseline / sample / overall", report)
+        self.assertNotIn("Fewer than two verified verdicts", report)
 
     def test_token_usage_distinguishes_zero_unknown_and_inconsistent_counts(self):
         self.assertEqual(token_usage({"input_tokens": 19, "cached_input_tokens": 0,
