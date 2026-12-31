@@ -204,7 +204,7 @@ def install(root: Path, sources: tuple[Path, ...], validate, *, grading_inputs=(
     identities.sort(key=lambda entry: entry["installed"])
     identities_by_path = {entry["installed"]: entry["sha256"] for entry in identities}
     return tuple(mounts), {
-        "sha256": digest(canonical([config_text, identities_by_path])),
+        "sha256": digest(canonical([config_text, stat.S_IMODE(config.stat().st_mode), identities_by_path])),
         "mount_sha256": _mount_fingerprint(mounts),
         "sources": identities,
         "checks": checks.copy(),

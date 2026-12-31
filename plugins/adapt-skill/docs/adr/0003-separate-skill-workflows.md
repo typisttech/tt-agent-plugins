@@ -42,7 +42,7 @@ Give each pruning recommendation an ID such as `P1`, the instruction and its sou
 
 Present a static review in conversation unless the user requests a file or a benchmark run accompanies it. Save benchmark reports under `evals/runs/` at the evaluated plugin root or, for a standalone skill, at the skill root. During adaptation, store cases and run history under the destination's `evals/` directory and leave upstream sources unchanged. Exclude evaluation artifacts from benchmark installations.
 
-Automatically compare current results with compatible historical runs without additional inference. Match cases, configurations and grading rules. Flag coverage changes and incompatible measurements. Comparing history does not authorize substituting old results for fresh attempts.
+See [reuse one original archive](0005-reuse-one-original.md) for historical results.
 
 Keep the original recommendations and benchmark records intact. Record the user's selections and the edits actually applied separately, using the recommendation IDs.
 

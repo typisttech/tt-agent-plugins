@@ -1,14 +1,12 @@
 ## Confirm the benchmark plan
 
-Summarize coverage, untestable instructions, model configurations in order and estimated job count before launch. Offer case inspection and edits without requiring detailed review. List available model IDs and supported efforts for unresolved choices. Offer the selected model configurations and dated previous settings as options. Ask the user to confirm every model and reasoning effort pair in execution order before each live run, including reruns. Wait for confirmation.
+Summarize coverage, untestable instructions, model configurations in order and estimated job count before launch. Offer case inspection and edits without requiring detailed review. List available model IDs and supported efforts for unresolved choices. Offer the selected model configurations and dated previous settings as options. Agree on the requested plan before checking history.
 
 Run matched jobs for every selected installation and model configuration. Use sequential elimination only for explicit pruning cases. After the first verified failure, skip that criterion on later baseline jobs. Continue independent criteria. Resolve all baselines before running other variants. Skip jobs with no remaining criteria.
 
 Design [realistic tasks and graders](case-design.md) before running. Map each meaningful instruction to at least one criterion. Group independent criteria in realistic tasks and reuse compatible cases and graders across test types. Keep domain-specific cases, fixtures, capability requirements and grading logic with the evaluated project.
 
 For reruns, offer the archived inputs or the current suite if the choice is unclear. Treat history as reference material. Verify selected inputs against their recorded hashes before execution. Disclose missing or reconstructed inputs, including unpinned graders. Leave older runs intact. Never silently substitute current cases.
-
-Run fresh unless explicitly asked to reuse verified results matching configurations, inputs, fixtures, criteria and graders. Cite reused evidence and original timestamps.
 
 Pin revisions or content hashes before editing. Review third-party code. Use fresh sessions and identical disposable fixtures without secrets or external side effects.
 
@@ -24,6 +22,14 @@ Follow the [runner instructions](runner.md). Freeze the selected cases and grade
 
 Run controls once per distinct executable grader setup. Require an explicit verdict for the requested ID. Exercise a known passing input, an unknown ID and a known failing input where available. Record gaps. Block launch if controls fail.
 
+## Choose the evidence
+
+Default to a fresh baseline or impact evaluation. Check [history](runner.md#choose-one-source) in the project's runs directory. Offer matching originals by run ID and UTC time. Omit incompatible archives. Reject reuse if matching intact originals disagree on any verified criterion. Even a run with skips or gaps can block reuse. Only a complete original can supply results. Token differences alone do not conflict.
+
+- For fresh execution, confirm every model and reasoning effort pair in order. Wait for separate approval before each live run, including retries.
+- For reuse, wait for explicit authorization of one original. Recheck it against the full plan. Return the original report, run and attempt IDs, UTC times and evidence links. Label all measurements historical. Record no new benchmark usage or reports.
+- If the chosen archive changes or lacks coverage, offer a separately approved fresh run of the whole plan. Never combine archives, resume a run, fill gaps or regrade results.
+
 ## Run eligible jobs on demand
 
 The driver validates matching jobs and repetition counts and follows the confirmed order. Pruning supplies the active criteria. Record skips without preparing a job when no criteria remain.
@@ -34,17 +40,10 @@ Use the same prompt across installations. Grade the final response and workspace
 
 ## Interpret the evidence
 
-Compare matched outcome verdicts. A comparison with the empty baseline measures the impact of installing the skills and plugins. A comparison between revisions measures the impact of the change between them. State which installations the results cover and any gaps in the available verdicts.
+For each completed pair, compare the criteria with verified verdicts on both sides. Show skips and unverified criteria separately. Compare token usage only when both attempts evaluated the same criteria. A comparison with the empty baseline measures the impact of installing the skills and plugins. A comparison between revisions measures the impact of the change between them. State which installations the results cover and any gaps in the available verdicts.
 
 ## Archive the run
 
-Use the project’s evaluation directory, defaulting to `evals/` at the plugin or standalone skill root. During adaptation use the destination project and leave upstream files intact. Before launching, reserve a new directory under `runs/` inside the evaluation directory. Name the directory with UTC start time and a unique suffix. Keep it outside the runner’s view. Freeze inputs before any edits or execution, including uncommitted and generated inputs. Preserve prior runs.
+Follow the project's evaluation layout. By default use `evals/` at the plugin or standalone skill root. During adaptation use the destination project. Before preparation reserve a new `runs/<UTC-time>-<unique-suffix>/` outside the sandbox. Freeze the selected prompts, criteria, fixtures, project instructions, grader definitions and dependencies. Include uncommitted inputs and file modes. Exclude credentials, private traces and unrelated files.
 
-- `cases.md` — Snapshot only selected cases with stable IDs, one exact shared prompt per case, all grading criteria and fixture links. Keep IDs across edits and reordering. Give new cases new IDs.
-- `fixtures/` — Save each clean starting workspace as data, including local instructions, build inputs and pending changes. Use relative paths and preserve file modes when relevant. Include setup steps and seeds. Exclude credentials, private traces and unrelated files. Mark unavailable inputs and rerun limitations explicitly.
-- `checks/<id>/` — Freeze the case's grader, dependencies, configuration and rubric. Keep answers and checks outside the model's filesystem during inference.
-- `environment.json` — Preserve the benchmark plan, including the confirmed configuration order, pinned revisions or content hashes, Codex and tool versions, requested model/effort pairs and any actual settings reported by the CLI, UTC times, installation and isolation evidence, and per-case hashes.
-- `attempts/<attempt_id>.json` — Keep every recorded attempt including failures. Summarize them in `results.csv` for reporting. Link job, attempt and case IDs, skill variant, requested configuration, session ID and actual settings when available, ISO 8601 UTC start and finish, attempt status, criterion verdicts, observed usage and any replacement ID.
-- `report.md` — Link the snapshots and results. Summarize by model configuration, report attempt counts, verified failures, gaps, invalid attempts and skips. For repeated cases, show passes over verified verdicts by repetition and flag criteria that both passed and failed within the same variant and configuration. List criteria with fewer than two verified verdicts separately. Return results and limitations to the caller. Leave pruning decisions to the pruning workflow. Link this report in the response.
-
-Automatically compare compatible historical runs without extra inference. Check model configurations, pinned installations and the runner’s per-case fingerprints. Compare stable IDs, prompts, criteria, fixture hashes and grader hashes separately. Compare scores directly only for matching task inputs, grading and runtime conditions. Mark missing fingerprints as unknown. Treat cases outside a partial run as untested.
+Use [fresh](runner.md#choose-one-source) to write the archive once. Return the report link. Report measured cached input, uncached input and output per attempt. A missing counter stays unknown. Compare the same case, model, effort and repetition across variants. Count usage once per attempt even when several criteria share it. Keep historical usage, current usage and static size estimates separate.

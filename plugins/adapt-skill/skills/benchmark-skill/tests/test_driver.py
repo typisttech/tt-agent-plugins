@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from benchmark import Plan
-from benchmark_driver import Job, jobs, prune
+from benchmark_driver import Job, baseline_passes, jobs, prune
 
 
 class FakeBenchmark:
@@ -44,6 +44,21 @@ class DriverTests(unittest.TestCase):
         self.assertEqual(plan.jobs, first + tuple(replace(job, effort="low") for job in first))
         with self.assertRaises(FrozenInstanceError):
             plan.jobs[0].active = ("one",)
+
+    def test_current_baseline_requirements_apply_to_every_attempt(self):
+        for risk, count in (("routine", 3), ("subtle", 5), ("high", 10)):
+            members = {str(i): ("key", str(i)) for i in range(count)}
+            plan = Plan(Path("run"), dict.fromkeys(members), {"baseline": ()},
+                        (("m", "low"), ("m", "high")), {"0": 2})
+            attempts = {job: completed(key="pass") for job in plan.jobs}
+            self.assertTrue(baseline_passes(plan, attempts, risk, members))
+            duplicate = dict(members, **{"0": ("key", "1")})
+            self.assertFalse(baseline_passes(plan, attempts, risk, duplicate))
+            for verdict in ("fail", "skipped", "unverified"):
+                attempts[plan.jobs[1]] = completed(key=verdict)
+                self.assertFalse(baseline_passes(plan, attempts, risk, members))
+            del attempts[plan.jobs[1]]
+            self.assertFalse(baseline_passes(plan, attempts, risk, members))
 
     def test_bad_matrix_inputs_are_rejected(self):
         plan = Plan(Path("run"), {"case": {}}, {"baseline": ()}, (("model", "low"),))

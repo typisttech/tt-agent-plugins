@@ -14,30 +14,45 @@ case = b.freeze(run_dir, "notes", "Draft release notes.", "Group by audience",
 plan = b.Plan(run_dir, {"notes": case}, {"baseline": (), "docs": (plugin_dir,)},
               pairs, validate=review_sources, manual=review_answer)
 benchmark = b.prepare(plan)
-for job in benchmark.jobs:
-    result = benchmark.run(job)
 ```
 
 In the fixture JSON file, `files` maps relative paths to UTF-8 text. Optional `modes` set permissions. Apply `working_tree_changes` after the base commit, using null for deletions. Declare sample `SKILL.md` files as `skill_inputs` outside discovery directories. Keep them independent of the installations under test. The runner rejects exact copies of an installed skill’s instructions anywhere in the fixture, including its Git base.
 
 For baseline-only runs use `{"baseline": ()}` and omit the validation callback. Otherwise `review_sources(staged_sources)` performs [static validation](../../../references/static-validation.md) and returns a verdict for each applicable group. Require passing `skills` and `resources` checks, plus `package` for plugins. Include all failures and keep the findings with the run. Never substitute unconditional passes.
 
-Use the ordered jobs captured at preparation. To change the schedule, prepare a new run. If several variants share one source directory, its staged contents must match in all of them. The driver checks that every selected configuration has matching cases, variants and numbered repetitions. Reject duplicate jobs, missing repetitions and variant labels that refer to different sources. A retry keeps the job identity and gets a new attempt ID. Set `repetitions={"notes": 3}` on the plan to run a case three times per configuration and variant.
+Use the ordered jobs captured at preparation. To change the schedule, prepare a new run. If several variants share one source directory, its staged contents must match in all of them. The driver checks that every selected configuration has matching cases, variants and numbered repetitions. Reject duplicate jobs, missing repetitions and variant labels that refer to different sources. Start a new run for a retry. Set `repetitions={"notes": 3}` on the plan to run a case three times per configuration and variant.
 
-For conditional pruning, use the [driver](../scripts/benchmark_driver.py) instead of the ordinary loop. The following example assumes a separate prepared plan with a baseline and three distinct cases with the listed criterion keys. Save the returned rows for the report, including skipped criteria and whole jobs that produced no attempt. Cases outside `pruning_cases` run in full.
+## Choose one source
+
+Use [benchmark_archive.py](../scripts/benchmark_archive.py) with the prepared plan. Inspect only direct siblings under the project runs directory.
 
 ```python
-from benchmark_driver import prune
+from benchmark_archive import fresh, history
+
+offers = history(benchmark)
+```
+
+Each offer maps an original run ID to its completion record digest. Check the original report for times. After the user authorizes one ID, call `history(benchmark, approved=(run_id, offers[run_id]))`. This checks the offers again and returns the original attempts keyed by job. On conflict or a changed selection, stop and offer a fresh run.
+
+Reuse requires the exact ordered plan, prompts, fixtures, criteria, grading definitions, controls, installations and runtime evidence. Match file and directory permissions for graders and installations. Require one completed attempt per job and verified evidence for every criterion. Match requested model and effort exactly. Missing actual settings stay unknown. Reject contradictory settings. Accept frozen manual and hybrid verdicts under the same rules as executable verdicts. Never call a grader on historical answers.
+
+For a separately approved fresh run, call `attempts = fresh(plan, benchmark)` once. For conditional pruning, use the following call instead. The example assumes a baseline and three distinct cases.
+
+```python
+from benchmark_driver import baseline_passes
 
 audience = {
     "release": ("group", "feature"),
     "migration": ("audience", "upgrade"),
     "hotfix": ("group", "bugfix"),
 }
-rows = prune(plan, benchmark, pruning_cases=audience, groups=[("routine", audience)])
+attempts = fresh(plan, benchmark, pruning_cases=audience, groups=[("routine", audience)])
+passed = baseline_passes(benchmark, attempts, "routine", audience)
 ```
 
-For each shared criterion supply its risk (`routine`, `subtle`, `high`) and a mapping from every related case ID to its (local criterion key, scenario ID) tuple. Include them all in `pruning_cases`. Assign rewordings and duplicates the same scenario ID so failures count and passes add no scenarios. Check distinctness before launch and archive the mapping. Leave protected criteria ungrouped. Follow [pruning thresholds](../../prune-skill/SKILL.md#decide-each-behavior). The driver compares ungrouped, high-risk and insufficiently tested criteria across installations. Any gap or failure retains the whole group. Only verified failures skip later baseline configurations.
+For each shared criterion supply its risk (`routine`, `subtle`, `high`) and a mapping from every related case ID to its (local criterion key, scenario ID) tuple. Include them all in `pruning_cases`. Assign rewordings and duplicates the same scenario ID so failures count and passes add no scenarios. Check distinctness before launch. Keep the current mapping in the pruning decision record. Apply `baseline_passes` to fresh or authorized original attempts. A pass establishes coverage only. Leave protected criteria ungrouped. Follow [pruning thresholds](../../prune-skill/SKILL.md#decide-each-behavior). The driver compares ungrouped, high-risk and insufficiently tested criteria across installations. Any gap or failure retains the whole group. Only verified failures skip later baseline configurations.
+
+## Prepare installations
 
 | Input to preparation | Work shared within one run |
 | --- | --- |
@@ -69,4 +84,6 @@ The callback `review_answer(criterion_id, component, work, final_response)` retu
 
 ## Record results
 
-Inspect `environment.json` before launch. The host driver must keep prepared files unchanged. The runner checks the prepared Codex executables and installation metadata before launch and mounts the files read-only inside the sandbox. Concurrent host edits during execution can still affect the result. The runner saves each attempt under `attempts/` and returns its record. Use `status`, `verdicts`, `components` and the recorded job identity for the report. Failed executions retain available session and model metadata and contribute no scores. A retry creates a fresh attempt. Compare history using the archived inputs and results. Never pair an old response with a new workspace.
+Inspect `environment.json` before launch. The host driver must keep prepared files unchanged. The runner checks the prepared Codex executables and installation metadata before launch and mounts the files read-only inside the sandbox. Concurrent host edits during execution can still affect the result. The runner saves each attempt under `attempts/`. Failed executions retain available session and model metadata and contribute no scores.
+
+The driver writes one row per job in `results.csv`, including skips. The [report writer](../scripts/benchmark_archive.py) links evidence in `report.md` and summarizes outcomes and measured usage. `complete.json` binds the original run ID and finish time to the file hashes. Treat the archive as read-only. Only use trusted originals. The hashes detect changes to the recorded files but cannot authenticate their author.
