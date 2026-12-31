@@ -49,16 +49,19 @@ class DriverTests(unittest.TestCase):
         for risk, count in (("routine", 3), ("subtle", 5), ("high", 10)):
             members = {str(i): ("key", str(i)) for i in range(count)}
             plan = Plan(Path("run"), dict.fromkeys(members), {"baseline": ()},
-                        (("m", "low"), ("m", "high")), {"0": 2})
+                        (("m", "low"), ("m", "high"), ("n", "high")), {"0": 2})
             attempts = {job: completed(key="pass") for job in plan.jobs}
             self.assertTrue(baseline_passes(plan, attempts, risk, members))
             duplicate = dict(members, **{"0": ("key", "1")})
             self.assertFalse(baseline_passes(plan, attempts, risk, duplicate))
-            for verdict in ("fail", "skipped", "unverified"):
-                attempts[plan.jobs[1]] = completed(key=verdict)
-                self.assertFalse(baseline_passes(plan, attempts, risk, members))
-            del attempts[plan.jobs[1]]
-            self.assertFalse(baseline_passes(plan, attempts, risk, members))
+            for job in (plan.jobs[1], plan.jobs[-1]):
+                for verdict in ("fail", "skipped", "unverified"):
+                    with self.subTest(risk=risk, job=job, verdict=verdict):
+                        changed = {**attempts, job: completed(key=verdict)}
+                        self.assertFalse(baseline_passes(plan, changed, risk, members))
+                missing = attempts.copy()
+                del missing[job]
+                self.assertFalse(baseline_passes(plan, missing, risk, members))
 
     def test_bad_matrix_inputs_are_rejected(self):
         plan = Plan(Path("run"), {"case": {}}, {"baseline": ()}, (("model", "low"),))

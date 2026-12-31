@@ -17,3 +17,9 @@ See the [glossary map](GLOSSARY-MAP.md) for plugin terminology and design decisi
 The [marketplace catalog](.agents/plugins/marketplace.json) lists installation paths.
 
 For Adapt Skill, install [Skill Creator](https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator) for writing skills, [Plugin Creator](https://github.com/openai/plugins/tree/main/.agents/skills/plugin-creator) for packaging, and [Plugin Eval](https://github.com/openai/plugins/tree/main/plugins/plugin-eval) for static checks. All three are optional.
+
+## Local checks
+
+The aggregate and `check:pruning` run offline integration tests on Linux. They require Bubblewrap and standalone Codex with `codex-code-mode-host` and `codex-exec-server` beside the executable.
+
+Run `mise run check` with Git and Python 3.11 or later. Run `mise run check:pruning` for pruning policy and offline behavior tests or `mise run check:docs` for documentation durability. Review ambiguous references and approval decisions by hand.
