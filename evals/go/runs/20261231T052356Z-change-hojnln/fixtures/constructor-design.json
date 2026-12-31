@@ -1,0 +1,7 @@
+{
+  "files": {
+    "go.mod": "module example.com/demo\n\ngo 1.27\n",
+    "main.go": "package main\n\nfunc main() {}\n"
+  },
+  "working_tree_changes": {}
+}

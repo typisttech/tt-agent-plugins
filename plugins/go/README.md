@@ -6,23 +6,23 @@ Typist Tech’s Go engineering conventions for Codex. After [adding the marketpl
 codex plugin add go@tt-agent-plugins
 ```
 
-Ask for the task in ordinary language or name a skill directly.
+Ask in ordinary language or invoke [`$go:go`](skills/go/SKILL.md). You can [combine workflows](docs/adr/0002-one-go-skill.md) in one request, such as fixing a shutdown race and adding a regression test.
 
-| Skill | Example request |
+| Workflow | Example request |
 | --- | --- |
-| [write-go](skills/write-go/SKILL.md) | Add a cancellation-aware batch importer. |
-| [design-go](skills/design-go/SKILL.md) | Design a Go API for the importer and show what a caller sees. |
-| [review-go](skills/review-go/SKILL.md) | Review this Go diff for compatibility risks. |
-| [test-go](skills/test-go/SKILL.md) | Add parallel subtests and CLI integration coverage. |
-| [debug-go](skills/debug-go/SKILL.md) | Find why this goroutine blocks during shutdown. |
-| [optimize-go](skills/optimize-go/SKILL.md) | Measure and reduce allocations in the parser. |
-| [modernize-go](skills/modernize-go/SKILL.md) | Update this package to current idioms within its declared Go version. |
+| [Write](skills/go/SKILL.md#write) | Add a cancellation-aware batch importer. |
+| [Design](skills/go/SKILL.md#design) | Design a Go API for the importer and show what a caller sees. |
+| [Review](skills/go/SKILL.md#review) | Review this Go diff for compatibility risks. |
+| [Test](skills/go/SKILL.md#test) | Add parallel subtests and CLI integration coverage. |
+| [Debug](skills/go/SKILL.md#debug) | Find why this goroutine blocks during shutdown. |
+| [Optimize](skills/go/SKILL.md#optimize) | Measure and reduce allocations in the parser. |
+| [Modernize](skills/go/SKILL.md#modernize) | Update this package to current idioms within its declared Go version. |
 
 ## Shared guidance
 
-All skills start with [project rules](references/project.md) for dependency approval, compatibility and verification. For Go 1.26 and later, they use [go fix](https://go.dev/blog/gofix) for mechanical modernization and check [library behavior](references/stdlib.md) before accepting changes. See the [decision](docs/adr/0001-go-fix.md). Keep the plugin together when installing. Individual skill directories depend on the sibling references directory.
+The skill starts with [project rules](skills/go/references/project.md) for dependency approval, compatibility and verification. For Go 1.26 and later, it uses [go fix](https://go.dev/blog/gofix) for mechanical modernization and checks [library behavior](skills/go/references/stdlib.md) before accepting changes. See the [decision](docs/adr/0001-go-fix.md).
 
-The guides favor narrow [package visibility](references/design.md), deliberate [error contracts](references/errors.md) and explicit [goroutine lifetimes](references/concurrency.md). Service work draws on [HTTP](references/http.md) and [logging](references/logging.md). Use [testing](references/testing.md), [diagnostics](references/debugging.md) and [measurement](references/performance.md) for verification and investigation.
+The guides favor narrow [package visibility](skills/go/references/design.md), deliberate [error contracts](skills/go/references/errors.md) and explicit [goroutine lifetimes](skills/go/references/concurrency.md). Service work draws on [HTTP](skills/go/references/http.md) and [logging](skills/go/references/logging.md). Use [testing](skills/go/references/testing.md), [diagnostics](skills/go/references/debugging.md) and [measurement](skills/go/references/performance.md) for verification and investigation.
 
 See [evaluation cases](../../evals/go/cases.md) and [sources and changes](SOURCES.md).
 

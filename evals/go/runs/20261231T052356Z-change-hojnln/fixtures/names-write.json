@@ -1,0 +1,6 @@
+{
+  "files": {
+    "go.mod": "module example.org/test\n\ngo 1.26\n",
+    "parse.go": "package sample\n\ntype recordSet struct{}\nfunc (recordSet) parseCSV(s string) []string { if s==\"\" {return nil}; return []string{s} }\n"
+  }
+}

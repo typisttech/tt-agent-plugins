@@ -1,0 +1,8 @@
+{
+  "files": {
+    "counter.go": "package demo\n\ntype Counter struct{ value int }\n\nfunc (c *Counter) Inc()       { c.value++ }\nfunc (c *Counter) Value() int { return c.value }\n",
+    "counter_test.go": "package demo\n\nimport (\n\t\"sync\"\n\t\"testing\"\n)\n\nfunc TestConcurrentIncrements(t *testing.T) {\n\tvar c Counter\n\tvar wg sync.WaitGroup\n\tfor range 2 {\n\t\twg.Go(func() {\n\t\t\tfor range 10000 {\n\t\t\t\tc.Inc()\n\t\t\t}\n\t\t})\n\t}\n\twg.Wait()\n\tif got := c.Value(); got != 20000 {\n\t\tt.Fatalf(\"got %d, want 20000\", got)\n\t}\n}\n",
+    "go.mod": "module example.com/demo\n\ngo 1.27\n"
+  },
+  "working_tree_changes": {}
+}
