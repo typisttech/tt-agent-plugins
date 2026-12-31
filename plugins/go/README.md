@@ -6,7 +6,7 @@ Typist Tech’s Go engineering conventions for Codex. After [adding the marketpl
 codex plugin add go@tt-agent-plugins
 ```
 
-Ask in ordinary language or invoke [`$go:go`](skills/go/SKILL.md). Version 0.3.0 [combines seven workflows in one skill](docs/adr/0002-one-go-skill.md). Replace former skill invocations with `$go:go` and describe the task. Combine workflows in one request, such as fixing a shutdown race and adding a regression test.
+Ask in ordinary language or invoke [`$go:go`](skills/go/SKILL.md). You can [combine workflows](docs/adr/0002-one-go-skill.md) in one request, such as fixing a shutdown race and adding a regression test.
 
 | Workflow | Example request |
 | --- | --- |

@@ -8,11 +8,9 @@ A request to diagnose the race leaves files unchanged. A request to fix it also 
 
 ## What changed in 0.3.0
 
-| Approved changes | Decision |
-| --- | --- |
-| C1, C3, C4 | Use one description. Remove routing between former skill names and exclusions that only separated those skills. |
-| C2, C5 | Read project rules once and share guide links by topic. |
-| C6, C7, C8 | State verification, read-only scope and bug reproduction rules once. Keep task-specific safeguards such as checking suspected races before edits. |
+- Use one description. Remove routing between former skill names and exclusions that only separated those skills.
+- Read project rules once and share guide links by topic.
+- State verification, read-only scope and bug reproduction rules once. Keep task-specific safeguards such as checking suspected races before edits.
 
 Saved prompts that name a retired skill need to switch to `$go:go`. A single task now loads more instructions, even though the combined text is shorter than the seven original files together. We tightened the wording and kept the topic guides separate to limit that cost.
 
