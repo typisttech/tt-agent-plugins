@@ -1058,8 +1058,22 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         }
         session.attempt["events"].insert(1, {"type": "item.completed", "item": item})
         self.assertEqual(session.check(session.rows)["activation"]["example"], "unverified")
+        retry = row("response_item", type="function_call", call_id="retry", name="exec_command",
+                    arguments=json.dumps({"cmd": f"head -n 200 {path}"}))
+        reply = row("response_item", type="function_call_output", call_id="retry",
+                    output="Process exited with code 0\n" + session.skill.read_text())
+        retried = session.rows[:-1] + [retry, reply, session.rows[-1]]
+        self.assertEqual(session.check(retried)["activation"]["example"], "loaded")
         item["exit_code"] = 0
         self.assertEqual(session.check(session.rows)["activation"]["example"], "loaded")
+
+    def test_tool_read_requires_successful_read_operation(self):
+        session = self.session_trace()
+        for name, status in (("open", "failed"), ("write_file", "completed")):
+            with self.subTest(name=name):
+                session.rows[5]["payload"].update(name=name, arguments=json.dumps({"path": session.visible_path}))
+                session.rows[6]["payload"]["status"] = status
+                self.assertEqual(session.check(session.rows)["activation"]["example"], "unverified")
 
     def test_failed_read_followed_by_successful_backup(self):
         session = self.session_trace()

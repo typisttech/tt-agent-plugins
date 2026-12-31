@@ -100,14 +100,14 @@ def _shell_words(command):
     return words, True
 
 
-def _command_files(command, *, require_leading_cat=False):
+def _command_args(command, *, require_leading_cat=False):
     """Accept one identifiable file operand, preserving quoted filenames."""
     leading_cat = False
     try:
         if isinstance(command, str):
             command, leading_cat = _shell_words(command)
         if not isinstance(command, list) or not all(isinstance(arg, str) for arg in command):
-            return []
+            return [], None
         if (
             len(command) == 3
             and command[0] in ("bash", "sh", "/bin/bash", "/bin/sh", "/usr/bin/bash", "/usr/bin/sh")
@@ -115,44 +115,44 @@ def _command_files(command, *, require_leading_cat=False):
         ):
             command, leading_cat = _shell_words(command[2])
     except ValueError:
-        return []
+        return [], None
     if len(command) < 2 or (require_leading_cat and not leading_cat):
-        return []
+        return [], None
     program, *options, file = command
     name = Path(program).name
     if program not in (name, "/bin/" + name, "/usr/bin/" + name):
-        return []
+        return [], None
     if name == "cat" and options in ([], ["--"]):
-        return [file]
+        return [file], (name, *options)
     if name in ("head", "tail") and (
         not options or (len(options) == 2 and options[0] == "-n" and options[1].isdigit())
     ):
-        return [file]
+        return [file], (name, *options)
     if name == "sed" and len(options) == 2 and options[0] == "-n":
         if re.fullmatch(r"[0-9]+,(?:[0-9]+|\$)p", options[1]):
-            return [file]
-    return []
+            return [file], (name, *options)
+    return [], None
 
 
 def _request_args(request):
-    """Return candidate paths and whether they came from a shell command."""
+    """Return candidate paths and the shell program and options, if any."""
     try:
         data = json.loads(request)
     except json.JSONDecodeError:
         if request.startswith("/") and not re.match(r"^/(?:usr/)?bin/(?:cat|head|tail|sed|bash|sh)[ \t]", request):
-            return [request], False
-        return _command_files(request), True
+            return [request], None
+        return _command_args(request)
     if isinstance(data, dict):
         keys = data.keys() & {"cmd", "command", "path", "file_path"}
         if len(keys) != 1:
-            return [], False
+            return [], None
         key = keys.pop()
         if key in ("cmd", "command"):
-            return _command_files(data[key]), True
-        return [data[key]], False
+            return _command_args(data[key])
+        return [data[key]], None
     if isinstance(data, str):
-        return [data], False
-    return _command_files(data), True
+        return [data], None
+    return _command_args(data)
 
 
 def _has_path(args, path):
@@ -176,7 +176,8 @@ def _command_read(item, path, content):
     failed = item.get("exit_code") != 0
     if failed and (not item.get("exit_code") or not output.startswith(content)):
         return False
-    return _has_path(_command_files(command, require_leading_cat=failed), path)
+    files, _ = _command_args(command, require_leading_cat=failed)
+    return _has_path(files, path)
 
 
 def _read_rollout(home, sid):
@@ -250,6 +251,7 @@ def _tool_activity(rows, items, result):
     calls = {}
     incomplete = any(row["type"] == "compacted" for row in rows)
     outputs = {}
+    failed_outputs = set()
     for item in items:
         kind = item["type"]
         if kind in ("function_call", "custom_tool_call"):
@@ -258,6 +260,8 @@ def _tool_activity(rows, items, result):
             result["actions"].append(item["name"])
         elif kind in ("function_call_output", "custom_tool_call_output"):
             incomplete |= item["call_id"] in outputs or "output" not in item
+            if item.get("status") == "failed":
+                failed_outputs.add(item["call_id"])
             outputs[item["call_id"]] = str(item.get("output", ""))
         elif kind.endswith(("_call", "_call_output")):
             incomplete = True
@@ -270,10 +274,13 @@ def _tool_activity(rows, items, result):
     for cid, call in calls.items():
         request = str(call.get("arguments", call.get("input", "")))
         output = outputs.get(cid, "")
-        failed = call.get("status") == "failed" or re.search(
-            r"(?:exit code|exited with code) [1-9]", output, re.IGNORECASE
-        )
-        reads.append((request, output, failed))
+        failed = cid in failed_outputs or call.get("status") == "failed"
+        args, command = _request_args(request)
+        reader = call["name"] in ("open", "read", "read_file", "open_file", "Read")
+        shell = call["name"] in ("exec_command", "shell", "shell_command", "local_shell")
+        if not (reader or (shell and command)):
+            args = []
+        reads.append((request, args, command, output, failed))
     return reads
 
 
@@ -302,25 +309,25 @@ def _activation(path, content, injections, commands, reads, complete, paths):
             or ("SKILL.md" in request and not any(_has_path(args, p) for p in paths))
         )
 
-    failed_command = False
+    failed_commands = set()
     for item in commands:
         if _command_read(item, path, content):
             return "loaded"
         # A complete rollout can still omit the corresponding tool call.
         command = item.get("command", "")
-        files = _command_files(command)
+        files, operation = _command_args(command)
         if item.get("exit_code") != 0 and _has_path(files, path):
-            failed_command = True
+            failed_commands.add(operation)
         if ambiguous(str(command), files, item.get("aggregated_output") or ""):
             uncertain = True
-    for request, output, failed in reads:
-        args, is_command = _request_args(request)
-        # Rollout outputs can omit the CLI exit status. Without a shared
-        # call ID, require separate success evidence for a failed command.
-        if is_command and failed_command:
-            continue
+    for request, args, operation, output, failed in reads:
+        # CLI and rollout records lack a shared ID. Match failures by
+        # operand and operation while allowing independently successful retries.
         if _has_path(args, path) and body and body in output and not failed:
-            return "loaded"
+            header = output.partition(body)[0]
+            statuses = re.findall(r"(?:exit code|exited with code) (-?\d+)\b", header, re.IGNORECASE)
+            if all(code == "0" for code in statuses) and (statuses or operation not in failed_commands):
+                return "loaded"
         if ambiguous(request, args, output):
             uncertain = True
     return "unverified" if uncertain else "unused"
