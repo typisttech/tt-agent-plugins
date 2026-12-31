@@ -1003,6 +1003,8 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             (json.dumps({"command": f"cat '{path}'"}), "loaded"),
             (json.dumps({"cmd": f'cat "{path}"'}), "loaded"),
             (json.dumps({"path": path}), "loaded"),
+            (json.dumps({"path": normalized + ".bak", "file_path": normalized}), "unverified"),
+            (json.dumps({"cmd": f"cat -- {path} && true"}), "loaded"),
             (json.dumps({"path": path + " backup"}), "unverified"),
             (json.dumps({"command": ["cat", path + " backup"]}), "unverified"),
             (json.dumps({"cmd": f'cat "{path} backup"'}), "unverified"),
@@ -1044,6 +1046,20 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         failed["payload"]["arguments"] = json.dumps({"cmd": f"cat {normalized}"})
         error = row("response_item", type="function_call_output", call_id="a", output="error")
         self.assertEqual(session.check(rows[:5] + [failed, error] + rows[7:])["activation"]["example"], "unverified")
+
+    def test_failed_command_with_matching_tool_output(self):
+        session = self.session_trace()
+        path = session.visible_path.replace("/example/", "/example/./")
+        command = f"cat {path}"
+        session.rows[5]["payload"].update(name="exec_command", arguments=json.dumps({"cmd": command}))
+        item = {
+            "type": "command_execution", "command": f"/bin/bash -lc '{command}'",
+            "exit_code": 1, "aggregated_output": session.skill.read_text(),
+        }
+        session.attempt["events"].insert(1, {"type": "item.completed", "item": item})
+        self.assertEqual(session.check(session.rows)["activation"]["example"], "unverified")
+        item["exit_code"] = 0
+        self.assertEqual(session.check(session.rows)["activation"]["example"], "loaded")
 
     def test_failed_read_followed_by_successful_backup(self):
         session = self.session_trace()

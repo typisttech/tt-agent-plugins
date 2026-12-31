@@ -93,7 +93,7 @@ def _shell_words(command):
     # Even after &&, the next command could supply the pinned body.
     # Only accept a successor that cannot contribute any output.
     (words, _), (later, _) = commands
-    if len(words) != 2 or words[0] not in ("cat", "/bin/cat", "/usr/bin/cat"):
+    if not words or words[1:-1] not in ([], ["--"]) or words[0] not in ("cat", "/bin/cat", "/usr/bin/cat"):
         return [], False
     if later not in (["true"], ["false"], [":"]):
         return [], False
@@ -135,18 +135,24 @@ def _command_files(command, *, require_leading_cat=False):
 
 
 def _request_args(request):
+    """Return candidate paths and whether they came from a shell command."""
     try:
         data = json.loads(request)
     except json.JSONDecodeError:
         if request.startswith("/") and not re.match(r"^/(?:usr/)?bin/(?:cat|head|tail|sed|bash|sh)[ \t]", request):
-            return [request]
-        return _command_files(request)
+            return [request], False
+        return _command_files(request), True
     if isinstance(data, dict):
-        for key in ("cmd", "command"):
-            if key in data:
-                return _command_files(data[key])
-        return [data.get("path"), data.get("file_path")]
-    return [data] if isinstance(data, str) else _command_files(data)
+        keys = data.keys() & {"cmd", "command", "path", "file_path"}
+        if len(keys) != 1:
+            return [], False
+        key = keys.pop()
+        if key in ("cmd", "command"):
+            return _command_files(data[key]), True
+        return [data[key]], False
+    if isinstance(data, str):
+        return [data], False
+    return _command_files(data), True
 
 
 def _has_path(args, path):
@@ -296,15 +302,23 @@ def _activation(path, content, injections, commands, reads, complete, paths):
             or ("SKILL.md" in request and not any(_has_path(args, p) for p in paths))
         )
 
+    failed_command = False
     for item in commands:
         if _command_read(item, path, content):
             return "loaded"
         # A complete rollout can still omit the corresponding tool call.
         command = item.get("command", "")
-        if ambiguous(str(command), _command_files(command), item.get("aggregated_output") or ""):
+        files = _command_files(command)
+        if item.get("exit_code") != 0 and _has_path(files, path):
+            failed_command = True
+        if ambiguous(str(command), files, item.get("aggregated_output") or ""):
             uncertain = True
     for request, output, failed in reads:
-        args = _request_args(request)
+        args, is_command = _request_args(request)
+        # Rollout outputs can omit the CLI exit status. Without a shared
+        # call ID, require separate success evidence for a failed command.
+        if is_command and failed_command:
+            continue
         if _has_path(args, path) and body and body in output and not failed:
             return "loaded"
         if ambiguous(request, args, output):
