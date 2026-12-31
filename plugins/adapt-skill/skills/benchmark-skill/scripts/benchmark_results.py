@@ -505,7 +505,7 @@ def _write_reports(root, records, archive, variant_order, manifest_intact):
 def _matched_outcomes(records, variant_order):
     configurations = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     for row in records:
-        if row["status"] == "completed":
+        if row["status"] == "completed" and row["origin"] in {"current", "reused"}:
             group = configurations[row["model"], row["effort"]]
             group[row["variant"]][row["case"], row["repetition"]].append(row)
     comparisons = []
@@ -517,8 +517,7 @@ def _matched_outcomes(records, variant_order):
             for key in left.keys() & right.keys():
                 if len(left[key]) == len(right[key]) == 1:
                     first, second = left[key][0], right[key][0]
-                    if "archive" not in (first["origin"], second["origin"]):
-                        by_origin[first["origin"], second["origin"]].append((first, second))
+                    by_origin[first["origin"], second["origin"]].append((first, second))
             for (first_origin, second_origin), pairs in sorted(by_origin.items()):
                 origin = first_origin if first_origin == second_origin else f"{first_origin} to {second_origin}"
                 values = (*configuration, origin, before, after, *_compare_pairs(pairs))

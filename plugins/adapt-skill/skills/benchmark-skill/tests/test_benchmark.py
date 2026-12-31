@@ -1524,12 +1524,18 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         archived = b.prepare(old)
         for _ in range(2):
             archived.run(old.jobs[0])
+        skill = self.root / "drafting"
+        skill.mkdir()
+        (skill / "SKILL.md").write_text("---\nname: drafting\ndescription: Draft notes.\n---\nGroup notes.\n")
         current = self.plan(MANUAL, run_dir=self.root / "current",
+                            variants={"baseline": (), "drafting": (skill,)},
+                            validate=lambda _: {"skills": "pass", "resources": "pass"},
                             manual=lambda *_: ("pass", "Audience headings present"))
         benchmark = b.prepare(current)
         results = Results(benchmark, approved_archive=old.run_dir)
         self.assertEqual(results.run(results.jobs[0])["status"], "missing")
-        benchmark.run(current.jobs[0])
+        for job in current.jobs:
+            benchmark.run(job)
         results.write_report()
         with (current.run_dir / "results.csv").open(newline="") as output:
             rows = list(csv.DictReader(output))
@@ -1537,6 +1543,8 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.assertEqual({json.loads(row["verdicts"])["overall"] for row in historical}, {"pass", "fail"})
         self.assertTrue(all((current.run_dir / row["evidence"]).is_file() for row in historical))
         self.assertNotIn("resolved", {row["status"] for row in rows})
+        report = (current.run_dir / "report.md").read_text()
+        self.assertIn("| current | baseline | drafting | 1 | 0 | 0 | 1 |", report)
 
     def test_repetition_coverage_combines_verified_outcomes_across_origins(self):
         self.fake_inference(lambda *_: completion())
