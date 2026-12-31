@@ -75,7 +75,7 @@ The callback `review_answer(criterion_id, component, work, final_response)` retu
 
 After explicit authorization, use `Results(benchmark, approved_archive=archive_dir)` in either example. Prepare the requested plan and reserve a new report directory as usual. This path reads the selected archive and records missing coverage without launching inference. Offer a separate run for gaps and wait for confirmation.
 
-The [results driver](../scripts/benchmark_results.py) verifies the archived case and grader snapshots, and matches the requested model, effort, installation, runtime fingerprint and repetition. The runtime fingerprint includes the executables and output of declared capability checks and version probes. The driver checks the archived response and supporting component evidence before accepting each verdict. Multiple eligible attempts for one repetition leave a gap. Archives without a verifiable fingerprint can still provide historical context.
+The [results driver](../scripts/benchmark_results.py) verifies the archived case and grader snapshots, and matches the requested model, effort, installation, runtime fingerprint and repetition. The runtime fingerprint includes the executables and output of declared capability checks and version probes on the case fixture. The attempt checksum binds the archived response and supporting component evidence to the verdicts. Multiple eligible attempts for one repetition leave a gap, including attempts under different labels for the same installation. Archives without the required records can still provide historical context.
 
 ## Record results
 

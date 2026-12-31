@@ -1039,6 +1039,7 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
                 expected = "completed" if scenario == "matching" else "missing"
                 self.assertEqual(results.run(results.jobs[0])["status"], expected)
         attempt["components"]["overall"]["manual"]["evidence"] = ""
+        attempt["attempt_sha256"] = b.attempt_digest(attempt)
         path.write_text(json.dumps(attempt))
         plan = self.plan(MANUAL, run_dir=self.root / "no-evidence")
         results = Results(b.prepare(plan), approved_archive=old.run_dir)
@@ -1080,10 +1081,62 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         results = Results(benchmark, approved_archive=old.run_dir)
         self.assertEqual(results.run(results.jobs[0])["verdicts"], {"overall": "fail"})
         del attempt["final_response"]
+        attempt["attempt_sha256"] = b.attempt_digest(attempt)
         path.write_text(json.dumps(attempt))
         results = Results(benchmark, approved_archive=old.run_dir)
         self.assertEqual(results.run(results.jobs[0])["status"], "missing")
         self.assertEqual(len(self.inference), 1)
+
+    def test_reuse_rejects_an_attempt_with_a_changed_response(self):
+        self.fake_inference(lambda *_: completion())
+        old = self.plan(MANUAL, manual=lambda *_: ("pass", "Draft grouped"))
+        attempt = b.prepare(old).run(old.jobs[0])
+        path = self.recorded(attempt)
+        current = self.plan(MANUAL, run_dir=self.root / "current")
+        benchmark = b.prepare(current)
+        for response in ("Different response", None):
+            with self.subTest(response=response):
+                path.write_text(json.dumps({**attempt, "final_response": response}))
+                results = Results(benchmark, approved_archive=old.run_dir)
+                self.assertEqual(results.run(results.jobs[0])["status"], "missing")
+        self.assertEqual(len(self.inference), 1)
+
+    def test_workspace_dependent_probe_matches_when_replaying_a_case_alone(self):
+        self.fake_inference(lambda *_: completion())
+        probe = b.Environment(probes=(("cat", "version"),))
+        grade = lambda *_: ("pass", "Draft grouped")
+        self.fixture.write_text(json.dumps({"files": {"version": "one"}}))
+        old = self.plan(MANUAL, manual=grade, environments={"sample": probe, "second": probe})
+        self.fixture.write_text(json.dumps({"files": {"version": "two"}}))
+        old.cases["second"] = b.freeze(old.run_dir, "second", "Write notes.", "Group notes.",
+                                       self.fixture, MANUAL)
+        b.prepare(old).run(old.jobs[1])
+        current_dir = self.root / "current"
+        case = b.freeze(current_dir, "second", "Write notes.", "Group notes.", self.fixture, MANUAL)
+        current = replace(old, run_dir=current_dir, cases={"second": case}, environments={"second": probe})
+        results = Results(b.prepare(current), approved_archive=old.run_dir)
+        self.assertEqual(results.run(results.jobs[0])["verdicts"], {"overall": "pass"})
+        self.assertEqual(len(self.inference), 1)
+
+    def test_duplicate_installation_labels_cannot_hide_ambiguous_evidence(self):
+        skill = self.root / "drafting"
+        skill.mkdir()
+        (skill / "SKILL.md").write_text("---\nname: drafting\ndescription: Draft notes.\n---\nGroup notes.\n")
+        outcomes = iter(("pass", "fail"))
+        self.fake_inference(lambda *_: completion())
+        old = self.plan(MANUAL, variants={"one": (skill,), "two": (skill,)},
+                        validate=lambda *_: {"skills": "pass", "resources": "pass"},
+                        manual=lambda *_: (next(outcomes), "Audience headings checked"))
+        benchmark = b.prepare(old)
+        for job in old.jobs:
+            benchmark.run(job)
+        current = self.plan(MANUAL, run_dir=self.root / "current",
+                            variants={"one": (skill,)}, validate=old.validate)
+        results = Results(b.prepare(current), approved_archive=old.run_dir)
+        result = results.run(results.jobs[0])
+        self.assertEqual(result["status"], "missing")
+        self.assertIn("Multiple verified attempts", result["gap"])
+        self.assertEqual(len(self.inference), 2)
 
     def test_reuse_rejects_changed_capability_executable_with_same_output(self):
         self.fake_inference(lambda *_: completion())

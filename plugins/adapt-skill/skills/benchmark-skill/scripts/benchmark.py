@@ -81,6 +81,10 @@ def _case_digest(case):
     return digest(canonical({k: v for k, v in case.items() if k not in {"input_sha256", "checks_source"}}))
 
 
+def attempt_digest(record):
+    return digest(canonical({key: value for key, value in record.items() if key != "attempt_sha256"}))
+
+
 def _check_prompt(prompt):
     if not isinstance(prompt, str) or not prompt.strip():
         raise ValueError("prompt must be nonempty text")
@@ -679,9 +683,7 @@ def _check_cases(protected, cases, files, environments, controls, variants):
         env = environments.get(case_id, Environment())
         _check_dependencies(env, protected)
         facts = _environment_evidence(env)
-        env_key = canonical({
-            **facts, "variables": {k: str(v) for k, v in env.variables.items()}, "probes": env.probes,
-        })
+        env_key = canonical({**facts, "variables": {k: str(v) for k, v in env.variables.items()}})
         with tempfile.TemporaryDirectory() as tmp:
             work, home = Path(tmp) / "work", Path(tmp) / "home"
             _materialize(json.loads(fixture.read_bytes()), work, skill_hashes=skill_hashes)
@@ -691,11 +693,6 @@ def _check_cases(protected, cases, files, environments, controls, variants):
                 if runtime_hashes is None:
                     runtime_hashes = run(prefix, "sha256sum", *["/runtime/" + tool for tool in _RUNTIME])
                 info["runtime"] = runtime_hashes.splitlines()
-                info["probe_binaries"] = _command_identities(prefix, env.probes)
-                probe_outputs = _commands(prefix, env.probes)
-                for value in filter(None, map(str, env.variables.values())):
-                    probe_outputs = [output.replace(value, "[redacted]") for output in probe_outputs]
-                info["probes"] = probe_outputs
                 runtime[env_key] = info
                 checked.add(first_installation["sha256"])
             for mounts, installation in variants.values():
@@ -703,6 +700,11 @@ def _check_cases(protected, cases, files, environments, controls, variants):
                     other = sandbox(work, home=home, mounts=mounts, environment=env, _runtime=binaries)
                     _check_isolation(other, mounts, hidden)
                     checked.add(installation["sha256"])
+            probe_binaries = _command_identities(prefix, env.probes)
+            probe_outputs = _commands(prefix, env.probes)
+            for value in filter(None, map(str, env.variables.values())):
+                probe_outputs = [output.replace(value, "[redacted]") for output in probe_outputs]
+        case_runtime = {**runtime[env_key], "probe_binaries": probe_binaries, "probes": probe_outputs}
         capability_evidence = {}
         for name, command in env.capabilities.items():
             if not name:
@@ -715,8 +717,8 @@ def _check_cases(protected, cases, files, environments, controls, variants):
                 output, = _commands(prefix, (command,))
                 capability_evidence[name] = (binaries_for_command, digest(output.encode()))
         evidence[case_id] = {
-            **facts, **runtime[env_key], "capabilities": dict.fromkeys(env.capabilities, "pass"),
-            "reuse_sha256": _environment_digest(env, runtime[env_key], capability_evidence),
+            **facts, **case_runtime, "capabilities": dict.fromkeys(env.capabilities, "pass"),
+            "reuse_sha256": _environment_digest(env, case_runtime, capability_evidence),
             "controls": _case_controls(case_id, checks, grading, rules[case_id],
                                        controls.get(case_id, {}), env),
         }
@@ -915,6 +917,7 @@ class _Benchmark:
         except (OSError, subprocess.SubprocessError, ValueError) as exc:
             result.update(status="invalid", phase=phase, error=_error(exc))
         result["end"] = utc()
+        result["attempt_sha256"] = attempt_digest(result)
         _write_new_json(self._run_dir / "attempts" / (result["attempt_id"] + ".json"), result)
         return result
 

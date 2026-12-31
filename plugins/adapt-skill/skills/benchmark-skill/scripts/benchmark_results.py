@@ -10,7 +10,7 @@ from itertools import combinations
 from pathlib import Path
 from urllib.parse import quote
 
-from benchmark import _case_files
+from benchmark import _case_files, attempt_digest
 from benchmark_driver import Job
 from benchmark_grading import combine
 
@@ -101,6 +101,7 @@ def _completed(record, job, case_digest, variant, environment):
             and record["variant_sha256"] == variant["sha256"]
             and record["mount_sha256"] == variant["mount_sha256"]
             and record["environment_sha256"] == environment
+            and record["attempt_sha256"] == attempt_digest(record)
         )
     except (KeyError, TypeError, ValueError):
         return False
@@ -146,9 +147,8 @@ class _Archive:
                 if saved_variant["sha256"] != variant["sha256"]:
                     continue
                 if _completed(record, job, case["input_sha256"], saved_variant, environment):
-                    matches.append((saved_job.variant, source, record))
-            exact = [(source, record) for label, source, record in matches if label == job.variant]
-            return exact or [(source, record) for _, source, record in matches]
+                    matches.append((source, record))
+            return matches
         except (AttributeError, KeyError, OSError, TypeError, ValueError):
             return []
 
@@ -196,6 +196,7 @@ class Results:
             self._reused[identity] = (None, result)
             return result
         result = {**record, "verdicts": planned | verdicts}
+        del result["attempt_sha256"]
         self._reused[identity] = (path, result)
         return result
 
