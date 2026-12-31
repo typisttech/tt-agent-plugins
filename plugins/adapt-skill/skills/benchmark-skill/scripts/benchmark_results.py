@@ -15,7 +15,7 @@ from urllib.parse import quote
 
 from benchmark import _case_files, attempt_digest, canonical, digest
 from benchmark_driver import Job
-from benchmark_grading import combine
+from benchmark_grading import combine, grading_rules
 
 
 _VERIFIED = {"pass", "fail"}
@@ -171,6 +171,7 @@ class _Archive:
         self.inventory_stamp = self._inventory_stamp()
         self.attempts = defaultdict(list)
         self.failures = defaultdict(set)
+        self._criterion_keys = {}
         self.damaged = set()
         present = set()
         try:
@@ -192,7 +193,7 @@ class _Archive:
             ):
                 try:
                     self._mark_failures(job, record.get("inherited_failures", ()))
-                except (TypeError, ValueError):
+                except (AttributeError, KeyError, OSError, TypeError, ValueError):
                     self.damaged.add(source)
                 else:
                     self.attempts[job.case, job.model, job.effort, job.repetition].append((job, source, record))
@@ -219,6 +220,15 @@ class _Archive:
     def _mark_failures(self, job, criteria):
         if not isinstance(criteria, (tuple, list)) or not all(isinstance(key, str) for key in criteria):
             raise ValueError("invalid inherited failure criteria")
+        if not criteria:
+            return
+        if job.case not in self._criterion_keys:
+            case = self.saved["cases"][job.case]
+            _, checks = _case_files(self.path, job.case, case)
+            grading = _read_object(checks / "grading.json")
+            self._criterion_keys[job.case] = set(grading_rules(case["criteria"], grading, checks))
+        if not set(criteria) <= self._criterion_keys[job.case]:
+            raise ValueError("inherited failure is outside the frozen criteria")
         variant = self.saved["variants"][job.variant]["sha256"]
         self.failures[job.case, job.model, job.effort, job.repetition, variant].update(criteria)
 
@@ -650,12 +660,13 @@ class Results:
                     source = None
                     result = {**result, "status": "missing", "usage": None, "attempt_id": None,
                               "gap": "Pruning skipped the verified archived criteria"}
-                historical_failure = any("fail" in previous.values() for _, _, previous in verified)
+                active = set(self._active(verdicts))
+                historical_failure = any(previous.get(key) == "fail" for _, _, previous in verified for key in active)
                 if not source and all(verdict == "skipped" for verdict in verdicts.values()):
                     result = {**result, "status": "skipped", "gap": None}
                 elif (
                     not source and complete and not damaged and not self._archive.damaged
-                    and not historical_failure and not self._inherited[job].intersection(self._active(verdicts))
+                    and not historical_failure and not self._inherited[job].intersection(active)
                     and _covers_gap(fresh_rows, verdicts)
                 ):
                     result = {**result, "status": "resolved", "gap": f"Fresh result covers archive gap. {result['gap']}"}

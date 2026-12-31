@@ -1892,6 +1892,47 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
                 self.assertNotIn(attempt["attempt_id"], report)
         self.assertEqual(len(self.inference), 3)
 
+    def test_skipped_archived_failure_does_not_block_coverage_for_other_criteria(self):
+        self.fake_inference(lambda *_: completion())
+        criteria = {"audience": "Group notes by audience", "issues": "Link issues"}
+        grading = {"kind": "hybrid", "components": dict.fromkeys(criteria, [MANUAL])}
+        old = self.plan(grading, criteria, manual=lambda key, *_: (
+            ("fail", "Audience headings absent") if key == "audience" else ("unverified", "")
+        ))
+        b.prepare(old).run(old.jobs[0])
+        current = self.plan(grading, criteria, run_dir=self.root / "current",
+                            manual=lambda *_: ("pass", "Issues linked"))
+        benchmark = b.prepare(current)
+        job = current.jobs[0]
+        reviewed = Results(benchmark, approved_archive=old.run_dir)
+        self.assertEqual(reviewed.run(job)["verdicts"], {"audience": "fail", "issues": "unverified"})
+        continuation = Results(benchmark, fill_gaps=True)
+        continuation.run(replace(job, active=("issues",)))
+        continuation.write_report([(job, {"audience": "skipped", "issues": "pass"})])
+        with (current.run_dir / "results.csv").open(newline="") as output:
+            fresh, historical, gap = csv.DictReader(output)
+        self.assertEqual(json.loads(fresh["verdicts"]), {"audience": "skipped", "issues": "pass"})
+        self.assertEqual(json.loads(historical["verdicts"]), {"audience": "fail"})
+        self.assertEqual(gap["status"], "resolved")
+
+    def test_invalid_inherited_criterion_leaves_a_reportable_gap(self):
+        self.fake_inference(lambda *_: completion())
+        old = self.plan(MANUAL, manual=lambda *_: ("pass", "Audience headings present"))
+        record = b.prepare(old).run(old.jobs[0])
+        path = self.recorded(record)
+        changed = {**record, "inherited_failures": ["bogus"]}
+        changed["attempt_sha256"] = b.attempt_digest(changed)
+        path.write_text(json.dumps(changed))
+        current = self.plan(MANUAL, run_dir=self.root / "current")
+        benchmark = b.prepare(current)
+        reviewed = Results(benchmark, approved_archive=old.run_dir)
+        self.assertEqual(reviewed.run(current.jobs[0])["status"], "missing")
+        Results(benchmark).write_report()
+        report = (current.run_dir / "report.md").read_text()
+        self.assertIn("damaged attempt record", report)
+        self.assertIn(path.name, report)
+        self.assertEqual(len(self.inference), 1)
+
     def test_token_usage_distinguishes_zero_unknown_and_inconsistent_counts(self):
         self.assertEqual(token_usage({"input_tokens": 19, "cached_input_tokens": 0,
                                       "output_tokens": False}), {
