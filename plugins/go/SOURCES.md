@@ -4,7 +4,7 @@ Adapted from Steve Francia’s [Idiomatic Go 1.1.0](https://github.com/spf13/go-
 
 | Upstream material under `go/` | Adaptation |
 | --- | --- |
-| [SKILL.md](https://github.com/spf13/go-skills/blob/050ab39662451d0bba93f9ee01cee163b610e45d/go/SKILL.md) | Seven task-specific entry points. Shared project, design and error guides replace the long general workflow. |
+| [SKILL.md](https://github.com/spf13/go-skills/blob/050ab39662451d0bba93f9ee01cee163b610e45d/go/SKILL.md) | Version 0.3.0 combines the seven workflows from [0.2.0](https://github.com/typisttech/tt-agent-plugins/tree/bdb1a8809210e57870487db77189634e3f19a02a/plugins/go) in [one skill](skills/go/SKILL.md). Shared rules cover scope, reproduction and verification. The ten topic guides are unchanged. |
 | [References](https://github.com/spf13/go-skills/tree/050ab39662451d0bba93f9ee01cee163b610e45d/go/references) on language, generics, versions and library APIs | Replaced the release index with scoped `go fix` previews and contract checks. See the [Go 1.26 decision](docs/adr/0001-go-fix.md). |
 | Concurrency, HTTP and logging references | Added cancellation and shutdown failure modes, resource-aware concurrency choices and redaction. |
 | Testing and diagnostic material | Separated regression testing, troubleshooting and performance measurement. Added CLI tests, fuzzing and profile interpretation. |

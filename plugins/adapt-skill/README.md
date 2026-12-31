@@ -22,7 +22,7 @@ For example, use one of these requests.
 $adapt-skill Adapt ./upstream/writing into plugins/docs.
 Keep the ADR decision criteria. Drop mandatory interviews.
 
-$prune-skill Review skills/review-go for unnecessary instructions. Use static review only.
+$prune-skill Review plugins/go/skills/go for unnecessary instructions. Use static review only.
 
 $benchmark-skill Compare the current docs plugin with its previous revision.
 ```
