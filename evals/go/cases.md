@@ -36,7 +36,7 @@ Use a fresh disposable workspace with the Go plugin enabled and the described fi
 
 ## Top-level test names
 
-Use the [five package fixtures and five repository overrides](runs/20261227T182040Z-names-5946/cases.md) for renaming. Expect the Go skill to read the [naming rules](../../plugins/go/references/testing.md#top-level-test-names). Grade each criterion separately. For selection, use the prompts without a skill name.
+Use the [five package fixtures and five repository overrides](runs/20261227T182040Z-names-5946/cases.md) for renaming. Expect the Go skill to read the [naming rules](../../plugins/go/skills/go/references/testing.md#top-level-test-names). Grade each criterion separately. For selection, use the prompts without a skill name.
 
 | Stable ID | Prompt | Expected behavior |
 | --- | --- | --- |

@@ -3,7 +3,7 @@ name: go
 description: Use when designing, writing, refactoring, explaining, reviewing, testing, debugging, profiling, optimizing or modernizing Go (Golang) code, APIs and dependencies. Skip prose-only work, general spec reviews and releases.
 ---
 
-Read [project rules](../../references/project.md) first. Combine workflows as needed. Leave files unchanged for explanation, design, review, diagnosis or assessment alone.
+Read [project rules](references/project.md) first. Combine workflows as needed. Leave files unchanged for explanation, design, review, diagnosis or assessment alone.
 
 Reproduce bugs before editing when practical. Trace callers to the shared cause. Cover fixes with regression tests and rerun the reproducer.
 
@@ -11,12 +11,12 @@ Consult relevant guides first.
 
 | Guide | Check |
 | --- | --- |
-| [Design](../../references/design.md) | Imports, exports, constructors, interfaces, generics |
-| [Errors](../../references/errors.md) | Identity, cleanup, logging boundaries |
-| [Concurrency](../../references/concurrency.md) | Ownership, cancellation, bounded work, synchronization, timers |
-| [HTTP](../../references/http.md) and [logging](../../references/logging.md) | Service lifetimes, leaks, secrets |
-| [Standard library](../../references/stdlib.md) | Versions, replacement semantics, allocations, wire formats |
-| [Testing](../../references/testing.md) | Coverage, error assertions, flaky tests, top-level names |
+| [Design](references/design.md) | Imports, exports, constructors, interfaces, generics |
+| [Errors](references/errors.md) | Identity, cleanup, logging boundaries |
+| [Concurrency](references/concurrency.md) | Ownership, cancellation, bounded work, synchronization, timers |
+| [HTTP](references/http.md) and [logging](references/logging.md) | Service lifetimes, leaks, secrets |
+| [Standard library](references/stdlib.md) | Versions, replacement semantics, allocations, wire formats |
+| [Testing](references/testing.md) | Coverage, error assertions, flaky tests, top-level names |
 
 ## Design
 
@@ -36,11 +36,11 @@ Test success, limits and failures at the smallest real boundary. Apply top-level
 
 ## Debug
 
-Use [diagnostics](../../references/debugging.md). Capture failure, build context and minimal reproducer. Verify compiled files and execution paths before blaming caches. Trace waits to owners. Save shuffle seeds and isolate shared state. If races are plausible, run `-race` before edits. Reproduce version issues with the minimum toolchain and tags. Test hypotheses individually. Report evidence, cause, reproducer and smallest remedy.
+Use [diagnostics](references/debugging.md). Capture failure, build context and minimal reproducer. Verify compiled files and execution paths before blaming caches. Trace waits to owners. Save shuffle seeds and isolate shared state. If races are plausible, run `-race` before edits. Reproduce version issues with the minimum toolchain and tags. Test hypotheses individually. Report evidence, cause, reproducer and smallest remedy.
 
 ## Optimize
 
-Define metrics and invariants. [Measure](../../references/performance.md) a representative baseline. Profile and change one proven bottleneck at a time. Repeat measurements. Verify correctness separately. Report commands, conditions, results, variance, uncertainty and trade-offs. Without data, propose a workload and metrics for comparison. Claim only measured gains.
+Define metrics and invariants. [Measure](references/performance.md) a representative baseline. Profile and change one proven bottleneck at a time. Repeat measurements. Verify correctness separately. Report commands, conditions, results, variance, uncertainty and trade-offs. Without data, propose a workload and metrics for comparison. Claim only measured gains.
 
 ## Modernize
 

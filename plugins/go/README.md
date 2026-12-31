@@ -20,9 +20,9 @@ Ask in ordinary language or invoke [`$go:go`](skills/go/SKILL.md). You can [comb
 
 ## Shared guidance
 
-The skill starts with [project rules](references/project.md) for dependency approval, compatibility and verification. For Go 1.26 and later, it uses [go fix](https://go.dev/blog/gofix) for mechanical modernization and checks [library behavior](references/stdlib.md) before accepting changes. See the [decision](docs/adr/0001-go-fix.md). Keep the plugin together when installing. The skill depends on the plugin’s references directory.
+The skill starts with [project rules](skills/go/references/project.md) for dependency approval, compatibility and verification. For Go 1.26 and later, it uses [go fix](https://go.dev/blog/gofix) for mechanical modernization and checks [library behavior](skills/go/references/stdlib.md) before accepting changes. See the [decision](docs/adr/0001-go-fix.md).
 
-The guides favor narrow [package visibility](references/design.md), deliberate [error contracts](references/errors.md) and explicit [goroutine lifetimes](references/concurrency.md). Service work draws on [HTTP](references/http.md) and [logging](references/logging.md). Use [testing](references/testing.md), [diagnostics](references/debugging.md) and [measurement](references/performance.md) for verification and investigation.
+The guides favor narrow [package visibility](skills/go/references/design.md), deliberate [error contracts](skills/go/references/errors.md) and explicit [goroutine lifetimes](skills/go/references/concurrency.md). Service work draws on [HTTP](skills/go/references/http.md) and [logging](skills/go/references/logging.md). Use [testing](skills/go/references/testing.md), [diagnostics](skills/go/references/debugging.md) and [measurement](skills/go/references/performance.md) for verification and investigation.
 
 See [evaluation cases](../../evals/go/cases.md) and [sources and changes](SOURCES.md).
 
