@@ -24,7 +24,7 @@ class Gates(unittest.TestCase):
         source = root / "notes"
         source.mkdir()
         (source / "SKILL.md").write_text("Include a migration warning.")
-        grader = {"kind": "manual", "rubric": "Warn about rename", "evaluator": "editor"}
+        grader = {"kind": "manual", "rubric": "Warn about rename", "evaluator": "human"}
 
         def request(name):
             directory = root / name
@@ -34,17 +34,20 @@ class Gates(unittest.TestCase):
             plan = Plan(directory, cases, {"baseline": (), "notes": (source,)},
                         (("mock", "low"), ("mock", "medium")), repetitions={"release": 2},
                         validate=lambda _: {"skills": "pass", "resources": "pass"},
-                        manual=lambda key, rule, work, answer:
-                            ("pass" if "renamed" in answer else "fail", answer))
+                        manual=review)
             return plan, prepare(plan)
 
+        def review(key, rule, work, answer, *, identity):
+            _, attempt, job = identity
+            passes = {Job("release", "mock", "low", repetition=2),
+                      Job("release", "mock", "low", "notes"),
+                      Job("upgrade", "mock", "low", "notes"),
+                      Job("upgrade", "mock", "medium", "notes")}
+            return ("pass" if job in passes else "fail", attempt)
+
         plan, benchmark = request("original")
-        # Baselines run first. Low gains on upgrade but loses the second release.
-        answers = ["ok", "renamed", "ok", "ok", "ok", "ok",
-                   "renamed", "ok", "renamed", "ok", "ok", "renamed"]
-        responses = [{"status": "completed", "session": str(i), "final_response": answer}
-                     for i, answer in enumerate(answers)]
-        with patch("benchmark._launch", side_effect=responses):
+        response = {"status": "completed", "session": "offline", "final_response": "Same answer"}
+        with patch("benchmark._launch", return_value=response):
             attempts = fresh(plan, benchmark)
             with self.assertRaisesRegex(ValueError, "new run"):
                 fresh(plan, benchmark)
@@ -52,6 +55,9 @@ class Gates(unittest.TestCase):
         digest = history(current)["original"]
         original = history(current, approved=("original", digest))
         self.assertEqual(attempts, original)
+
+        for record in attempts.values():
+            self.assertEqual(record["components"]["overall"]["manual"]["evidence"], record["attempt_id"])
 
         release = {("release", "overall"): 2}
         both = {**release, ("upgrade", "overall"): 1}

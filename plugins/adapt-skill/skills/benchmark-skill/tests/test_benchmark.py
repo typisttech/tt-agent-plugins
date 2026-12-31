@@ -92,6 +92,7 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             stub = runtime / name
             stub.write_text("""#!/bin/sh
 case "$*" in
+    *"features list") exit 0 ;;
     --help|--version) printf 'offline fixture\\n' ;;
     'exec --help') printf '%s\\n' '--json --effort --model --sandbox' ;;
     *) printf 'Unexpected runtime arguments: %s\\n' "$*" >&2; exit 2 ;;
@@ -581,7 +582,7 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.fake_inference(lambda *_: self.fail("shared setup must finish before inference"))
         with self.assertRaises(subprocess.CalledProcessError) as failure:
             b.prepare(plan)
-        self.assertIn("test -e /missing", failure.exception.cmd)
+        self.assertIn("missing", failure.exception.cmd)
         self.assertFalse(self.inference)
         self.assertEqual(list((self.run_dir / "attempts").glob("*.json")), [])
 
@@ -594,7 +595,7 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.fake_inference(lambda *_: self.fail("unavailable capability reached inference"))
         with self.assertRaises(subprocess.CalledProcessError) as failure:
             b.prepare(plan)
-        self.assertIn("test -f probe-only", failure.exception.cmd)
+        self.assertIn("requires-file", failure.exception.cmd)
         self.assertFalse(self.inference)
 
     def test_missing_runtime_helper_blocks_prepare(self):

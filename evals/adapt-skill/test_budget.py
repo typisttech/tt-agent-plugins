@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] /
                        "plugins/adapt-skill/skills/benchmark-skill/scripts"))
 from benchmark import Plan, freeze, prepare
 from benchmark_archive import fresh, history
-from benchmark_budget import Budget, launches, select_cases
+from benchmark_budget import Budget, launches, planned_launches, select_cases
 
 
 class Scheduling(unittest.TestCase):
@@ -51,6 +51,47 @@ class Scheduling(unittest.TestCase):
                 self.choose(40, 300)
         with self.assertRaises(ValueError):
             Budget(-1, 0)
+
+    def test_draft_judgments_multiply_by_every_scheduled_attempt(self):
+        def select(limit, judgments):
+            return select_cases(self.draft, self.groups, judgments=judgments,
+                                remaining=Budget(limit, 200), final=Budget(0, 0),
+                                investigation=Budget(0, 0))
+
+        # Eight attempts for a each need two judges. Four for b need one each.
+        self.assertEqual(select(31, {"a": 2, "b": 1}), ("c",))
+        self.assertEqual(select(32, {"a": 2, "b": 1}), ("a", "b"))
+        for counts in ({"a": -1}, {"a": True}, {"extra": 1}):
+            with self.assertRaises(ValueError):
+                select(100, counts)
+
+    def test_frozen_agent_and_hybrid_costs(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        fixture = root / "fixture"
+        fixture.write_text('{"files":{}}')
+        checks = root / "scripts"
+        checks.mkdir()
+        script = checks / "verify"
+        script.write_text("#!/bin/sh\nexit 2\n")
+        script.chmod(0o755)
+        agent = {"kind": "manual", "evaluator": "agent", "rubric": "Review",
+                 "model": "judge", "effort": "low"}
+        hybrid = {"kind": "hybrid", "components": {
+            "first": [{"kind": "executable"}, agent], "second": [agent],
+            "third": [dict(agent, evaluator="human")],
+        }}
+        self.draft.run_dir = root
+        self.draft.cases = {
+            "a": freeze(root, "a", "Review", dict.fromkeys(hybrid["components"], "Check"),
+                        fixture, hybrid, checks),
+            "b": freeze(root, "b", "Review", "Check", fixture, agent),
+            "c": freeze(root, "c", "Review", "Check", fixture, dict(agent, evaluator="human")),
+        }
+        # The existing reserves cost 20 launches. The first group costs another 32.
+        self.assertEqual(planned_launches(self.draft, judgments={"a": 0}).total(), 36)
+        self.assertEqual(self.choose(51, 300), ("c",))
+        self.assertEqual(self.choose(52, 300), ("a", "b"))
+        self.assertEqual(self.choose(56, 300), ("a", "b", "c"))
 
     def test_zero_launches_still_allows_full_original(self):
         with tempfile.TemporaryDirectory() as folder:

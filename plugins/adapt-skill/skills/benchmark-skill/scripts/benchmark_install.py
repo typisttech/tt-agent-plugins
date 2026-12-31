@@ -3,6 +3,7 @@
 import json
 import re
 import stat
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -34,7 +35,7 @@ def _install_plugins(root, market, packages):
     from benchmark import run, sandbox
 
     installed = {}
-    with tempfile.TemporaryDirectory(dir=root, prefix=".installer-") as directory:
+    with tempfile.TemporaryDirectory(prefix=".installer-") as directory:
         home, work = Path(directory) / "home", Path(directory) / "work"
         config = home / _PROFILE.relative_to(_HOME) / "config.toml"
         config.parent.mkdir(parents=True)
@@ -56,7 +57,9 @@ def _install_plugins(root, market, packages):
                 raise ValueError(f"installed package differs from staged package: {name}@{_MARKET}")
             target = root / "cache" / path.relative_to(_CACHE)
             target.parent.mkdir(parents=True, exist_ok=True)
-            installed_source.rename(target)
+            shutil.copytree(installed_source, target)
+            if tree(target) != packages[name]:
+                raise ValueError("archived installation differs from installed package")
     return installed
 
 

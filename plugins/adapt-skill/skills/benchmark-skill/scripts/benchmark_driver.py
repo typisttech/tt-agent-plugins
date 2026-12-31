@@ -65,6 +65,14 @@ MINIMUM = {"routine": 3, "subtle": 5, "high": 10}
 
 def baseline_passes(benchmark, attempts, risk, members):
     """Apply today's scenario mapping to all requested baseline jobs for one cut."""
+    if hasattr(benchmark, "_run_dir"):
+        from benchmark_archive import intact_original, prior_failures
+
+        if not intact_original(benchmark, attempts):
+            return False
+        for job, key in prior_failures(benchmark):
+            if job.variant == "baseline" and job.case in members and key == members[job.case][0]:
+                return False
     cases = set()
     scenarios = set()
     for job in benchmark.jobs:
@@ -80,7 +88,7 @@ def baseline_passes(benchmark, attempts, risk, members):
     return cases == set(members) and len(scenarios) >= MINIMUM[risk]
 
 
-def prune(plan, benchmark, *, pruning_cases=(), groups=()) -> tuple[tuple[Job, dict], ...]:
+def prune(plan, benchmark, *, pruning_cases=(), groups=(), batches=None) -> tuple[tuple[Job, dict], ...]:
     """Use prepared rules and return one verdict row per job, baselines first."""
     schedule = benchmark.jobs
     if plan.jobs != schedule:
@@ -118,12 +126,24 @@ def prune(plan, benchmark, *, pruning_cases=(), groups=()) -> tuple[tuple[Job, d
         if risk != "high" and len(scenarios) >= MINIMUM[risk]:
             retained.difference_update(group_keys)
 
+    for case in pruning_cases:
+        for key in rules[case]:
+            related.setdefault((case, key), {(case, key)})
+
+    if pruning_cases and batches:
+        from benchmark_archive import prior_failures
+
+        for job, key in prior_failures(benchmark):
+            if job.variant == "baseline":
+                retained.update(related.get((job.case, key), ()))
+
     rows = []
     failed = set()
     for (baseline, _, _), group in groupby(
         ordered, key=lambda job: (job.variant == "baseline", job.model, job.effort)
     ):
         failures = set()
+        selected = {}
         for job in group:
             keys = tuple(rules[job.case])
             active = keys
@@ -132,9 +152,15 @@ def prune(plan, benchmark, *, pruning_cases=(), groups=()) -> tuple[tuple[Job, d
                     active = tuple(key for key in keys if (job.case, key) not in failed)
                 else:
                     active = tuple(key for key in keys if (job.case, key) in retained)
-            row = dict.fromkeys(keys, "skipped")
+            selected[job] = replace(job, active=active)
+        pending = [job for job in selected.values() if job.active]
+        results = (batches.dispatch(benchmark, pending, related) if batches else
+                   {job: benchmark.run(job) for job in pending})
+        for job, request in selected.items():
+            active = request.active
+            row = dict.fromkeys(rules[job.case], "skipped")
             if active:
-                result = benchmark.run(replace(job, active=active))
+                result = results.get(request, {"status": "invalid"})
                 verdicts = result.get("verdicts", {}) if result["status"] == "completed" else {}
                 row.update((key, verdicts.get(key, "unverified")) for key in active)
             rows.append((job, row))

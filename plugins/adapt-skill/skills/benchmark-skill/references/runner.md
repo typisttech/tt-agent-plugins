@@ -44,14 +44,19 @@ Reuse requires the exact ordered plan, prompts, fixtures, criteria, grading defi
 
 For authorized reuse, return the original results without selecting cases or charging launches. Apply the [planner](../scripts/benchmark_budget.py) directly for holdouts and investigations, or after lookup for other fresh runs.
 
-For a bounded fresh run, use the full plan as the draft. List each case once in priority order. Give each group a duration estimate in whole seconds for all its jobs. If only one limit applies, use the full draft cost plus reserves for the other dimension. This example assumes a request for three cases.
+For a bounded fresh run, use the full plan as the draft. List each case once in priority order. Give each group a duration estimate in whole seconds for all its jobs. If only one limit applies, use the full draft cost plus reserves for the other dimension. Before freezing, declare the maximum agent judgments per attempt for each case in `judgments`. Omitted cases default to zero. For frozen cases the planner counts every agent component, including those paired with executable checks. It uses the larger of the declared and frozen counts. Human and executable checks add no launches.
+
+For example, two configurations and two variants with one repetition give four jobs per case. Three cases require 12 task launches. Two judgments per `rename` attempt and one per `conflict` attempt add 12 launches. Budget 24 launches before reserves, even if pruning could skip work.
 
 ```python
-from benchmark_budget import Budget, launches, select_cases
+from benchmark_budget import Budget, launches, planned_launches, select_cases
 
+judgments = {"rename": 2, "conflict": 1}
+total = planned_launches(plan, judgments=judgments).total()
 selected = select_cases(
     plan, [(("rename", "conflict"), 180), (("format",), 60)],
-    remaining=Budget(24, 900), final=Budget(12, 480), investigation=Budget(4, 180),
+    judgments=judgments, remaining=Budget(40, 900),
+    final=Budget(12, 480), investigation=Budget(4, 180),
 )
 ```
 
@@ -59,14 +64,18 @@ The planner skips groups that exceed either allowance and tries the next group. 
 
 ## Run fresh jobs
 
-After `fresh`, count `launches(attempts)` once. Keep the running balance outside the archive.
+Pass the remaining `Budget` to `fresh` after deducting preparation time and reserves. Allow five seconds for reporting by default. Increase `allowance` for larger reports. The runner reserves launches before dispatch and caps each inference timeout at the remaining time less that allowance. Keep a separate bound for setup, human review and reporting.
+
+Use `workers=4` by default or `workers=1` for serial execution. Set lower model limits with `per_model={"model": 2}`. Each batch finishes before the next starts. During pruning, cases that share a criterion run separately within each configuration.
+
+After `fresh`, subtract `launches(attempts)` once. Include agent judgments when budgeting. Keep the running balance outside the archive.
 
 For a separately approved fresh run, call `fresh` once.
 
 ```python
 from benchmark_archive import fresh
 
-attempts = fresh(plan, benchmark)
+attempts = fresh(plan, benchmark, budget=remaining)
 ```
 
 For conditional pruning, use the following call instead. The example assumes a baseline and three distinct cases.
@@ -80,11 +89,21 @@ audience = {
     "migration": ("audience", "upgrade"),
     "hotfix": ("group", "bugfix"),
 }
-attempts = fresh(plan, benchmark, pruning_cases=audience, groups=[("routine", audience)])
+attempts = fresh(plan, benchmark, budget=remaining, pruning_cases=audience, groups=[("routine", audience)])
 passed = baseline_passes(benchmark, attempts, "routine", audience)
 ```
 
 For each shared criterion supply its risk (`routine`, `subtle`, `high`) and a mapping from every related case ID to its (local criterion key, scenario ID) tuple. Include them all in `pruning_cases`. Assign rewordings and duplicates the same scenario ID so failures count and passes add no scenarios. Check distinctness before launch. Keep the current mapping in the pruning decision record. Apply `baseline_passes` to fresh or authorized original attempts. A pass establishes coverage only. Leave protected criteria ungrouped. Follow [pruning thresholds](../../prune-skill/SKILL.md#decide-each-behavior). The driver compares ungrouped, high-risk and insufficiently tested criteria across installations. Any gap or failure retains the whole group. Only verified failures skip later baseline configurations.
+
+### Handle interruptions
+
+After launch approval, let the first scheduled job run alone for each distinct environment to check connectivity. It counts as an attempt. Never send a separate inference probe or retry a launch.
+
+Stop dispatch on a shared infrastructure failure or two consecutive matching ambiguous diagnostics. Track task diagnostics separately from each judge model and effort pair. A successful judge call resets that pair's streak, even when the verdict is fail. If a judge is unsupported, leave its remaining judgments unverified and continue other judges and tasks.
+
+An unsupported task model stops that task configuration. Isolate case failures. On rate limits, wait for the provider cooldown and halve concurrency down to one. Apply shared stops and cooldowns before the next agent judgment, even within an attempt.
+
+If `fresh` raises `Interrupted`, inspect `interrupted.json` and the linked attempt IDs. Deduct charged and outstanding launches. Keep the directory without a completion marker. Never resume it or reuse passes. Matching verified failures still block pruning.
 
 ## Prepare installations
 
@@ -92,7 +111,9 @@ Use an empty source list for the baseline. For other variants, supply pinned sta
 
 ## Configure checks and grading
 
-Use `environments={case_id: b.Environment(...)}` for required tools. Supply named `capabilities` as command argument lists. Each runs on a fresh fixture, independent of runtime probes and other capabilities. Put required files in the fixture. Use probes only for diagnostics.
+Keep machine settings in the host driver. Supply `environments={case_id: b.Environment(...)}` for required tools. Set `provider_url` to a credential-free HTTPS Responses endpoint and list required variable names in `required_variables`. Use only nonsecret `variables`. The runtime supplies the public proxy placeholder for authentication. Use this backend only with a compatible proxy.
+
+Preparation checks the isolated runtime, provider configuration and required variables offline. It records probe status without command output. Supply named `capabilities` as command argument lists. Each runs on a fresh fixture, independent of runtime probes and other capabilities. Put required files in the fixture. Use probes only for diagnostics.
 
 Mount reviewed toolchains read-only with `mounts=((source, "/deps/tools"),)` and add binary directories to `paths`. Keep dependencies separate from host profiles, the archive, selected sources, graders and control fixtures. Keep sockets, devices and other special files out of dependency mounts. All hard links to a dependency file must stay inside its mount. The runner pins resolved dependency paths during preparation. Keep their contents fixed throughout the run. The sandbox clears inherited settings. Use proxy-managed authentication and keep credentials out of fixtures, diagnostics and archives.
 
@@ -108,7 +129,9 @@ grading = {"kind": "hybrid", "components": {
 }}
 ```
 
-Apply the [frozen evidence rule](case-design.md#select-evidence-before-launch) in `review_answer(criterion_id, component, work, final_response)`. Here the callback reads `component["evidence_files"]` under `work` and sends only those contents and the rubric to the reviewer. Return the verdict and supporting evidence as a pair.
+Apply the [frozen evidence rule](case-design.md#select-evidence-before-launch) in `review_answer(criterion_id, component, work, final_response, *, identity)`. Here the callback reads `component["evidence_files"]` under `work` and sends only those contents and the rubric to the reviewer. Return the verdict and supporting evidence as a pair. Bind each judgment to `identity`, the run ID, attempt ID and job tuple. Identical responses can come from different workspaces. Never look up a verdict by answer text.
+
+Use `manual` for human review only. For approved agent judgment set `evaluator="agent"` in the manual component. Set `model` and `effort` on each agent component. The judge must use those frozen settings. Changing either makes past results ineligible for reuse. Supply `judge(identity, criterion_id, component, work, final_response, timeout)` on the plan. Limit each call to one inference within the supplied timeout. Return the verdict, supporting evidence and usage counters or `None` for unknown usage. The runner charges each call and permits at most two at once.
 
 Links inside `/work` remain usable in the grading copy. A link that escapes it leaves the component unverified. A single top-level grader uses the criterion ID `overall`. A hybrid criterion requires all its components to pass. Missing evidence leaves the criterion unverified.
 

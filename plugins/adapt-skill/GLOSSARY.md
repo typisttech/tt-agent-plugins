@@ -69,6 +69,12 @@ One planned combination of **Benchmark case**, **Model configuration**, **Skill 
 **Attempt**:
 One execution of a **Benchmark job**, including a failed setup. A planned repetition is a separate job.
 
+**Launch**:
+One start of model inference for a **Benchmark job** or a **Grader**, even if execution fails. An **Attempt** that fails during setup has no launch.
+
+**Interrupted run**:
+A **Benchmark run** that stopped before completion. Its verified failures can rule out a **Pruning candidate**, but its passes cannot establish coverage.
+
 **Original archive**:
 The immutable record of a completed **Benchmark run** and its own **Attempts**. Reusing the **Benchmark results** creates no new **Benchmark run**.
 

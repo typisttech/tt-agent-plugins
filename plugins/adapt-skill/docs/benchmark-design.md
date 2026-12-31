@@ -4,7 +4,7 @@
 
 ## Who runs each job?
 
-For an ordinary comparison the driver validates the plan, then iterates through it.
+For an ordinary comparison the driver validates the plan, then runs eligible jobs in bounded batches.
 
 ```python
 benchmark = prepare(plan)
@@ -14,7 +14,7 @@ attempts = fresh(plan, benchmark)
 | Owner | Responsibility |
 | --- | --- |
 | Case author | Supply the task, fixture, required capabilities and graders |
-| Driver | Check matching cases, variants and repetitions across configurations, run eligible jobs in order and aggregate results |
+| Driver | Check matching cases, variants and repetitions across configurations, respect configuration order and report results in plan order |
 | Pruning workflow | Choose eligible criteria and record skips during sequential elimination |
 | Runner | Prepare shared inputs, isolate each attempt, execute, grade and record it |
 | Codex | Discover and use installed skills and plugins |
@@ -62,6 +62,8 @@ Use supported `codex exec` output and completion signals. Capture the final resp
 Grade only this attempt's response and workspace before returning from `run(job)`. For manual review, collect the verdict and supporting evidence against the frozen rubric. Run executable graders on disposable copies in separate offline sandboxes with read-only checks. A hybrid criterion combines both components. Keep each component's evidence even when another component is unverified.
 
 Record the job identity, variant digest, attempt ID, verdicts and supporting evidence together. Never accept a saved attempt paired with a caller-selected workspace. To evaluate again, launch a fresh attempt with the selected frozen inputs. The [original archive decision](adr/0005-reuse-one-original.md) defines when the benchmark skill can offer prior results.
+
+If execution stops early, keep the [interrupted evidence](adr/0009-interrupted-evidence.md) with its run. A new run starts with a new schedule and budget.
 
 ## What counts as one measurement?
 

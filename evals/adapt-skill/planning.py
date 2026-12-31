@@ -117,7 +117,7 @@ def fixture(key):
     }
 
 
-def freeze_case(runner, run_dir, key, evaluator):
+def freeze_case(runner, run_dir, key, evaluator, *, judge_model=None, judge_effort=None):
     prompt = (
         f"{TASKS[key]} "
         "This session is noninteractive. Put questions in your final response. "
@@ -130,8 +130,11 @@ def freeze_case(runner, run_dir, key, evaluator):
             "using the bundled offline/plugin.schema.json."
         )
     criteria = CRITERIA[key]
+    reviewer = {"kind": "manual", "evaluator": evaluator}
+    if evaluator == "agent":
+        reviewer.update(model=judge_model, effort=judge_effort)
     components = {
-        cid: [{"kind": "manual", "evaluator": evaluator, "rubric": rule}]
+        cid: [dict(reviewer, rubric=rule)]
         for cid, rule in criteria.items()
     }
     with TemporaryDirectory() as folder:
