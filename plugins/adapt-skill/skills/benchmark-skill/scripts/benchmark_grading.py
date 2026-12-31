@@ -38,20 +38,25 @@ def _validate_component(part, checks):
         ):
             raise ValueError("missing executable grader")
     if kind == "trace":
-        if "skill" in part:
-            if not part["skill"] or part.get("expect") not in ("loaded", "unused"):
-                raise ValueError("invalid activation rule")
-        elif not (part.get("order") or part.get("forbid")):
-            raise ValueError("missing trace expectation")
+        _validate_trace(part)
+
+
+def _validate_trace(part):
+    if "skill" in part or "expect" in part:
+        if not part.get("skill") or part.get("expect") != "loaded":
+            raise ValueError("activation rules require a skill and expect=loaded")
+    elif not (part.get("order") or part.get("forbid")):
+        raise ValueError("missing trace expectation")
 
 
 def trace_grade(part, attempt):
+    _validate_trace(part)
     if "skill" in part:
         state = attempt["activation"].get(part["skill"])
-        if state not in ("loaded", "unused"):
-            return "unverified"
-        if state != part["expect"]:
+        if state == "unused":
             return "fail"
+        if state != "loaded":
+            return "unverified"
         if not (part.get("order") or part.get("forbid")):
             return "pass"
     if not attempt["trace_complete"]:

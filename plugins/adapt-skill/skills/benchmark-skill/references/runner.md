@@ -20,7 +20,7 @@ cases[key] = b.freeze(run_dir, key, prompt, expected, criteria, fixture,
                       {"kind": "executable", "tools": tool_versions}, checks)
 ```
 
-Freeze the shared task as `prompt` without an invocation. Set `expected` to the qualified skill name from the Codex inventory or a map from variant to name when names differ, e.g. `{"upstream": "bulletin", "adapted": "team:bulletin"}`. For baseline-only cases use `"none"`. The runner prefixes each skill variant’s task with `$<name> ` and leaves the baseline unchanged. Save the exact prompt from `prepared[2][1]` for each job. Archived cases without `invoke_by_name` retain their original prompts.
+Freeze the shared task as `prompt` without an invocation. Set `expected` to the qualified skill name from the Codex inventory or a map from variant to name when names differ, e.g. `{"upstream": "bulletin", "adapted": "team:bulletin"}`. For baseline-only cases use `"none"`. The runner prefixes each skill variant’s task with `$<name> ` and leaves the baseline unchanged. Save the exact prompt from `prepared[2][1]` for each job. Only cases frozen with `invoke_by_name` set to true can run.
 
 Supply a dedicated directory containing executable `verify` and all files it uses, including tests and configuration. Reserve `grading.json` for the runner. For manual scoring pass `{"kind": "manual", "evaluator": settings, "rubric": rubric}` instead and omit the checks directory unless supporting files are needed. Include evaluator identity, prompt and model/effort when applicable. Obtain confirmation for any model calls.
 
@@ -36,7 +36,9 @@ grading = {"kind": "hybrid", "components": {
 cases[key] = b.freeze(run_dir, key, prompt, expected, criteria, fixture, grading, checks)
 ```
 
-Use actual tool names from the runtime. Order means an ordered subsequence of calls. A trace can also check activation with `{"kind":"trace","skill":"docs:review","expect":"loaded"}` or `unused`. A trace rule with activation, order and forbidden actions must satisfy all three. Use separate criteria for independent rules. A single top-level manual, executable or trace grader assesses one joint criterion called `overall`.
+The runner checks every qualified name and resolved path for isolation. Codex may list skills with or without descriptions. It reports activation only for the invoked skill and visible skills named in trace rules. A baseline with no activation rules has an empty activation record.
+
+Use actual tool names from the runtime. Order means an ordered subsequence of calls. To require activation, use `{"kind":"trace","skill":"docs:review","expect":"loaded"}`. A complete trace showing no delivery records `unused` and fails this check. The runner rejects `expect: unused`. A trace rule with activation, order and forbidden actions must satisfy all three. Use separate criteria for independent rules. A single top-level manual, executable or trace grader assesses one joint criterion called `overall`.
 
 Save returned case records in `environment.json`. The fixture hash covers exact bytes. The grader hash covers every relative path, including empty directories and the generated configuration. Each entry records a file SHA-256 or null for a directory, plus executable or directory search bits. Older hashes omit directories. Treat a mismatch as a different measurement. The combined hash covers prompt, invocation mode, expected activation, criteria and both hashes as compact sorted UTF-8 JSON with literal Unicode.
 
