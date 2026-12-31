@@ -475,6 +475,27 @@ def _commands(prefix, commands):
     return results
 
 
+def _command_identities(prefix, commands):
+    names = sorted({command[0] for command in commands if command and not isinstance(command, str)})
+    if not names:
+        return []
+    try:
+        return run(prefix, "python3", "-c", """
+import hashlib
+import shutil
+import sys
+
+for name in sys.argv[1:]:
+    path = shutil.which(name)
+    if path is None:
+        sys.exit(1)
+    with open(path, "rb") as binary:
+        print(hashlib.file_digest(binary, "sha256").hexdigest(), path)
+""", *names).splitlines()
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
 def _launch(prefix, prompt, model, effort, timeout=900):
     """Capture the public CLI completion, final agent message and available metadata."""
     error = None
@@ -586,9 +607,11 @@ def _environment_evidence(env):
     }
 
 
-def _environment_digest(env, runtime):
+def _environment_digest(env, runtime, capabilities):
     # Avoid recording values or hashes of potentially secret environment overrides.
-    if env.variables:
+    if env.variables or runtime["probe_binaries"] is None or any(
+        binaries is None for binaries, _ in capabilities.values()
+    ):
         return None
     try:
         mounts = {
@@ -600,7 +623,7 @@ def _environment_digest(env, runtime):
     except (OSError, ValueError):
         return None
     return digest(canonical({
-        "version": 1,
+        "version": 2,
         "system": [platform.system(), platform.release(), platform.machine(), os_release],
         "runtime": runtime,
         "mounts": mounts,
@@ -608,6 +631,7 @@ def _environment_digest(env, runtime):
         "writable": env.writable,
         "limits": env.limits,
         "capabilities": env.capabilities,
+        "capability_evidence": capabilities,
         "probes": env.probes,
     }))
 
@@ -667,6 +691,7 @@ def _check_cases(protected, cases, files, environments, controls, variants):
                 if runtime_hashes is None:
                     runtime_hashes = run(prefix, "sha256sum", *["/runtime/" + tool for tool in _RUNTIME])
                 info["runtime"] = runtime_hashes.splitlines()
+                info["probe_binaries"] = _command_identities(prefix, env.probes)
                 probe_outputs = _commands(prefix, env.probes)
                 for value in filter(None, map(str, env.variables.values())):
                     probe_outputs = [output.replace(value, "[redacted]") for output in probe_outputs]
@@ -678,6 +703,7 @@ def _check_cases(protected, cases, files, environments, controls, variants):
                     other = sandbox(work, home=home, mounts=mounts, environment=env, _runtime=binaries)
                     _check_isolation(other, mounts, hidden)
                     checked.add(installation["sha256"])
+        capability_evidence = {}
         for name, command in env.capabilities.items():
             if not name:
                 raise ValueError("supply capability names")
@@ -685,10 +711,12 @@ def _check_cases(protected, cases, files, environments, controls, variants):
                 work, home = Path(tmp) / "work", Path(tmp) / "home"
                 materialize(fixture, work)
                 prefix = sandbox(work, home=home, mounts=first_mounts, environment=env, _runtime=binaries)
-                _commands(prefix, (command,))
+                binaries_for_command = _command_identities(prefix, (command,))
+                output, = _commands(prefix, (command,))
+                capability_evidence[name] = (binaries_for_command, digest(output.encode()))
         evidence[case_id] = {
             **facts, **runtime[env_key], "capabilities": dict.fromkeys(env.capabilities, "pass"),
-            "reuse_sha256": _environment_digest(env, runtime[env_key]),
+            "reuse_sha256": _environment_digest(env, runtime[env_key], capability_evidence),
             "controls": _case_controls(case_id, checks, grading, rules[case_id],
                                        controls.get(case_id, {}), env),
         }

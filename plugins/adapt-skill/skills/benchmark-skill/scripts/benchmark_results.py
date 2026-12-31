@@ -89,9 +89,11 @@ def _recorded_verdict(record, job, key, rules):
 def _completed(record, job, case_digest, variant, environment):
     try:
         start, end = (datetime.fromisoformat(record[key]) for key in ("start", "end"))
+        response = record["final_response"]
         return (
             record["status"] == "completed" and start.utcoffset() is not None
             and end.utcoffset() is not None and start <= end
+            and (response is None or isinstance(response, str))
             and isinstance(record.get("session"), str) and bool(record["session"])
             and record.get("actual_model", job.model) == job.model
             and record.get("actual_effort", job.effort) == job.effort
@@ -173,6 +175,7 @@ class Results:
         active = tuple(rules) if job.active is None else tuple(job.active)
         if not active or len(set(active)) != len(active) or set(active) - rules.keys():
             raise ValueError("specify unique, eligible active criteria")
+        planned = dict.fromkeys(rules, "skipped") | dict.fromkeys(active, "unverified")
 
         matches = self._archive.matching_attempts(job)
         candidates = [
@@ -183,16 +186,16 @@ class Results:
                     if set(verdicts.values()) & _VERIFIED]
         if len(verified) != 1:
             gap = "Multiple verified attempts for the same repetition" if verified else "No compatible verdict"
-            result = {"status": "missing", "verdicts": dict.fromkeys(active, "unverified"), "gap": gap}
+            result = {"status": "missing", "verdicts": planned, "gap": gap}
             self._reused[identity] = (None, result)
             return result
         path, record, verdicts = verified[0]
         if any(source == path and other != identity for other, (source, _) in self._reused.items()):
-            result = {"status": "missing", "verdicts": dict.fromkeys(active, "unverified"),
+            result = {"status": "missing", "verdicts": planned,
                       "gap": "Original attempt already used for another job"}
             self._reused[identity] = (None, result)
             return result
-        result = {**record, "verdicts": dict.fromkeys(rules, "skipped") | verdicts}
+        result = {**record, "verdicts": planned | verdicts}
         self._reused[identity] = (path, result)
         return result
 

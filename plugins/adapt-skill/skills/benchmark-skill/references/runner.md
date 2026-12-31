@@ -54,7 +54,7 @@ Use an empty source list for the baseline. For other variants, supply pinned sta
 
 ## Configure checks and grading
 
-Use `environments={case_id: b.Environment(...)}` for required tools. Supply named `capabilities` as command argument lists. Each runs on a fresh fixture, independent of runtime probes and other capabilities. Put required files in the fixture. Use probes only for diagnostics.
+Use `environments={case_id: b.Environment(...)}` for required tools. Supply named `capabilities` as command argument lists. Each runs on a fresh fixture, independent of runtime probes and other capabilities. Put required files in the fixture. Add diagnostic version probes for required tools called indirectly, for example by a shell command or grader.
 
 Mount reviewed toolchains read-only with `mounts=((source, "/deps/tools"),)` and add binary directories to `paths`. Keep dependencies separate from host profiles, the archive, selected sources, graders and control fixtures. Keep sockets, devices and other special files out of dependency mounts. All hard links to a dependency file must stay inside its mount. The runner pins resolved dependency paths during preparation. Keep their contents fixed throughout the run. The sandbox clears inherited settings. Use proxy-managed authentication and keep credentials out of fixtures, diagnostics and archives.
 
@@ -75,7 +75,7 @@ The callback `review_answer(criterion_id, component, work, final_response)` retu
 
 After explicit authorization, use `Results(benchmark, approved_archive=archive_dir)` in either example. Prepare the requested plan and reserve a new report directory as usual. This path reads the selected archive and records missing coverage without launching inference. Offer a separate run for gaps and wait for confirmation.
 
-The [results driver](../scripts/benchmark_results.py) verifies the archived case and grader snapshots, and matches the requested model, effort, installation, runtime fingerprint and repetition. It checks the archived component judgments and supporting evidence before accepting each verdict. Multiple eligible attempts for one repetition leave a gap. Older archives and environments without a verifiable fingerprint can still provide historical context. The runner omits a fingerprint when environment overrides may contain secrets or a dependency mount cannot be fingerprinted.
+The [results driver](../scripts/benchmark_results.py) verifies the archived case and grader snapshots, and matches the requested model, effort, installation, runtime fingerprint and repetition. The runtime fingerprint includes the executables and output of declared capability checks and version probes. The driver checks the archived response and supporting component evidence before accepting each verdict. Multiple eligible attempts for one repetition leave a gap. Archives without a verifiable fingerprint can still provide historical context.
 
 ## Record results
 

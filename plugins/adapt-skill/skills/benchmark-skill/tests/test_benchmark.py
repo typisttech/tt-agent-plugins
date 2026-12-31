@@ -1062,6 +1062,41 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         results = Results(b.prepare(current), approved_archive=old.run_dir)
         self.assertEqual(results.run(results.jobs[0])["verdicts"],
                          {"audience": "pass", "issues": "unverified"})
+        issues_only = replace(results.jobs[0], active=("issues",))
+        self.assertEqual(results.run(issues_only)["status"], "missing")
+        results.write_report([(results.jobs[0], {"audience": "skipped", "issues": "unverified"})])
+        with (current.run_dir / "results.csv").open(newline="") as output:
+            row, = csv.DictReader(output)
+        self.assertEqual(json.loads(row["verdicts"]), {"audience": "skipped", "issues": "unverified"})
+        self.assertEqual(len(self.inference), 1)
+
+    def test_reuse_distinguishes_absent_response_from_missing_archive_field(self):
+        self.fake_inference(lambda *_: completion(None))
+        old = self.plan(MANUAL, manual=lambda *_: ("fail", "Workspace contains no draft"))
+        attempt = b.prepare(old).run(old.jobs[0])
+        path = self.recorded(attempt)
+        current = self.plan(MANUAL, run_dir=self.root / "current")
+        benchmark = b.prepare(current)
+        results = Results(benchmark, approved_archive=old.run_dir)
+        self.assertEqual(results.run(results.jobs[0])["verdicts"], {"overall": "fail"})
+        del attempt["final_response"]
+        path.write_text(json.dumps(attempt))
+        results = Results(benchmark, approved_archive=old.run_dir)
+        self.assertEqual(results.run(results.jobs[0])["status"], "missing")
+        self.assertEqual(len(self.inference), 1)
+
+    def test_reuse_rejects_changed_capability_executable_with_same_output(self):
+        self.fake_inference(lambda *_: completion())
+        environments = {"sample": b.Environment(capabilities={"ready": ("true",)})}
+        old = self.plan(MANUAL, environments=environments, manual=lambda *_: ("pass", "Draft grouped"))
+        attempt = b.prepare(old).run(old.jobs[0])
+        self.assertIsNotNone(attempt["environment_sha256"])
+        current = self.plan(MANUAL, environments=environments, run_dir=self.root / "current")
+        with patch.object(b, "_command_identities", side_effect=lambda _, commands: (
+            ["different /usr/bin/true"] if commands else []
+        )):
+            results = Results(b.prepare(current), approved_archive=old.run_dir)
+        self.assertEqual(results.run(results.jobs[0])["status"], "missing")
         self.assertEqual(len(self.inference), 1)
 
     def test_token_usage_distinguishes_zero_unknown_and_inconsistent_counts(self):
