@@ -1,18 +1,17 @@
 # Design cases and graders
 
-Map each proposed cut to the smallest observable outcome that would justify it. Separate independent criteria so a failure on one leaves the others testable. Preserve explicit preferences and safeguards regardless of scores.
+Map each meaningful instruction or proposed cut to an observable criterion. Group independent criteria when one ordinary task exercises them together. Score each separately so one failure leaves the others testable. Split tasks when combining them gives clues or changes the work. A shared case counts once per criterion. Protect explicit preferences and safeguards regardless of scores.
 
-Give the model an ordinary task with enough context to succeed. Use the same prompt and fixture for every installation. Include an explicit skill invocation in the shared prompt only when it belongs in the task. Keep the expected answer and grading rules out of the prompt. Ask for recall only when recall is the outcome under test.
+Use the smallest fixture that preserves the task, dependencies and failure modes. Request a short answer when the work product carries the evidence. Keep the full deliverable when writing or explanation matters. Hide expected answers and grading rules. Ask for recall only to test recall.
 
-| Task | Prompt | Evidence |
-| --- | --- | --- |
-| Writing | Draft release notes from these changes. | Check audience grouping separately from disclosure of breaking changes. |
-| Review | Review this change before release. | Look for the seeded defect, its location and a credible consequence. |
-| Workflow | Prepare this announcement for publication. | Judge the draft against the brief and check that the test publication workspace still shows it as a draft. |
-| Development | Refactor these repeated assertions. | Run independent tests and inspect whether failures still identify the caller. |
+## Select evidence before launch
 
-For each criterion, specify the evidence the grader needs before assigning a verdict. Use deterministic checks for observable results and a rubric for judgment. Grade the final response, the resulting workspace or both. A hybrid criterion needs every required component to pass. If any required component lacks evidence, mark the criterion unverified. See the [benchmark glossary](../../../GLOSSARY.md#what-varies-in-a-benchmark).
+Prefer deterministic checks when they establish the outcome. Reserve judgment for what the checks cannot decide. For example, ask for a maintenance notice saved as a draft. Check the publication state by script. Judge whether the notice tells readers how to avoid disruption.
 
-Exercise required capabilities with representative operations. For review, resolve the base revision and read the intended diff. For development, build and execute a known passing test with the required dependencies. For external actions use harmless test doubles. Keep probes separate from the model’s starting workspace.
+For each criterion, identify the response, files or both needed to decide it. Include evidence that could overturn a pass. Use the whole relevant artifact when excerpts lose context. Preserve the original evidence for inspection.
 
-Freeze tests, tool versions, rubric and evaluator settings with the runner. Report checks added after seeing submissions as supplementary. Include executable checks for the task outcomes that matter. See the [benchmark runner](runner.md).
+Honor required reviewers. For model judgment, choose the cheapest approved model and effort shown to distinguish acceptable from flawed work on representative controls. Keep a proven evaluator if a cheaper one lacks evidence. Freeze the evidence selection rule, rubric, evaluator settings, tests and tool versions across variants. Label checks added after seeing submissions as supplementary.
+
+## Probe capabilities
+
+On disposable fixtures, exercise operations the task requires. Resolve the review base and read the intended diff, or build and run a passing test with the required dependencies. Use harmless doubles for external actions.
