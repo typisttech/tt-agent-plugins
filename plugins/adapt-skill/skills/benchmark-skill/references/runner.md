@@ -4,7 +4,9 @@ Import [benchmark.py](../scripts/benchmark.py) from a host-side Python driver. K
 
 ## Prepare the run
 
-If preparation and history lookup fit the remaining time, prepare the full agreed request even with zero launches left. Otherwise stop and ask before preparation. Use a fresh run directory and put the skill's `scripts/` directory on the Python import path. Supply the confirmed model and effort pairs in order. This example uses manual review.
+For holdout and investigation plans, budget only fresh work. For other plans, prepare the full agreed request even with zero launches left. Include lookup time only when reuse is eligible. If time is insufficient, stop and ask before preparation.
+
+Use a fresh run directory and put the skill's `scripts/` directory on the Python import path. Supply the confirmed model and effort pairs in order. This example uses manual review.
 
 ```python
 import benchmark as b
@@ -20,14 +22,16 @@ In the fixture JSON file, `files` maps relative paths to UTF-8 text. Optional `m
 
 For baseline-only runs use `{"baseline": ()}` and omit the validation callback. Otherwise `review_sources(staged_sources)` performs [static validation](../../../references/static-validation.md) and returns a verdict for each applicable group. Require passing `skills` and `resources` checks, plus `package` for plugins. Include all failures and keep the findings with the run. Never substitute unconditional passes.
 
-Use the ordered jobs captured at preparation. To change the schedule, prepare a new run. If several variants share one source directory, its staged contents must match in all of them. The driver checks that every selected configuration has matching cases, variants and numbered repetitions. Reject duplicate jobs, missing repetitions and variant labels that refer to different sources. Start a new run for a retry. Set `repetitions={"notes": 3}` on the plan to run a case three times per configuration and variant.
+Use the ordered jobs captured at preparation. To change the schedule, prepare a new run. If several variants share one source directory, its staged contents must match in all of them. The driver checks that every selected configuration has matching cases, variants and numbered repetitions. Reject duplicate jobs, missing repetitions and variant labels that refer to different sources. Set `repetitions={"notes": 3}` on the plan to run a case three times per configuration and variant.
 
 ## Choose one source
 
-Use [benchmark_archive.py](../scripts/benchmark_archive.py) with the prepared plan. Inspect only direct siblings under the project runs directory.
+For holdout and investigation plans, skip `history` and go directly to [case selection](#select-whole-case-groups). Conflicting originals cannot block these runs.
+
+For other plans, check the full request with [benchmark_archive.py](../scripts/benchmark_archive.py). Inspect only direct siblings under the project runs directory.
 
 ```python
-from benchmark_archive import fresh, history
+from benchmark_archive import history
 
 offers = history(benchmark)
 ```
@@ -38,7 +42,7 @@ Reuse requires the exact ordered plan, prompts, fixtures, criteria, grading defi
 
 ## Select whole case groups
 
-Only for fresh execution, apply the [planner](../scripts/benchmark_budget.py) after checking history for the full request. If the user authorizes reuse, return the original results here without selecting cases or charging launches.
+For authorized reuse, return the original results without selecting cases or charging launches. Apply the [planner](../scripts/benchmark_budget.py) directly for holdouts and investigations, or after lookup for other fresh runs.
 
 For a bounded fresh run, use the full plan as the draft. List each case once in priority order. Give each group a duration estimate in whole seconds for all its jobs. If only one limit applies, use the full draft cost plus reserves for the other dimension. This example assumes a request for three cases.
 
@@ -51,15 +55,24 @@ selected = select_cases(
 )
 ```
 
-The planner skips groups that exceed either allowance and tries the next group. An empty selection stops fresh execution. If all cases fit, keep the prepared plan. For a subset, show omissions and wait for separate confirmation of the reduced scope. Freeze and prepare a new plan in a new directory. Preserve case order and repetitions. Check its jobs against the selected jobs in the full plan. Recheck time and obtain live approval before launch.
+The planner skips groups that exceed either allowance and tries the next group. An empty selection stops fresh execution. If all cases fit, keep the prepared plan. For a subset, show omissions and wait for separate confirmation of the reduced scope. Freeze and prepare a new plan in a new directory. Preserve case order and repetitions. Check its jobs against the selected jobs in the full plan. Recheck time and verify [run approval](benchmark.md#choose-the-evidence) before launch.
 
 ## Run fresh jobs
 
 After `fresh`, count `launches(attempts)` once. Keep the running balance outside the archive.
 
-For a separately approved fresh run, call `attempts = fresh(plan, benchmark)` once. For conditional pruning, use the following call instead. The example assumes a baseline and three distinct cases.
+For a separately approved fresh run, call `fresh` once.
 
 ```python
+from benchmark_archive import fresh
+
+attempts = fresh(plan, benchmark)
+```
+
+For conditional pruning, use the following call instead. The example assumes a baseline and three distinct cases.
+
+```python
+from benchmark_archive import fresh
 from benchmark_driver import baseline_passes
 
 audience = {

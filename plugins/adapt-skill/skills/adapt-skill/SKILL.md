@@ -14,7 +14,7 @@ A bare upstream skill starts adaptation. For ordinary tasks, use it unchanged. T
 
 ## Prune before editing
 
-Before baseline testing, [plan the budget and any refinement runs](../benchmark-skill/references/benchmark.md). Reserve any requested full comparison for the final candidate.
+Before baseline testing, [plan the budget and any refinement runs](../benchmark-skill/references/benchmark.md). Reserve unseen holdouts before refinement.
 
 1. Follow [prune-skill](../prune-skill/SKILL.md) in this conversation for recommendations only. Pass upstream and destination guidance, proposed additions, preferences and target configurations. If unavailable, warn and preserve all behavior. Only consolidate obvious duplicates.
 2. Propose and finish a separate pruning baseline before editing unless the user declines or authorizes one matching original archive. For a late baseline request, revisit the draft through this step before comparing revisions.
@@ -28,4 +28,4 @@ Preserve required notices and use relative links. Record sources, revisions, lic
 
 Run [static validation](../../references/static-validation.md) after edits. Stop and ask on failed or incomplete checks. On success, report edits by ID and token savings across the actual files. Use one tokenizer or label estimates.
 
-After validation, offer a separate [change impact test](../benchmark-skill/SKILL.md) against any pinned revision. Include the behaviors removed during pruning. If a cut causes a verified regression, propose the smallest restoration that addresses it and repeat approval and validation.
+After validation, offer a separate [change impact test](../benchmark-skill/SKILL.md) against any pinned revision. Apply its regression gates even to removed behaviors. If a cut causes a verified regression, propose the smallest restoration that addresses it and repeat approval and validation.
