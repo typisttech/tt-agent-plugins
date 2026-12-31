@@ -960,17 +960,25 @@ class _Benchmark:
                                     identity, key, part, work, checks, case["grader_sha256"],
                                     environment, result, batches,
                                 )
-                    for key, parts in result["components"].items():
-                        result["verdicts"][key] = combine([p["verdict"] for p in parts.values()])
         except (OSError, subprocess.SubprocessError, ValueError) as exc:
             if phase in ("shared", "execution"):
                 result["diagnostic"] = {"category": "infrastructure"}
                 batches.signal(result["diagnostic"])
             result.update(status="invalid", phase="setup" if phase == "shared" else phase, error=_error(exc))
+        except BaseException:
+            if result["components"]:
+                self._save_attempt(result, rules)
+            raise
+        self._save_attempt(result, rules)
+        return result
+
+    def _save_attempt(self, result, rules):
+        for key, parts in result["components"].items():
+            if parts.keys() == {part["kind"] for part in rules[key]}:
+                result["verdicts"][key] = combine([p["verdict"] for p in parts.values()])
         result["end"] = utc()
         _write_new_json(self._run_dir / "attempts" / (result["attempt_id"] + ".json"), result)
         self._attempts[result["attempt_id"]] = digest(canonical(result))
-        return result
 
     def _grade_part(self, job, key, part, work, checks, grader_sha256, env, result, batches):
         case, response = job.case, result["final_response"]

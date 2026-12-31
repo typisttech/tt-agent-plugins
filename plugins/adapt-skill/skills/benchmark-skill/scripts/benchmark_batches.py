@@ -5,22 +5,38 @@ import re
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timezone
+from email.utils import parsedate_to_datetime
 from threading import Lock, Semaphore
 
 
 def _cooldown(text):
-    start = re.search(r"(?:retry.after|try again in)[^0-9]{0,12}(\d+(?:\.\d+)?)", text)
+    start = re.search(r"(?:retry.after|try again in)[^a-z0-9]{0,12}", text)
     if not start:
         return 60
+    value = text[start.end():].partition("\n")[0].strip()
+    if re.match(r"[a-z]{3,9},? ", value):
+        try:
+            date = parsedate_to_datetime(value.upper())
+            if date.tzinfo is None:
+                date = date.replace(tzinfo=timezone.utc)
+            return max(0, date.timestamp() - time.time())
+        except (ValueError, OverflowError, OSError):
+            return 60
     units = {"h": 3600, "m": 60, "s": 1, "ms": .001}
-    part = re.compile(r"(\d+(?:\.\d+)?)\s*(ms|h(?:ours?)?|m(?:inutes?)?|s(?:econds?)?)(?![a-z])\s*")
-    pos = start.start(1)
+    part = re.compile(r"(\d+(?:\.\d+)?)\s*(ms|h(?:rs?|ours?)?|m(?:ins?|inutes?)?|s(?:ecs?|econds?)?)(?![a-z])\s*")
+    pos = 0
     seconds = 0
-    while match := part.match(text, pos):
-        value, unit = match.groups()
-        seconds += float(value) * units.get(unit, units[unit[0]])
+    while match := part.match(value, pos):
+        amount, unit = match.groups()
+        seconds += float(amount) * units.get(unit, units[unit[0]])
         pos = match.end()
-    return seconds if pos != start.start(1) else float(start[1])
+    if pos:
+        return seconds
+    number = re.match(r"\d+(?:\.\d+)?", value)
+    if number and not value[number.end():].lstrip()[:1].isalpha():
+        return float(number[0])
+    return 60
 
 
 def diagnose(message):

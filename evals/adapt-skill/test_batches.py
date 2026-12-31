@@ -117,12 +117,21 @@ class Batches(unittest.TestCase):
             ("429 Try again in 1h2m", 3720),
             ("429 Try again in 1h2m3s250ms", 3723.25),
             ("429 Retry-After: 500", 500),
+            ("429 Try again in 2 mins", 120),
+            ("429 Try again in 1.5 mins", 90),
+            ("429 Try again in 1 hr 2 mins 3 secs", 3723),
+            ("429 Try again in 2 fortnights", 60),
             ("429 Try again in 2 minutes 3.5 seconds", 123.5),
             ("429 Try again in 250ms", 0.25),
         ):
             with self.subTest(message=message):
                 self.assertEqual(diagnose(message), {"category": "rate", "cooldown": seconds})
         self.assertEqual(diagnose("HTTP 500")["category"], "infrastructure")
+
+    def test_retry_after_date(self):
+        with patch("benchmark_batches.time.time", return_value=0):
+            self.assertEqual(diagnose("429 Retry-After: Thu, 01 Jan 1970 00:02:00 GMT")["cooldown"], 120)
+            self.assertEqual(diagnose("429 Retry-After: Thu Jan  1 00:02:00 1970")["cooldown"], 120)
 
     def test_quota_and_billing_override_rate_cooldown(self):
         self.assertEqual(diagnose("429 billing limit reached")["category"], "infrastructure")
@@ -208,7 +217,7 @@ class Batches(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "conflicting"):
             history(lookup)
 
-    def two_judgments(self, judge, *, extra_effort=None, repetitions=1):
+    def two_judgments(self, judge, *, extra_effort=None, repetitions=1, name="run"):
         rule = {"kind": "manual", "evaluator": "agent", "rubric": "Check the change",
                 "model": "judge", "effort": "low"}
         criteria = {"a": "Content", "b": "Style"}
@@ -216,11 +225,31 @@ class Batches(unittest.TestCase):
         if extra_effort:
             criteria["c"] = "Accuracy"
             grading["components"]["c"] = [dict(rule, effort=extra_effort)]
-        root = self.root / "run"
+        root = self.root / name
         case = b.freeze(root, "one", "Edit", criteria, self.fixture, grading)
         plan = b.Plan(root, {"one": case}, {"baseline": ()}, (("mock", "low"),),
                       repetitions={"one": repetitions}, judge=judge)
         return plan, b.prepare(plan)
+
+    def test_interrupted_judgment_keeps_verified_failure(self):
+        def judge(identity, key, *args):
+            if key == "b":
+                raise KeyboardInterrupt
+            return "fail", "verified failure", None
+
+        def passed(*args):
+            return "pass", "checked", None
+
+        with patch("benchmark._launch", return_value=success()):
+            plan, prepared = self.two_judgments(judge)
+            with self.assertRaises(KeyboardInterrupt):
+                fresh(plan, prepared)
+            fresh(*self.two_judgments(passed, name="good"))
+        summary = json.loads((plan.run_dir / "interrupted.json").read_bytes())
+        self.assertEqual(summary["jobs"][0]["verdicts"], {"a": "fail", "b": "unverified"})
+        _, lookup = self.two_judgments(passed, name="lookup")
+        with self.assertRaisesRegex(ValueError, "conflicting"):
+            history(lookup)
 
     def test_unsupported_judge_skips_only_that_judge(self):
         def judge(identity, key, part, *args):
