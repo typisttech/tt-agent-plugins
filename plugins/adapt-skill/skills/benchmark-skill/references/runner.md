@@ -140,3 +140,15 @@ Links inside `/work` remain usable in the grading copy. A link that escapes it l
 Inspect `environment.json` before launch. The host driver must keep prepared files unchanged. The runner checks the prepared Codex executables and installation metadata before launch and mounts the files read-only inside the sandbox. Concurrent host edits during execution can still affect the result. The runner saves each attempt under `attempts/`. Failed executions retain available session and model metadata and contribute no scores.
 
 The driver writes one row per job in `results.csv`, including skips. The [report writer](../scripts/benchmark_archive.py) links evidence in `report.md` and summarizes outcomes and measured usage. `complete.json` binds the original run ID and finish time to the file hashes. Treat the archive as read-only. Only use trusted originals. The hashes detect changes to the recorded files but cannot authenticate their author.
+
+## Keep a study
+
+After completion, `fresh` writes `studies/<run-id>.json` beside `runs/`.
+It records installation and case hashes, requested configurations, verdicts
+by criterion ID, and separate attempt and judgment tokens. Null counters
+mean unknown. Resolve evidence paths from the original run directory.
+
+Keep prompts, fixtures and criteria in the project suite. Review identifiers
+before sharing a study. Record known limitations, revision names, evidence
+availability and interpretation in a companion note. Link decisions separately.
+Retaining the full archive is optional. Only intact originals qualify for reuse.

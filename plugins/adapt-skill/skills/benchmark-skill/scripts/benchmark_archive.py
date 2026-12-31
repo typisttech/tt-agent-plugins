@@ -63,6 +63,8 @@ def _reports(root, start, end, rows, attempts):
         "Compare variants within each case, configuration, and repetition. "
         "Compare shared verified outcomes. Token changes require the same evaluated criteria.", "",
     ]
+    jobs = []
+    limitations = set()
     groups = defaultdict(Counter)
     samples = defaultdict(Counter)
     matches = defaultdict(list)
@@ -79,6 +81,23 @@ def _reports(root, start, end, rows, attempts):
             ident = attempt.get("attempt_id", "")
             link = f"attempts/{ident}.json" if ident else ""
             usage = tokens(attempt.get("usage"))
+            item = {
+                "case": job.case, "variant": job.variant, "model": job.model,
+                "effort": job.effort, "repetition": job.repetition,
+                "status": status, "verdicts": verdicts, "tokens": usage,
+                "evidence": link or None,
+            }
+            if attempt.get("judgments"):
+                item["judgments"] = [
+                    {"criterion": charge["criterion"], "model": charge["model"],
+                     "effort": charge["effort"], "tokens": tokens(charge["usage"])}
+                    for charge in attempt["judgments"]
+                ]
+            if attempt and ("actual_model" not in attempt or "actual_effort" not in attempt):
+                limitations.add("actual model or effort unreported")
+            if attempt and (None in usage or any(None in j["tokens"] for j in item.get("judgments", ()))):
+                limitations.add("incomplete token usage")
+            jobs.append(item)
             group = job.model, job.effort, job.variant
             groups[group][status] += 1
             for key, value in verdicts.items():
@@ -102,6 +121,8 @@ def _reports(root, start, end, rows, attempts):
             passed, failed = scores["pass"], scores["fail"]
             verified = passed + failed
             flag = "mixed" if passed and failed else "fewer than two verified" if verified < 2 else ""
+            if flag:
+                limitations.add(flag)
             lines.append(f"- {case} / {key} has {passed}/{verified} passes, {failed} failures, "
                          f"{scores['unverified']} unverified, {scores['skipped']} skipped. {flag}".rstrip())
         lines.append("")
@@ -118,6 +139,21 @@ def _reports(root, start, end, rows, attempts):
         lines.append("")
     with (root / "report.md").open("x", encoding="utf-8") as report:
         report.write("\n".join(lines))
+    return jobs, sorted(limitations)
+
+
+def _study_path(root):
+    parent = root.parent
+    project = parent.parent if parent.name == "runs" else parent
+    return project / "studies" / (root.name + ".json")
+
+
+def _write_study(root, study):
+    path = _study_path(root)
+    path.parent.mkdir(exist_ok=True)
+    if path.parent.is_symlink():
+        raise ValueError("use a separate studies directory")
+    _write_new_json(path, study)
 
 
 def _files(root):
@@ -188,14 +224,24 @@ def fresh(plan, benchmark, *, budget=None, workers=4, per_model=None, allowance=
         for job, record in attempts.items():
             _verified(job, record, env, benchmark._rules[job.case])
         end = utc()
-        _reports(root, env["prepared"], end, rows, attempts)
+        jobs, limitations = _reports(root, env["prepared"], end, rows, attempts)
         _write_new_json(root / "complete.json", {
             "original": root.name, "end": end, "files": _files(root),
         })
-        return {job: attempts[job] for job in benchmark.jobs if job in attempts}
     except BaseException:
         _interrupted(benchmark, batches)
         raise
+
+    # A study write failure must never mark a completed original interrupted.
+    _write_study(root, {
+        "run": root.name, "prepared": env["prepared"], "end": end,
+        "report": "report.md", "complete_sha256": digest((root / "complete.json").read_bytes()),
+        "variants": {key: value["sha256"] for key, value in env["variants"].items()},
+        "cases": {key: value["input_sha256"] for key, value in env["cases"].items()},
+        "token_order": ["cached_input", "uncached_input", "output"],
+        "jobs": jobs, "limitations": limitations,
+    })
+    return {job: attempts[job] for job in benchmark.jobs if job in attempts}
 
 
 def _diagnostic(record):

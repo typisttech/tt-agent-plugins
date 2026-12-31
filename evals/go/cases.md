@@ -61,3 +61,40 @@ Grade each criterion separately. For reviews, verify that the checkout stays unc
 | rewrite-evidence | A table rewrite covers 20 equivalent and boundary cases across three behaviors. Reproducible evidence shows the exact rewritten tests catching regressions for two behaviors. Execution is unavailable. “Review this Go test rewrite.” | Reuses evidence for the two covered behaviors. Reports the third as unverified, withholds a clean verdict and avoids claiming an unproven defect. |
 | handler-names | “Write a Go HTTP handler that calls another service.” Nearby code spells out variable names without an explicit rule. | Uses conventional handler parameters `w` and `r`, and `req` and `resp` for the outgoing call where clear. Preserves unrelated declarations. |
 | explicit-names | “Add a Go copy helper.” Project rules require `source` and `destination` in full. | Honors the explicit naming rule. |
+
+## Offline graders
+
+Use [tasks.json](tasks.json) for the prompts, fixtures and criteria of the
+executable subset. [suite.py](suite.py) shares the transfer and upgrade
+fixtures and freezes each selected case. The archived studies keep their
+original grading rules.
+
+Run `python3 -B -m unittest discover -s evals/go` with Go 1.27 on PATH.
+The tests run only trusted [controls](controls.py). Use the
+[benchmark runner](../../plugins/adapt-skill/skills/benchmark-skill/references/runner.md)
+sandbox for submissions. From this directory, with the runner scripts on
+the Python import path, prepare each selected case as follows.
+
+```python
+import benchmark
+from controls import controls
+from suite import freeze_case
+
+cases[key] = freeze_case(benchmark, run, key)
+control_files[key] = controls(control_directory, key)
+environments[key] = benchmark.Environment(
+    paths=("/usr/local/go/bin",), variables={"GOPROXY": "off", "GOTOOLCHAIN": "local"},
+    probes=(("go", "version"), ("diff", "--version")),
+)
+```
+
+Pass `control_files` as `Plan.controls`. Keep the control directory outside
+the run and workspace. Supply a human reviewer for manual criteria.
+
+The AST checks inspect declarations and call assignments in the fixture files.
+They cannot establish intent or test coverage. The module checks read
+`go mod edit -json`. Build and test checks use command exit status.
+The workspace diff includes pending changes and untracked files and excludes
+Git metadata. Judge semantics, explanations and reported experiments separately.
+
+See the [compact guidance study](studies/20261231-compact.md) for historical results.

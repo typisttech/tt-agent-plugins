@@ -1,6 +1,7 @@
 """Prepare matched Adapt Skill revisions. Only an explicit fresh() starts jobs."""
 
 import io
+import json
 import shutil
 import subprocess
 import sys
@@ -17,7 +18,7 @@ PACKAGE = "plugins/adapt-skill"
 sys.path.insert(0, str(REPO / PACKAGE / "skills/benchmark-skill/scripts"))
 
 import benchmark as b
-from benchmark_archive import _read
+from benchmark_archive import _read, _study_path, _write_study
 from benchmark_batches import Batches
 from benchmark_tree import tree
 from planning import freeze_case
@@ -39,7 +40,7 @@ def _revision(repo, revision, staging):
     return folder / PACKAGE
 
 
-def _publish(source, target, benchmark):
+def _publish(source, target, benchmark, variants):
     """Keep the original run ID and bytes. Publish completion only after verification."""
     marker = source / "complete.json"
     files = tree(source)
@@ -57,6 +58,11 @@ def _publish(source, target, benchmark):
     if completion is not None:
         with (target / marker.name).open("xb") as stream:
             stream.write(completion)
+        study = json.loads(_study_path(source).read_bytes())
+        study["commits"] = {
+            label: paths[0].parents[1].name for label, paths in variants.items() if paths
+        }
+        _write_study(target, study)
 
 
 @contextmanager
@@ -94,7 +100,7 @@ def comparison(revisions, cases, pairs, *, validate, budget, repetitions=None,
                 target.rmdir()
             else:
                 try:
-                    _publish(root, target, benchmark)
+                    _publish(root, target, benchmark, variants)
                 except BaseException as exc:
                     cleanup.pop_all()
                     message = f"Publication failed. Native evidence retained at {root}"

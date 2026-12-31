@@ -76,6 +76,7 @@ class Batches(unittest.TestCase):
         self.assertEqual([j["status"] for j in jobs[3:]], ["unrun", "unrun"])
         self.assertEqual(summary["jobs"][1]["tokens"], [None] * 3)
         self.assertFalse((plan.run_dir / "complete.json").exists())
+        self.assertFalse((self.root / "studies").exists())
         with self.assertRaises(ValueError):
             fresh(plan, prepared)
 
@@ -192,6 +193,9 @@ class Batches(unittest.TestCase):
         with patch("benchmark._launch", side_effect=launch):
             results = fresh(plan, prepared, pruning_cases=members, groups=[("routine", members)])
         self.assertEqual([job.model for job in results], ["a"] * 3)
+        study = json.loads((self.root / "studies/run.json").read_bytes())
+        self.assertEqual([row["verdicts"]["overall"] for row in study["jobs"]],
+                         ["pass", "fail", "pass", "skipped", "skipped", "skipped"])
         self.assertFalse(overlap)
         self.assertFalse(baseline_passes(prepared, results, "routine", members))
 
@@ -205,6 +209,40 @@ class Batches(unittest.TestCase):
         self.simulate(subprocess.TimeoutExpired("codex", 1), subprocess.TimeoutExpired("codex", 1), None)
         records = fresh(*self.request(cases=("a", "b", "c")))
         self.assertEqual([r["status"] for r in records.values()], ["invalid", "invalid", "completed"])
+
+        study = json.loads((self.root / "studies/run.json").read_bytes())
+        self.assertEqual(study["jobs"][0]["status"], "invalid")
+        self.assertEqual(study["jobs"][0]["verdicts"], {"overall": "unverified"})
+
+    def test_study_collision_leaves_completed_original_intact(self):
+        plan, prepared = self.request()
+        path = self.root / "studies/run.json"
+        path.parent.mkdir()
+        path.write_text("existing")
+        with patch("benchmark._launch", return_value=success()), self.assertRaises(FileExistsError):
+            fresh(plan, prepared)
+        self.assertEqual(path.read_text(), "existing")
+        _, lookup = self.request("lookup")
+        self.assertIn("run", history(lookup))
+
+    def test_study_preserves_partial_usage_and_separate_judgments(self):
+        def judge(*args):
+            return "pass", "private rationale", {"output_tokens": 2}
+
+        plan, prepared = self.two_judgments(judge)
+        answer = dict(success(), usage={"input_tokens": 11, "cached_input_tokens": 4})
+        with patch("benchmark._launch", return_value=answer):
+            records = fresh(plan, prepared)
+        text = (self.root / "studies/run.json").read_text()
+        for private in ("Same answer", "private rationale", "session", str(self.root)):
+            self.assertNotIn(private, text)
+        study = json.loads(text)
+        self.assertIn("incomplete token usage", study["limitations"])
+        row, = study["jobs"]
+        self.assertEqual(row["tokens"], [4, 7, None])
+        self.assertEqual([charge["tokens"] for charge in row["judgments"]], [[None, None, 2]] * 2)
+        self.assertEqual(json.loads((plan.run_dir / row["evidence"]).read_bytes()),
+                         next(iter(records.values())))
 
     def test_interrupted_failure_vetoes_passes(self):
         members = {case: ("overall", case) for case in ("a", "b", "c")}
@@ -428,6 +466,7 @@ class Batches(unittest.TestCase):
                     (target / conflict).touch()
                 self.assertIn(str(native), str(failure.exception))
                 self.assertFalse((target / "complete.json").exists())
+                self.assertFalse((self.root / "studies").exists())
                 self.assertTrue((native / "complete.json").is_file())
                 for record in records.values():
                     path = native / "attempts" / (record["attempt_id"] + ".json")
@@ -472,7 +511,19 @@ class Batches(unittest.TestCase):
         self.assertEqual(len(records), 8)
         self.assertFalse(plan.run_dir.exists())
         run_id = plan.run_dir.name
+        path = self.root / "studies" / (run_id + ".json")
+        study = json.loads(path.read_bytes())
+        self.assertEqual(study["run"], run_id)
+        self.assertEqual(study["commits"]["new"], subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=Path(__file__).parent, text=True).strip())
+        self.assertEqual(len(study["jobs"]), 8)
+        path.unlink()
         with request() as (_, lookup):
             offers = history(lookup)
             self.assertEqual(history(lookup, approved=(run_id, offers[run_id])), records)
-        self.assertEqual([path.name for path in (self.root / "runs").iterdir()], [run_id])
+        self.assertEqual([p.name for p in (self.root / "runs").iterdir()], [run_id])
+        self.assertFalse(path.exists())
+        path.write_text(json.dumps(study))
+        shutil.rmtree(self.root / "runs" / run_id)
+        with request() as (_, lookup):
+            self.assertFalse(history(lookup))
