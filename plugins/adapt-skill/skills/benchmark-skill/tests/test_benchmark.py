@@ -1643,6 +1643,83 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.assertEqual(historical["low"]["audience"], "fail")
         self.assertEqual(historical["medium"]["audience"], "skipped")
 
+    def test_gap_filling_requires_explicit_mode_and_an_intact_fresh_history(self):
+        self.fake_inference(lambda *_: completion())
+        old = self.plan(MANUAL, manual=lambda *_: ("unverified", "Missing evidence"))
+        b.prepare(old).run(old.jobs[0])
+        current = self.plan(MANUAL, run_dir=self.root / "current",
+                            manual=lambda *_: ("fail", "Audience headings absent"))
+        benchmark = b.prepare(current)
+        reviewed = Results(benchmark, approved_archive=old.run_dir)
+        self.assertEqual(reviewed.run(current.jobs[0])["status"], "missing")
+        with self.assertRaisesRegex(ValueError, "explicit gap filling"):
+            Results(benchmark).run(current.jobs[0])
+        self.assertEqual(len(self.inference), 1)
+        filled = Results(benchmark, fill_gaps=True)
+        self.assertEqual(filled.run(current.jobs[0])["verdicts"], {"overall": "fail"})
+        path, = (current.run_dir / "attempts").glob("*.json")
+        path.unlink()
+        blocked = Results(benchmark, fill_gaps=True).run(current.jobs[0])
+        self.assertEqual(blocked["verdicts"], {"overall": "unverified"})
+        self.assertIn("incomplete", blocked["gap"])
+        self.assertEqual(len(self.inference), 2)
+
+    def test_ambiguity_can_be_filled_without_selecting_an_archived_pass(self):
+        self.fake_inference(lambda *_: completion())
+        old = self.plan(MANUAL, manual=lambda *_: ("pass", "Audience headings present"))
+        archive = b.prepare(old)
+        for _ in range(2):
+            archive.run(old.jobs[0])
+        current = self.plan(MANUAL, run_dir=self.root / "current",
+                            manual=lambda *_: ("pass", "Fresh audience headings present"))
+        benchmark = b.prepare(current)
+        reviewed = Results(benchmark, approved_archive=old.run_dir)
+        self.assertEqual(reviewed.run(current.jobs[0])["status"], "missing")
+        self.assertEqual(Results(benchmark, fill_gaps=True).run(current.jobs[0])["verdicts"], {"overall": "pass"})
+        Results(benchmark).write_report()
+        report = (current.run_dir / "report.md").read_text()
+        self.assertIn("gap, resolved", report)
+        self.assertIn("archive, completed — 2", report)
+        self.assertEqual(len(self.inference), 3)
+
+    def test_pruning_reports_a_new_skip_after_filling_a_gap_with_a_failure(self):
+        self.fake_inference(lambda *_: completion())
+        pairs = (("mock", "low"), ("mock", "medium"))
+        old = self.plan(MANUAL, pairs=pairs, manual=lambda *_: ("unverified", "Missing evidence"))
+        archive = b.prepare(old)
+        for job in archive.jobs:
+            archive.run(job)
+        current = self.plan(MANUAL, pairs=pairs, run_dir=self.root / "current",
+                            manual=lambda *_: ("fail", "Audience headings absent"))
+        benchmark = b.prepare(current)
+        scope = {"pruning_cases": ("sample",), "groups": [("routine", {"sample": ("overall", "draft")})]}
+        reviewed = Results(benchmark, approved_archive=old.run_dir)
+        reviewed.write_report(prune(current, reviewed, **scope))
+        continuation = Results(benchmark, fill_gaps=True)
+        continuation.write_report(prune(current, continuation, **scope))
+        with (current.run_dir / "results.csv").open(newline="") as output:
+            second, = [row for row in csv.DictReader(output) if row["effort"] == "medium"]
+        self.assertEqual(second["status"], "skipped")
+        self.assertEqual(json.loads(second["verdicts"]), {"overall": "skipped"})
+        self.assertEqual(len(self.inference), 3)
+
+    def test_complementary_fresh_attempts_resolve_the_same_archive_gap(self):
+        self.fake_inference(lambda *_: completion())
+        criteria = {"audience": "Group notes by audience", "issues": "Link each issue"}
+        grading = {"kind": "hybrid", "components": dict.fromkeys(criteria, [MANUAL])}
+        old = self.plan(grading, criteria, manual=lambda *_: ("unverified", "Missing evidence"))
+        b.prepare(old).run(old.jobs[0])
+        current = self.plan(grading, criteria, run_dir=self.root / "current", manual=lambda *_: ("pass", "Present"))
+        benchmark = b.prepare(current)
+        reviewed = Results(benchmark, approved_archive=old.run_dir)
+        self.assertEqual(reviewed.run(current.jobs[0])["status"], "missing")
+        continuation = Results(benchmark, fill_gaps=True)
+        for key in criteria:
+            continuation.run(replace(current.jobs[0], active=(key,)))
+        continuation.write_report()
+        self.assertIn("gap, resolved", (current.run_dir / "report.md").read_text())
+        self.assertEqual(len(self.inference), 3)
+
     def test_token_usage_distinguishes_zero_unknown_and_inconsistent_counts(self):
         self.assertEqual(token_usage({"input_tokens": 19, "cached_input_tokens": 0,
                                       "output_tokens": False}), {

@@ -343,6 +343,9 @@ class Results:
 
     def run(self, job):
         if not self._review_archive and not self._fill_gaps:
+            self._load_reuse()
+            if self._reused:
+                raise ValueError("use explicit gap filling after confirming live jobs for a reviewed run")
             return self._benchmark.run(job)
         identity = Job(job.case, job.model, job.effort, job.variant, job.repetition)
         if identity not in self.jobs:
@@ -357,8 +360,7 @@ class Results:
         if len(verified) != 1:
             planned["gap"] = issue or ("Multiple verified attempts for the same repetition"
                                        if verified else "No compatible verdict")
-            graded = {key for _, _, verdicts in verified for key, verdict in verdicts.items() if verdict in _VERIFIED}
-            self._remember(identity, None, planned, (key for key in active if key not in graded))
+            self._remember(identity, None, planned, active)
             return deepcopy(planned)
         path, record, verdicts = verified[0]
         if any(source == path and other != identity for other, (source, _, _) in self._reused.items()):
@@ -392,11 +394,12 @@ class Results:
         approved = set(self._eligible_gaps[job])
         _, selected, historical = self._checked_reuse(job)
         verdicts = planned["verdicts"]
-        for key in active:
-            if selected["verdicts"][key] in _VERIFIED:
-                verdicts[key] = selected["verdicts"][key]
-            if any(previous.get(key) == "fail" for _, _, previous in historical):
-                verdicts[key] = "fail"
+        self._combine_gap_verdicts(verdicts, selected["verdicts"], active)
+        history_failures = {
+            key for key in active if any(previous.get(key) == "fail" for _, _, previous in historical)
+        }
+        if self._archive.damaged:
+            return self._incomplete_gaps(planned, history_failures, "Archived attempt history is incomplete")
 
         root = self._benchmark.run_dir
         manifest = self._benchmark.manifest
@@ -404,19 +407,45 @@ class Results:
         if not _manifest_intact(root / "environment.json", manifest_sha256):
             raise ValueError("prepared run configuration is missing or changed")
         _case_files(root, job.case, manifest["cases"][job.case])
-        registered = _attempt_inventory(root)
+        try:
+            registered = _attempt_inventory(root)
+        except (OSError, ValueError):
+            return self._incomplete_gaps(planned, history_failures)
+        missing = registered.copy()
+        damaged = False
         for attempted, path, record in _attempts(root):
+            missing.discard(path)
+            if (
+                path not in registered or attempted not in self.jobs
+                or not _record_intact(record, record.get("attempt_sha256"))
+                or not _belongs_to_run(record, attempted, manifest, manifest_sha256)
+            ):
+                damaged = True
+                continue
             if attempted != job:
                 continue
             previous = _fresh_result(job, record, self.rules[job.case], manifest, manifest_sha256, path in registered, None)
             if previous["status"] == "completed":
                 self._combine_gap_verdicts(verdicts, previous["verdicts"], active)
+        if missing or damaged:
+            return self._incomplete_gaps(planned, history_failures)
         gaps = tuple(key for key in active if key in approved and verdicts[key] == "unverified")
         if gaps:
             result = self._benchmark.run(replace(job, active=gaps))
             if result["status"] == "completed":
                 self._combine_gap_verdicts(verdicts, result["verdicts"], active)
+        for key in set(active) - approved:
+            if selected["verdicts"][key] == "unverified" and verdicts[key] == "pass":
+                verdicts[key] = "unverified"
+        verdicts.update(dict.fromkeys(history_failures, "fail"))
         return {**planned, "status": "completed" if set(verdicts.values()) & _VERIFIED else "missing"}
+
+    def _incomplete_gaps(self, planned, history_failures, issue="Current attempt history is incomplete"):
+        verdicts = planned["verdicts"]
+        for key in self._active(verdicts):
+            verdicts[key] = "fail" if key in history_failures or verdicts[key] == "fail" else "unverified"
+        status = "completed" if "fail" in verdicts.values() else "missing"
+        return {**planned, "status": status, "gap": issue}
 
     @staticmethod
     def _combine_gap_verdicts(verdicts, fresh, active):
@@ -472,7 +501,18 @@ class Results:
                     for path, attempt, verdicts in verified:
                         historic = {**attempt, "verdicts": verdicts}
                         records.append(_row(root, job, path, historic, "archive"))
-                elif not source and _covers_gap(fresh_rows, result["verdicts"]):
+                verdicts = {
+                    key: "skipped" if verdict == "unverified" and outcomes.get(job, {}).get(key) == "skipped" else verdict
+                    for key, verdict in result["verdicts"].items()
+                }
+                result = {**result, "verdicts": verdicts}
+                historical_failure = any("fail" in previous.values() for _, _, previous in verified)
+                if not source and all(verdict == "skipped" for verdict in verdicts.values()):
+                    result = {**result, "status": "skipped", "gap": None}
+                elif (
+                    not source and not damaged and not self._archive.damaged
+                    and not historical_failure and _covers_gap(fresh_rows, verdicts)
+                ):
                     result = {**result, "status": "resolved", "gap": f"Fresh result covers archive gap. {result['gap']}"}
                 records.append(_row(root, job, source, result, "reused" if source else "gap"))
             elif not fresh[job]:
@@ -489,8 +529,9 @@ class Results:
 
 def _covers_gap(rows, verdicts):
     active = {key for key, verdict in verdicts.items() if verdict != "skipped"}
-    return any(row["status"] == "completed" and all(row["verdicts"].get(key) in _VERIFIED for key in active)
-               for row in rows)
+    covered = {key for row in rows if row["status"] == "completed"
+               for key, verdict in row["verdicts"].items() if verdict in _VERIFIED}
+    return bool(active) and active <= covered
 
 
 def _fresh_result(job, record, rules, manifest, manifest_sha256, registered, inputs_issue):
