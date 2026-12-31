@@ -111,3 +111,9 @@ Whether an **Attempt** completed under verified conditions (completed) or must b
 
 **Verdict**:
 The result for one **Criterion**. Pass and fail express a judgment based on **Evidence**. Unverified means the evidence is insufficient. Skipped means the plan intentionally omitted the assessment.
+
+**Holdout**:
+A distinct **Benchmark case** reserved before refinement and kept hidden from the refiner until the final candidate is fixed. Exposure ends its eligibility for future use as a holdout.
+
+**Regression gate**:
+A rule agreed before comparison for judging one behavior on one **Model configuration** across two **Skill variants**. It identifies the required criteria, coverage and consequences of a loss.

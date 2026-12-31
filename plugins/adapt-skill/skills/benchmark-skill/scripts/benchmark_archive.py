@@ -128,6 +128,11 @@ def _files(root):
     return files
 
 
+def _record_job(record):
+    return Job(record["case"], record["requested_model"], record["requested_effort"],
+               record["variant"], record["repetition"])
+
+
 def _attempts(root, benchmark, fresh=False):
     records = {}
     for path in (root / "attempts").iterdir():
@@ -139,8 +144,7 @@ def _attempts(root, benchmark, fresh=False):
             raise ValueError("attempt identity mismatch")
         if fresh and benchmark._attempts[ident] != digest(canonical(record)):
             raise ValueError("attempt changed")
-        job = Job(record["case"], record["requested_model"], record["requested_effort"],
-                  record["variant"], record["repetition"])
+        job = _record_job(record)
         if type(job.repetition) is not int or job in records or job not in benchmark._jobs:
             raise ValueError("duplicate or unexpected job")
         records[job] = record
@@ -240,6 +244,44 @@ def _verified(job, record, env, rules):
             raise ValueError("inconsistent verdict")
         scores[job, key] = verdict
     return scores
+
+
+def classify_gate(benchmark, attempts, pair, before, after, members):
+    """Compare one behavior across all its planned repetitions in one original."""
+    if not members or before == after:
+        raise ValueError("specify gate criteria and distinct variants")
+    model, effort = pair
+    if len({record["run_id"] for record in attempts.values() if record and record.get("run_id")}) > 1:
+        raise ValueError("use one original")
+    env = json.loads(benchmark._environment)
+
+    def score(job, key):
+        record = attempts.get(job)
+        if not record or not record.get("run_id") or job not in benchmark._jobs:
+            return None
+        try:
+            if _record_job(record) != job:
+                return None
+            return _verified(job, record, env, benchmark._rules[job.case]).get((job, key))
+        except (KeyError, TypeError, AttributeError, ValueError):
+            return None
+
+    improved = gap = False
+    for (case, key), required in members.items():
+        if type(required) is not int or required < 1:
+            raise ValueError("specify positive gate repetitions")
+        planned = env["repetitions"].get(case, 0)
+        gap |= planned != required
+        for repetition in range(1, planned + 1):
+            left = score(Job(case, model, effort, before, repetition), key)
+            right = score(Job(case, model, effort, after, repetition), key)
+            if (left, right) == ("pass", "fail"):
+                return "regressed"
+            gap |= None in (left, right)
+            improved |= (left, right) == ("fail", "pass")
+    if gap:
+        return "inconclusive"
+    return "improved" if improved else "preserved"
 
 
 def _read(root, benchmark):
