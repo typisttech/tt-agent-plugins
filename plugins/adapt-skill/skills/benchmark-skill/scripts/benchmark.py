@@ -575,9 +575,39 @@ def _check_dependencies(env, protected):
             raise ValueError(f"dependency mount exposes benchmark, grading, skill, or profile files at {dest}")
 
 
+def _dependency_digest(source):
+    entries = {}
+    paths = [source]
+    while paths:
+        path = paths.pop()
+        mode = path.lstat().st_mode
+        if stat.S_ISDIR(mode):
+            paths.extend(path.iterdir())
+            value = None
+        elif stat.S_ISLNK(mode):
+            value = os.readlink(path)
+        elif stat.S_ISREG(mode):
+            with path.open("rb") as stream:
+                value = hashlib.file_digest(stream, "sha256").hexdigest()
+        else:
+            raise ValueError(f"dependency mount contains a special file: {path}")
+        entries[str(path.relative_to(source))] = (mode, value)
+    return digest(canonical(entries))
+
+
+def _control_hashes(controls):
+    if isinstance(controls, dict):
+        return {key: _control_hashes(value) for key, value in controls.items()}
+    return digest(controls.read_bytes())
+
+
 def _environment_evidence(env):
     return {
         "variables": sorted(env.variables),
+        "settings_sha256": digest(canonical([
+            {k: str(v) for k, v in env.variables.items()}, env.probes, env.capabilities,
+        ])),
+        "dependencies": [_dependency_digest(source) for source, _ in env.mounts],
         "paths": env.paths,
         "writable": env.writable,
         "limits": env.limits,
@@ -660,7 +690,8 @@ def _check_cases(protected, cases, files, environments, controls, variants):
                 prefix = sandbox(work, home=home, mounts=first_mounts, environment=env, _runtime=binaries)
                 _commands(prefix, (command,))
         evidence[case_id] = {
-            **facts, **runtime[env_key], "capabilities": dict.fromkeys(env.capabilities, "pass"),
+            **facts, **runtime[env_key], "control_hashes": _control_hashes(controls.get(case_id, {})),
+            "capabilities": dict.fromkeys(env.capabilities, "pass"),
             "controls": _case_controls(case_id, checks, grading, rules[case_id],
                                        controls.get(case_id, {}), env),
         }
@@ -731,20 +762,21 @@ def prepare(plan):
         protected, cases, files, environments, controls, variants,
     )
     (run_dir / "attempts").mkdir()
-    _write_new_json(
-        run_dir / "environment.json",
-        {
-            "prepared": utc(),
-            "pairs": list(plan.pairs),
-            "repetitions": dict(plan.repetitions),
-            "cases": cases,
-            "variants": {name: installation for name, (_, installation) in variants.items()},
-            "environments": evidence,
-        },
-    )
+    environment = {
+        "prepared": utc(),
+        "pairs": list(plan.pairs),
+        "timeout": plan.timeout,
+        "case_order": list(cases),
+        "variant_order": list(variants),
+        "repetitions": {case: plan.repetitions.get(case, 1) for case in cases},
+        "cases": cases,
+        "variants": {name: installation for name, (_, installation) in variants.items()},
+        "environments": evidence,
+    }
+    _write_new_json(run_dir / "environment.json", environment)
     return _Benchmark(
         planned_jobs, run_dir, cases, variants, frozenset(planned_jobs), rules, environments,
-        frozenset(protected), runtime_identity, plan.manual, plan.timeout,
+        frozenset(protected), runtime_identity, plan.manual, plan.timeout, canonical(environment),
     )
 
 
@@ -783,6 +815,8 @@ class _Benchmark:
     _runtime_identity: tuple
     _manual: object
     _timeout: int
+    _environment: bytes
+    _attempts: dict = field(default_factory=dict)
 
     @property
     def rules(self):
@@ -792,6 +826,8 @@ class _Benchmark:
         """Create, execute, grade and archive one fresh eligible attempt."""
         from benchmark_install import check_snapshot
 
+        if (self._run_dir / "complete.json").exists():
+            raise ValueError("completed run is immutable")
         identity = Job(job.case, job.model, job.effort, job.variant, job.repetition)
         if identity not in self._jobs:
             raise ValueError("job is outside the prepared plan")
@@ -803,6 +839,7 @@ class _Benchmark:
         mounts, installation = self._variants[job.variant]
         environment = self._environments.get(job.case, Environment())
         result = {
+            "run_id": self._run_dir.name,
             "attempt_id": uuid4().hex,
             "case": job.case,
             "variant": job.variant,
@@ -825,6 +862,9 @@ class _Benchmark:
                 fixture, checks = _case_files(self._run_dir, job.case, case)
                 materialize(fixture, work)
                 _check_dependencies(environment, self._protected)
+                expected = json.loads(self._environment)["environments"][job.case]["dependencies"]
+                if [_dependency_digest(path) for path, _ in environment.mounts] != expected:
+                    raise ValueError("dependency changed since preparation")
                 check_snapshot(mounts, installation)
                 binaries = _runtime_binaries()
                 if _runtime_identity(binaries) != self._runtime_identity:
@@ -851,6 +891,7 @@ class _Benchmark:
             result.update(status="invalid", phase=phase, error=_error(exc))
         result["end"] = utc()
         _write_new_json(self._run_dir / "attempts" / (result["attempt_id"] + ".json"), result)
+        self._attempts[result["attempt_id"]] = digest(canonical(result))
         return result
 
     def _grade_part(self, case, key, part, work, checks, grader_sha256, env, response):

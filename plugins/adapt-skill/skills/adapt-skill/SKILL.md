@@ -15,14 +15,14 @@ A bare upstream skill starts adaptation. For ordinary tasks, use it unchanged. T
 ## Prune before editing
 
 1. Follow [prune-skill](../prune-skill/SKILL.md) in this conversation for recommendations only. Pass upstream and destination guidance, proposed additions, preferences and target configurations. If unavailable, warn and preserve all behavior. Only consolidate obvious duplicates.
-2. Propose and finish a separate pruning baseline before editing unless declined or covered by verified results. For a late baseline request, revisit the draft through this step before comparing revisions.
+2. Propose and finish a separate pruning baseline before editing unless the user declines or authorizes one matching original archive. For a late baseline request, revisit the draft through this step before comparing revisions.
 3. Review every keep, shorten and remove decision in the interview. Require explicit user approval by ID for each eligible high-risk cut, even under delegation. For other cuts offer all, selected IDs or none and wait unless delegated.
 
 ## Apply approved changes
 
 Apply approved cuts to every copy, including proposed additions. Use `$skill-creator` for authoring and validation. Use `$plugin-creator` for packaging or registration. Check only required helpers. If one is missing or incompatible, name it and warn before following destination rules directly.
 
-Preserve required notices and use relative links. Record sources, revisions, licenses and changes in README or SOURCES.md. Save [cases](../benchmark-skill/references/case-design.md) for uncertain cuts, retained expertise and exclusions alongside run history in the destination project's evaluation directory (default `evals/` under the destination).
+Preserve required notices and use relative links. Record sources, revisions, licenses and changes in README or SOURCES.md. Link the pruning decision record from SOURCES.md when present. Save [cases](../benchmark-skill/references/case-design.md) for uncertain cuts, retained expertise and exclusions alongside run history in the destination project's evaluation directory (default `evals/` under the destination).
 
 Run [static validation](../../references/static-validation.md) after edits. Stop and ask on failed or incomplete checks. On success, report edits by ID and token savings across the actual files. Use one tokenizer or label estimates.
 

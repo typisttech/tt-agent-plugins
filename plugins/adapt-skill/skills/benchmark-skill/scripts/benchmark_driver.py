@@ -60,6 +60,26 @@ def jobs(plan) -> tuple[Job, ...]:
     )
 
 
+MINIMUM = {"routine": 3, "subtle": 5, "high": 10}
+
+
+def baseline_passes(benchmark, attempts, risk, members):
+    """Apply today's scenario mapping to all requested baseline jobs for one cut."""
+    cases = set()
+    scenarios = set()
+    for job in benchmark.jobs:
+        if job.variant != "baseline" or job.case not in members:
+            continue
+        key, scenario = members[job.case]
+        result = attempts.get(job)
+        if (not isinstance(scenario, str) or not scenario.strip() or not result
+                or result["status"] != "completed" or result["verdicts"].get(key) != "pass"):
+            return False
+        cases.add(job.case)
+        scenarios.add(scenario)
+    return cases == set(members) and len(scenarios) >= MINIMUM[risk]
+
+
 def prune(plan, benchmark, *, pruning_cases=(), groups=()) -> tuple[tuple[Job, dict], ...]:
     """Use prepared rules and return one verdict row per job, baselines first."""
     schedule = benchmark.jobs
@@ -78,9 +98,8 @@ def prune(plan, benchmark, *, pruning_cases=(), groups=()) -> tuple[tuple[Job, d
     # A local criterion name alone has no meaning across cases.
     related = {}
     retained = {(case, key) for case in pruning_cases for key in rules[case]}
-    minimum = {"routine": 3, "subtle": 5, "high": 10}
     for risk, members in groups:
-        if risk not in minimum or not members:
+        if risk not in MINIMUM or not members:
             raise ValueError("invalid pruning risk or empty group")
         group_keys = set()
         scenarios = set()
@@ -96,7 +115,7 @@ def prune(plan, benchmark, *, pruning_cases=(), groups=()) -> tuple[tuple[Job, d
             scenarios.add(scenario)
         related.update(dict.fromkeys(group_keys, group_keys))
         # Always compare high-risk guidance pending explicit user approval.
-        if risk != "high" and len(scenarios) >= minimum[risk]:
+        if risk != "high" and len(scenarios) >= MINIMUM[risk]:
             retained.difference_update(group_keys)
 
     rows = []

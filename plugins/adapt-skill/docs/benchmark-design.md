@@ -8,8 +8,7 @@ For an ordinary comparison the driver validates the plan, then iterates through 
 
 ```python
 benchmark = prepare(plan)
-for job in benchmark.jobs:
-    result = benchmark.run(job)
+attempts = fresh(plan, benchmark)
 ```
 
 | Owner | Responsibility |
@@ -19,7 +18,7 @@ for job in benchmark.jobs:
 | Pruning workflow | Choose eligible criteria and record skips during sequential elimination |
 | Runner | Prepare shared inputs, isolate each attempt, execute, grade and record it |
 | Codex | Discover and use installed skills and plugins |
-| Benchmark skill | Interpret outcomes and compare compatible history |
+| Benchmark skill | Interpret outcomes and offer compatible originals |
 
 For a baseline-only evaluation, supply an empty installation. For impact evaluations, compare any two or more pinned combinations. If a case calls for explicit invocation, include it in the shared prompt for every variant. Including the baseline measures skill impact. Comparing revisions measures change impact. Both use the same execution path.
 
@@ -62,7 +61,7 @@ Use supported `codex exec` output and completion signals. Capture the final resp
 
 Grade only this attempt's response and workspace before returning from `run(job)`. For manual review, collect the verdict and supporting evidence against the frozen rubric. Run executable graders on disposable copies in separate offline sandboxes with read-only checks. A hybrid criterion combines both components. Keep each component's evidence even when another component is unverified.
 
-Record the job identity, variant digest, attempt ID, verdicts and supporting evidence together. Never accept a saved attempt paired with a caller-selected workspace. To evaluate again, launch a fresh attempt with the selected frozen inputs. Historical comparisons belong to the benchmark skill.
+Record the job identity, variant digest, attempt ID, verdicts and supporting evidence together. Never accept a saved attempt paired with a caller-selected workspace. To evaluate again, launch a fresh attempt with the selected frozen inputs. The [original archive decision](adr/0005-reuse-one-original.md) defines when the benchmark skill can offer prior results.
 
 ## What counts as one measurement?
 
@@ -74,7 +73,7 @@ A benchmark plan combines three independent choices with grading rules and a con
 | Skill variant | Which skills and plugins are installed? | Baseline and the adapted plugin at a pinned revision |
 | Benchmark case | What work is requested? | Draft release notes from a list of changes |
 
-Two model configurations, two revisions and one case yield four jobs. If one job runs twice because its first attempt used the wrong revision, the run has five attempts. Only the four completed attempts contribute scores.
+Two model configurations, two revisions and one case yield four jobs. Each job has at most one attempt. A retry requires a new run with separate approval.
 
 Every job runs with bundled skills disabled. Preflight verifies the installation. A baseline job runs the task with no skills or plugins installed. Grader controls test the grader without a model call.
 

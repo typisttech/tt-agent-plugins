@@ -1,0 +1,299 @@
+"""Finish one fresh evaluation or read one complete original without inference."""
+
+import csv
+import json
+from collections import Counter, defaultdict
+from datetime import datetime
+from itertools import combinations
+
+from benchmark import (
+    _case_files, _dependency_digest, _runtime_binaries, _runtime_identity,
+    _write_new_json, canonical, digest, utc,
+)
+from benchmark_install import check_snapshot
+from benchmark_driver import Job, prune
+from benchmark_grading import combine
+from benchmark_tree import tree
+
+
+def tokens(usage):
+    def count(name):
+        value = usage.get(name) if isinstance(usage, dict) else None
+        return value if type(value) is int and value >= 0 else None
+
+    total = count("input_tokens")
+    cached = count("cached_input_tokens")
+    if total is not None and cached is not None and cached > total:
+        cached = None
+    uncached = total - cached if total is not None and cached is not None else None
+    return cached, uncached, count("output_tokens")
+
+
+def _counts(values):
+    return " / ".join("unknown" if x is None else str(x) for x in values)
+
+
+def _comparisons(entries):
+    completed = [entry for entry in entries if entry[1] == "completed"]
+    for left, right in combinations(completed, 2):
+        first, _, before, base_usage, _ = left
+        second, _, after, usage, _ = right
+        shared = [
+            key for key in before
+            if before[key] in ("pass", "fail") and after[key] in ("pass", "fail")
+        ]
+        changes = [f"{key} {before[key]} to {after[key]}" for key in shared if before[key] != after[key]]
+        outcome = ", ".join(changes) or "unchanged verified outcomes"
+        if not shared:
+            outcome = "no shared verified outcomes"
+        if all((before[key] == "skipped") == (after[key] == "skipped") for key in before):
+            delta = [a - b if None not in (a, b) else None for a, b in zip(usage, base_usage)]
+            cost = f"Token change {_counts(delta)}"
+        else:
+            cost = "Different evaluation scopes. Individual usage only."
+        yield f"- {second} compared with {first}, {outcome}. {cost}"
+
+
+def _reports(root, start, end, rows, attempts):
+    lines = [
+        f"# Benchmark run {root.name}", "", f"{start} to {end}", "",
+        "[Plan and runtime](environment.json) | [Results](results.csv)", "",
+        "Measured tokens per attempt in order of cached input, uncached input, and output.",
+        "Compare variants within each case, configuration, and repetition. "
+        "Compare shared verified outcomes. Token changes require the same evaluated criteria.", "",
+    ]
+    groups = defaultdict(Counter)
+    samples = defaultdict(Counter)
+    matches = defaultdict(list)
+    with (root / "results.csv").open("x", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow([
+            "run", "case", "model", "effort", "variant", "repetition", "attempt", "session",
+            "actual_model", "actual_effort", "start", "end", "status", "verdicts",
+            "cached_input", "uncached_input", "output", "evidence",
+        ])
+        for job, verdicts in rows:
+            attempt = attempts.get(job, {})
+            status = attempt.get("status", "skipped")
+            ident = attempt.get("attempt_id", "")
+            link = f"attempts/{ident}.json" if ident else ""
+            usage = tokens(attempt.get("usage"))
+            group = job.model, job.effort, job.variant
+            groups[group][status] += 1
+            for key, value in verdicts.items():
+                samples[group, job.case, key][value] += 1
+            matches[job.case, job.model, job.effort, job.repetition].append(
+                (job.variant, status, verdicts, usage, link)
+            )
+            writer.writerow([
+                root.name, job.case, job.model, job.effort, job.variant, job.repetition, ident,
+                *(attempt.get(key, "unknown") for key in
+                  ("session", "actual_model", "actual_effort", "start", "end")),
+                status, canonical(verdicts).decode(), *("unknown" if x is None else x for x in usage), link,
+            ])
+
+    for group, counts in groups.items():
+        summary = ", ".join(f"{counts[key]} {key}" for key in ("completed", "invalid", "skipped"))
+        lines.extend([f"## {' '.join(group)}", "", summary, ""])
+        for (pair, case, key), scores in samples.items():
+            if pair != group:
+                continue
+            passed, failed = scores["pass"], scores["fail"]
+            verified = passed + failed
+            flag = "mixed" if passed and failed else "fewer than two verified" if verified < 2 else ""
+            lines.append(f"- {case} / {key} has {passed}/{verified} passes, {failed} failures, "
+                         f"{scores['unverified']} unverified, {scores['skipped']} skipped. {flag}".rstrip())
+        lines.append("")
+    lines += ["## Matched outcomes and usage", ""]
+    for (case, model, effort, repetition), entries in matches.items():
+        lines += [f"### {case} {model} {effort} repetition {repetition}", ""]
+        for variant, status, verdicts, usage, link in entries:
+            label = f"[{variant}]({link})" if link else variant
+            lines.append(f"- {label} {status} {json.dumps(verdicts)}. Tokens {_counts(usage)}")
+        lines.extend(_comparisons(entries))
+        lines.append("")
+    with (root / "report.md").open("x", encoding="utf-8") as report:
+        report.write("\n".join(lines))
+
+
+def _files(root):
+    files = {}
+    for name in ("environment.json", "results.csv", "report.md"):
+        path = root / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(name)
+        files[name] = digest(path.read_bytes())
+    for name in ("fixtures", "checks", "attempts", "installations"):
+        files[name] = digest(canonical(tree(root / name)))
+    return files
+
+
+def _attempts(root, benchmark, fresh=False):
+    records = {}
+    for path in (root / "attempts").iterdir():
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(path)
+        record = json.loads(path.read_bytes())
+        ident = record["attempt_id"]
+        if record["run_id"] != root.name or not ident or path.name != f"{ident}.json":
+            raise ValueError("attempt identity mismatch")
+        if fresh and benchmark._attempts[ident] != digest(canonical(record)):
+            raise ValueError("attempt changed")
+        job = Job(record["case"], record["requested_model"], record["requested_effort"],
+                  record["variant"], record["repetition"])
+        if type(job.repetition) is not int or job in records or job not in benchmark._jobs:
+            raise ValueError("duplicate or unexpected job")
+        records[job] = record
+    return records
+
+
+def fresh(plan, benchmark, **pruning):
+    """Run once after live approval. Write the completion record last."""
+    root = benchmark._run_dir
+    if benchmark._attempts or any((root / "attempts").iterdir()) or any(
+        (root / name).exists() for name in ("started", "complete.json", "results.csv", "report.md")
+    ):
+        raise ValueError("start a new run")
+    _check_prepared(benchmark)
+    with (root / "started").open("x") as stream:
+        stream.write(utc())
+    rows = prune(plan, benchmark, **pruning)
+    attempts = _attempts(root, benchmark, fresh=True)
+    expected = {job for job, scores in rows if set(scores.values()) != {"skipped"}}
+    if attempts.keys() != expected or len(attempts) != len(benchmark._attempts):
+        raise ValueError("missing or unexpected attempt")
+    env = _check_prepared(benchmark)
+    end = utc()
+    _reports(root, env["prepared"], end, rows, attempts)
+    _write_new_json(root / "complete.json", {
+        "original": root.name, "end": end, "files": _files(root),
+    })
+    return attempts
+
+
+def _check_prepared(benchmark):
+    root = benchmark._run_dir
+    env = json.loads((root / "environment.json").read_bytes())
+    if (canonical(env) != benchmark._environment
+            or _runtime_identity(_runtime_binaries()) != benchmark._runtime_identity):
+        raise ValueError("prepared environment changed")
+    for case, fields in env["cases"].items():
+        _case_files(root, case, fields)
+    for mounts, installation in benchmark._variants.values():
+        check_snapshot(mounts, installation)
+    for case, settings in benchmark._environments.items():
+        expected = env["environments"][case]["dependencies"]
+        if [_dependency_digest(path) for path, _ in settings.mounts] != expected:
+            raise ValueError("dependency changed since preparation")
+    return env
+
+
+def _identity(environment):
+    # Per-run inodes and preparation times change even for identical installations.
+    del environment["prepared"]
+    for case in environment["cases"]:
+        environment["repetitions"].setdefault(case, 1)
+    for variant in environment["variants"].values():
+        del variant["mount_sha256"]
+        for entry in variant["sources"]:
+            # The host checkout path is provenance. The installed path and digest must match.
+            del entry["source"]
+    return canonical(environment)
+
+
+def _verified(job, record, env, rules):
+    """Return only supported verdicts. A missing verdict cannot establish coverage."""
+    if (
+        record["input_sha256"] != env["cases"][job.case]["input_sha256"]
+        or record["variant_sha256"] != env["variants"][job.variant]["sha256"]
+        or record["verdicts"].keys() != rules.keys()
+    ):
+        raise ValueError("attempt differs from plan")
+    if record["status"] == "invalid":
+        return {}
+    if (
+        record["status"] != "completed" or not record["session"]
+        or record.get("actual_model", job.model) != job.model
+        or record.get("actual_effort", job.effort) != job.effort
+    ):
+        raise ValueError("unexpected attempt configuration")
+    active = {key for key, value in record["verdicts"].items() if value != "skipped"}
+    if record["components"].keys() != active:
+        raise ValueError("unexpected graded criteria")
+    scores = {}
+    for key, parts in rules.items():
+        verdict = record["verdicts"][key]
+        if verdict in ("skipped", "unverified"):
+            continue
+        components = record["components"][key]
+        if components.keys() != {part["kind"] for part in parts}:
+            raise ValueError("missing grading component")
+        for kind, part in components.items():
+            evidence = part["evidence"]
+            if kind == "manual":
+                if not isinstance(evidence, str) or not evidence.strip():
+                    raise ValueError("missing manual evidence")
+            elif evidence != {"case": job.case, "outcome": part["verdict"]}:
+                raise ValueError("inconsistent executable evidence")
+        combined = combine([part["verdict"] for part in components.values()])
+        if verdict not in ("pass", "fail") or verdict != combined:
+            raise ValueError("inconsistent verdict")
+        scores[job, key] = verdict
+    return scores
+
+
+def _read(root, benchmark):
+    marker = root / "complete.json"
+    if root.is_symlink() or marker.is_symlink() or not marker.is_file():
+        return None
+    data = marker.read_bytes()
+    complete = json.loads(data)
+    if complete.keys() != {"original", "end", "files"} or complete["original"] != root.name:
+        return None
+    if complete["files"] != _files(root):
+        return None
+    env = json.loads((root / "environment.json").read_bytes())
+    start = datetime.fromisoformat(env["prepared"])
+    end = datetime.fromisoformat(complete["end"])
+    if _identity(env) != _identity(json.loads(benchmark._environment)):
+        return None
+    attempts = _attempts(root, benchmark)
+    scores = {}
+    for job, record in attempts.items():
+        if not (start <= datetime.fromisoformat(record["start"]) <= datetime.fromisoformat(record["end"]) <= end):
+            return None
+        scores.update(_verified(job, record, env, benchmark._rules[job.case]))
+    return digest(data), attempts, scores
+
+
+def history(benchmark, *, approved=None):
+    """Offer sibling originals. Recheck all offers before accepting (run ID, digest)."""
+    offers = {}
+    selected = None
+    if benchmark._attempts or (benchmark._run_dir / "started").exists():
+        raise ValueError("choose history before starting a fresh run")
+    _check_prepared(benchmark)
+    prior = {}
+    required = {(job, key) for job in benchmark.jobs for key in benchmark._rules[job.case]}
+    for root in benchmark._run_dir.parent.iterdir():
+        try:
+            result = _read(root, benchmark)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            continue
+        if result is None:
+            continue
+        fingerprint, attempts, scores = result
+        # Partial originals can veto reuse, never contribute to another run's coverage.
+        for key, verdict in scores.items():
+            if prior.setdefault(key, verdict) != verdict:
+                raise ValueError("conflicting originals require a fresh run")
+        if scores.keys() != required:
+            continue
+        offers[root.name] = fingerprint
+        if approved == (root.name, fingerprint):
+            selected = attempts
+    if approved is None:
+        return offers
+    if selected is None:
+        raise ValueError("approved original unavailable or changed")
+    return selected

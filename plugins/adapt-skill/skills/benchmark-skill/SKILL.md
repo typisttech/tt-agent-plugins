@@ -14,7 +14,7 @@ Use the same prompt, fixture, model configuration and graders across variants. K
 
 ## Plan and run
 
-Follow the [benchmark procedure](references/benchmark.md) for planning, isolation, grading and archiving. Use [case design](references/case-design.md) and the [runner](references/runner.md). Confirm ordered model and effort pairs separately before each run or rerun, even after adaptation or edit approval.
+Follow the [benchmark procedure](references/benchmark.md) for planning, history, isolation, grading and archiving. Use [case design](references/case-design.md) and the [runner](references/runner.md). Offer compatible originals. Run fresh unless the user authorizes one. Confirm ordered model and effort pairs separately before each live run, even after adaptation or edit approval.
 
 Run [static validation](../../references/static-validation.md) once per distinct frozen non-baseline variant before preflight. On failed or incomplete checks, stop all jobs including baselines and ask how to proceed. Wait for the user's decision before any repair.
 

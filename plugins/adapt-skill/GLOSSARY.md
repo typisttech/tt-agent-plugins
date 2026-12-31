@@ -67,7 +67,10 @@ One execution of a **Benchmark plan**. Repeating the same plan creates a new run
 One planned combination of **Benchmark case**, **Model configuration**, **Skill variant** and repetition number within a **Benchmark run**. A skipped job has no **Attempt**.
 
 **Attempt**:
-One execution of a **Benchmark job**. Retrying the same job creates a separate attempt, even if setup failed before launch. A planned repetition is a separate job.
+One execution of a **Benchmark job**, including a failed setup. A planned repetition is a separate job.
+
+**Original archive**:
+The immutable record of a completed **Benchmark run** and its own **Attempts**. Reusing the **Benchmark results** creates no new **Benchmark run**.
 
 **Capability**:
 An operation the benchmark environment must support, such as resolving a review's base revision.

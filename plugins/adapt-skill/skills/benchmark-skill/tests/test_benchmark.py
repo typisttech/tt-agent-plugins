@@ -1,5 +1,6 @@
 """Offline runner tests. Codex CLI completion is simulated inside the test harness."""
 
+import csv
 import json
 import os
 import shutil
@@ -15,6 +16,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import benchmark as b
+import benchmark_archive as archive
 import benchmark_install as installer
 
 
@@ -130,6 +132,308 @@ esac
         value = json.loads(path.read_text())
         self.assertEqual(value, result)
         return path
+
+    def archive_plan(self, name, verdict="pass", **options):
+        options.setdefault("manual", lambda *_: (verdict, "Checked the draft."))
+        plan = self.plan(options.pop("grading", MANUAL), run_dir=self.root / name, **options)
+        return plan, b.prepare(plan)
+
+    def test_original_is_read_only_and_requires_exact_authorization(self):
+        self.fake_inference(lambda *_: completion())
+        plan, original = self.archive_plan("original")
+        records = archive.fresh(plan, original)
+        root = plan.run_dir
+        before = b.tree(root)
+        with self.assertRaises(ValueError):
+            original.run(plan.jobs[0])
+        with self.assertRaises(ValueError):
+            archive.fresh(plan, original)
+        _, current = self.archive_plan("current", manual=lambda *_: self.fail("regraded"))
+        offers = archive.history(current)
+        self.assertEqual(list(offers), ["original"])
+        with self.assertRaises(ValueError):
+            archive.history(current, approved=("original", "wrong"))
+        approval = next(iter(offers.items()))
+        self.assertEqual(archive.history(current, approved=approval), records)
+        self.assertEqual(b.tree(root), before)
+        self.assertFalse((self.root / "current/report.md").exists())
+        self.assertEqual(len(self.inference), 1)
+        for path in ("report.md", "results.csv", "environment.json", "fixtures/sample.json",
+                     "checks/sample/grading.json", "installations/0/config.toml", "complete.json"):
+            with self.subTest(path=path):
+                data = (root / path).read_bytes()
+                (root / path).write_bytes(data + b"x")
+                self.assertEqual(archive.history(current), {})
+                (root / path).write_bytes(data)
+        next((root / "attempts").iterdir()).unlink()
+        with self.assertRaises(ValueError):
+            archive.history(current, approved=approval)
+
+    def test_conflicts_block_even_an_approved_original(self):
+        self.fake_inference(lambda *_: completion())
+        archive.fresh(*self.archive_plan("a"))
+        _, current = self.archive_plan("current")
+        approval = next(iter(archive.history(current).items()))
+        archive.fresh(*self.archive_plan("b", "fail"))
+        with self.assertRaisesRegex(ValueError, "conflicting"):
+            archive.history(current, approved=approval)
+
+    def test_cross_worktree_failure_vetoes_matching_installation(self):
+        self.fake_inference(lambda *_: completion())
+        source = self.root / "first/example"
+        source.mkdir(parents=True)
+        (source / "SKILL.md").write_text("Example")
+        other = shutil.copytree(source, self.root / "second/example")
+
+        def prepare(name, path, verdict="pass"):
+            return self.archive_plan(name, verdict, variants={"baseline": (), "example": (path,)},
+                                     validate=lambda _: {"skills": "pass", "resources": "pass"})
+
+        archive.fresh(*prepare("passes", source))
+        _, current = prepare("current", source)
+        approval = next(iter(archive.history(current).items()))
+        plan, original = prepare("fails", other, "fail")
+        archive.fresh(plan, original)
+        with self.assertRaisesRegex(ValueError, "conflicting"):
+            archive.history(current, approved=approval)
+        env = json.loads((plan.run_dir / "environment.json").read_bytes())
+        entry, = env["variants"]["example"]["sources"]
+        self.assertEqual(entry["source"], str(other.resolve()))
+        self.assertEqual(entry["installed"], "/home/.codex/skills/example")
+
+    def test_default_repetition_matches_explicit_one_for_conflicts(self):
+        self.fake_inference(lambda *_: completion())
+        archive.fresh(*self.archive_plan("passes"))
+        path = self.root / "passes/environment.json"
+        env = json.loads(path.read_bytes())
+        self.assertEqual(env["repetitions"], {"sample": 1})
+        # Earlier archives omitted default counts.
+        path.write_text(json.dumps(dict(env, repetitions={})))
+        self.reseal(path.parent)
+        _, current = self.archive_plan("current", repetitions={"sample": 1})
+        self.assertEqual(list(archive.history(current)), ["passes"])
+        archive.fresh(*self.archive_plan("fails", "fail", repetitions={"sample": 1}))
+        with self.assertRaisesRegex(ValueError, "conflicting"):
+            archive.history(current)
+
+    def test_combined_pruning_compares_retained_revision_outcomes_and_usage(self):
+        members = {case: ("eligible", case) for case in ("a", "b", "c")}
+        variants = {"baseline": ()}
+        for name in ("old", "new"):
+            source = self.root / name
+            source.mkdir()
+            (source / "SKILL.md").write_text(name)
+            variants[name] = (source,)
+
+        def prepare(name):
+            root = self.root / name
+            criteria = {"eligible": "Group notes", "retained": "Mention changes"}
+            grading = {"kind": "hybrid", "components": {key: [MANUAL] for key in criteria}}
+            cases = {case: b.freeze(root, case, f"Draft {case}", criteria, self.fixture, grading)
+                     for case in members}
+            plan = b.Plan(root, cases, variants, (("mock", "low"),),
+                          validate=lambda _: {"skills": "pass", "resources": "pass"},
+                          manual=lambda key, part, work, answer: (answer, "Reviewed the draft."))
+            return plan, b.prepare(plan)
+
+        def respond(prefix, *_):
+            changed = "/home/.codex/skills/new" in prefix
+            usage = {"input_tokens": 15, "cached_input_tokens": 5, "output_tokens": 4 if changed else 2}
+            return completion("fail" if changed else "pass", usage=usage)
+
+        self.fake_inference(respond)
+        plan, original = prepare("combined")
+        archive.fresh(plan, original, pruning_cases=members, groups=[("routine", members)])
+        report = (plan.run_dir / "report.md").read_text()
+        self.assertEqual(report.count('"eligible": "skipped"'), 6)
+        self.assertEqual(report.count("retained pass to fail. Token change 0 / 0 / 2"), 3)
+        self.assertEqual(report.count(". Token change "), 3)
+        self.assertEqual(report.count("Different evaluation scopes"), 6)
+        _, current = prepare("current")
+        self.assertEqual(archive.history(current), {})
+
+    def test_unverified_criterion_does_not_hide_matched_outcomes(self):
+        rows = [
+            (b.Job("a", "m", "low", "old"), {"x": "pass", "y": "unverified"}),
+            (b.Job("a", "m", "low", "new"), {"x": "fail", "y": "pass"}),
+        ]
+        attempts = {job: {"status": "completed", "attempt_id": job.variant} for job, _ in rows}
+        archive._reports(self.root, "start", "end", rows, attempts)
+        report = (self.root / "report.md").read_text()
+        self.assertIn("x pass to fail", report)
+        self.assertIn('"y": "unverified"', report)
+        self.assertNotIn("y unverified to pass", report)
+        self.assertIn("Token change unknown / unknown / unknown", report)
+
+    def test_partial_failure_vetoes_complete_passes(self):
+        self.fake_inference(lambda *_: completion())
+        members = {case: ("overall", case) for case in ("a", "b", "c")}
+
+        def prepare(name, verdict="pass"):
+            root = self.root / name
+            cases = {case: b.freeze(root, case, f"Draft {case}", "Write", self.fixture, MANUAL)
+                     for case in members}
+            plan = b.Plan(root, cases, {"baseline": ()}, (("mock", "low"), ("mock", "high")),
+                          manual=lambda *_: (verdict, "Checked the draft."))
+            return plan, b.prepare(plan)
+
+        archive.fresh(*prepare("passes"))
+        _, current = prepare("current")
+        approval = next(iter(archive.history(current).items()))
+        partial = archive.fresh(*prepare("partial", "fail"), pruning_cases=members,
+                                groups=[("routine", members)])
+        self.assertEqual(len(partial), 3)
+        with self.assertRaisesRegex(ValueError, "conflicting"):
+            archive.history(current, approved=approval)
+        with self.assertRaisesRegex(ValueError, "conflicting"):
+            archive.history(current)
+        (self.root / "passes/complete.json").unlink()
+        self.assertEqual(archive.history(current), {})
+
+    def test_verified_conflict_with_unverified_peer(self):
+        self.fake_inference(lambda *_: completion())
+
+        def prepare(name, manual):
+            grading = {"kind": "hybrid", "components": {"a": [MANUAL], "b": [MANUAL]}}
+            plan = self.plan(grading, {"a": "Draft", "b": "Describe"},
+                             run_dir=self.root / name, manual=manual)
+            return plan, b.prepare(plan)
+
+        archive.fresh(*prepare("passes", lambda *_: ("pass", "Checked.")))
+        archive.fresh(*prepare("partial", lambda key, *_: ("fail" if key == "a" else "unverified",
+                                                            "Checked.")))
+        _, current = prepare("current", None)
+        with self.assertRaisesRegex(ValueError, "conflicting"):
+            archive.history(current)
+
+    def test_permission_changes_invalidate_original(self):
+        self.fake_inference(lambda *_: completion())
+        source = self.root / "example"
+        source.mkdir()
+        source.chmod(0o755)
+        skill = source / "SKILL.md"
+        skill.write_text("Example")
+        skill.chmod(0o755)
+        options = dict(grading=None, variants={"baseline": (), "example": (source,)},
+                       validate=lambda _: {"skills": "pass", "resources": "pass"})
+        plan, original = self.archive_plan("original", **options)
+        archive.fresh(plan, original)
+        _, current = self.archive_plan("current", **options)
+        self.assertEqual(list(archive.history(current)), ["original"])
+        for path in (self.grader, skill, source):
+            with self.subTest(path=path):
+                path.chmod(0o555)
+                _, changed = self.archive_plan("changed-" + path.name, **options)
+                self.assertEqual(archive.history(changed), {})
+                path.chmod(0o755)
+        for path in ("checks/sample/verify", "installations/1/skills/example/SKILL.md"):
+            with self.subTest(path=path):
+                (plan.run_dir / path).chmod(0o555)
+                self.assertEqual(archive.history(current), {})
+                (plan.run_dir / path).chmod(0o755)
+
+    def test_reuse_requires_full_exact_plan(self):
+        self.fake_inference(lambda *_: completion())
+        archive.fresh(*self.archive_plan("a"))
+        for index, change in enumerate((
+            {"prompt": "Different"}, {"pairs": (("mock", "high"),)},
+            {"pairs": (("other", "low"),)}, {"repetitions": {"sample": 2}},
+            {"grading": dict(MANUAL, rubric="Different")}, {"timeout": 1},
+            {"environments": {"sample": b.Environment(variables={"A": "one"})}},
+        )):
+            with self.subTest(change=change):
+                _, current = self.archive_plan(f"current-{index}", **change)
+                self.assertEqual(archive.history(current), {})
+        self.assertEqual(len(self.inference), 1)
+
+    def test_hybrid_original_keeps_verified_failures_without_regrading(self):
+        self.fake_inference(lambda *_: completion())
+        def prepare(name):
+            grading = {"kind": "hybrid", "components": {"draft": [MANUAL, {"kind": "executable"}]}}
+            plan = self.plan(
+                grading, {"draft": "Update and describe the draft."}, run_dir=self.root / name,
+                manual=lambda *_: ("pass", "Described the result."),
+                controls={"sample": {"draft": {"pass": self.passing}}},
+            )
+            return plan, b.prepare(plan)
+
+        plan, original = prepare("a")
+        results = archive.fresh(plan, original)
+        self.assertEqual(results[plan.jobs[0]]["verdicts"], {"draft": "fail"})
+        _, current = prepare("current")
+        self.assertEqual(list(archive.history(current)), ["a"])
+        path = next((plan.run_dir / "attempts").iterdir())
+        record = json.loads(path.read_bytes())
+        record["components"]["draft"]["manual"]["evidence"] = ""
+        path.write_text(json.dumps(record))
+        self.reseal(plan.run_dir)
+        self.assertEqual(archive.history(current), {})
+
+    def reseal(self, root):
+        marker = root / "complete.json"
+        info = json.loads(marker.read_bytes())
+        info["files"] = archive._files(root)
+        marker.write_text(json.dumps(info))
+
+    def test_duplicate_jobs_rejected_even_with_matching_hashes(self):
+        self.fake_inference(lambda *_: completion())
+        plan, original = self.archive_plan("a")
+        archive.fresh(plan, original)
+        folder = plan.run_dir / "attempts"
+        record = json.loads(next(folder.iterdir()).read_bytes())
+        record["attempt_id"] = "duplicate"
+        (folder / "duplicate.json").write_text(json.dumps(record))
+        self.reseal(plan.run_dir)
+        _, current = self.archive_plan("current")
+        self.assertEqual(archive.history(current), {})
+
+    def test_skipped_and_unverified_results_reported_but_never_offered(self):
+        self.fake_inference(lambda *_: completion())
+        pairs = (("mock", "low"), ("mock", "high"))
+        plan, original = self.archive_plan("a", "fail", pairs=pairs)
+        archive.fresh(plan, original, pruning_cases=["sample"])
+        self.assertIn("skipped", (plan.run_dir / "report.md").read_text())
+        archive.fresh(*self.archive_plan("b", pairs=pairs, manual=None))
+        _, current = self.archive_plan("current", pairs=pairs)
+        self.assertEqual(archive.history(current), {})
+        self.assertEqual(len(self.inference), 3)
+
+    def test_impact_tokens_and_provenance(self):
+        source = self.root / "example"
+        source.mkdir()
+        (source / "SKILL.md").write_text("Example")
+        usage = iter([
+            {"input_tokens": 15, "cached_input_tokens": 5, "output_tokens": 3},
+            {"input_tokens": 14, "cached_input_tokens": 6, "output_tokens": 2},
+        ])
+        self.fake_inference(lambda *_: completion(usage=next(usage)))
+        options = dict(variants={"baseline": (), "example": (source,)},
+                       validate=lambda _: {"skills": "pass", "resources": "pass"})
+        plan, original = self.archive_plan("impact", **options)
+        results = archive.fresh(plan, original)
+        with (plan.run_dir / "results.csv").open() as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(len(rows), 2)
+        for row, job in zip(rows, plan.jobs, strict=True):
+            record = results[job]
+            self.assertEqual(row["run"], "impact")
+            self.assertEqual(row["attempt"], record["attempt_id"])
+            self.assertEqual(row["start"], record["start"])
+            self.assertEqual(row["actual_model"], "unknown")
+            self.assertTrue((plan.run_dir / row["evidence"]).is_file())
+        self.assertIn("Token change 1 / -2 / -1", (plan.run_dir / "report.md").read_text())
+        _, current = self.archive_plan("current", **options)
+        self.assertEqual(list(archive.history(current)), ["impact"])
+        (source / "SKILL.md").write_text("Changed")
+        _, changed = self.archive_plan("changed", **options)
+        self.assertEqual(archive.history(changed), {})
+
+    def test_unknown_counts_stay_unknown(self):
+        self.assertEqual(archive.tokens(None), (None, None, None))
+        self.assertEqual(archive.tokens({"input_tokens": 10, "output_tokens": 0}), (None, None, 0))
+        for bad in (-1, 11, True, 1.5, "1"):
+            self.assertEqual(archive.tokens({"input_tokens": 10, "cached_input_tokens": bad}),
+                             (None, None, None))
 
     def test_fixture_preserves_unstaged_edits(self):
         work = self.root / "repo"

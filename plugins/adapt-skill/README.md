@@ -80,7 +80,7 @@ Every installation receives the same prompt. After a successful installation, gr
 $benchmark-skill Rerun the last benchmark for plugins/docs with the same settings.
 ```
 
-Choose archived inputs or the latest cases and confirm the configurations. Runs use fresh attempts unless you explicitly request reuse of verified matching results. Each run preserves inputs, grading rules, model settings, results and a report in the project’s evaluation directory. By default, runs go under `evals/runs/` in the target plugin or standalone skill. Adaptation uses the destination project. Static review alone stays in conversation unless you request a file.
+Choose archived inputs or the latest cases and confirm the configurations. Fresh runs are the default. If a completed original matches the entire plan, you can authorize its use by run ID. Conflicting verdicts or gaps require a separately approved fresh run. Pruning applies today's rules to the original evidence. Previous approvals never carry over. Each fresh run preserves inputs, grading rules, model settings, `results.csv` and `report.md` in the project’s evaluation directory. By default, runs go under `evals/runs/` in the target plugin or standalone skill. Adaptation uses the destination project. Static review alone stays in conversation unless you request a file.
 
 See the [glossary](GLOSSARY.md), [benchmark procedure](skills/benchmark-skill/references/benchmark.md) and [example cases](../../evals/adapt-skill/cases.md).
 
