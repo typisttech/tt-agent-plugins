@@ -65,6 +65,17 @@ def _attempts(run_dir):
             continue
 
 
+def _record_intact(record, expected):
+    return isinstance(expected, str) and record.get("attempt_sha256") == expected == attempt_digest(record)
+
+
+def _source_intact(source, expected):
+    try:
+        return not source.parent.is_symlink() and _record_intact(_read_object(source), expected)
+    except (OSError, ValueError):
+        return False
+
+
 def _recorded_verdict(record, job, key, rules):
     try:
         parts = record["components"][key]
@@ -101,7 +112,7 @@ def _completed(record, job, case_digest, variant, environment):
             and record["variant_sha256"] == variant["sha256"]
             and record["mount_sha256"] == variant["mount_sha256"]
             and record["environment_sha256"] == environment
-            and record["attempt_sha256"] == attempt_digest(record)
+            and _record_intact(record, record["attempt_sha256"])
         )
     except (KeyError, TypeError, ValueError):
         return False
@@ -146,7 +157,10 @@ class _Archive:
                 saved_variant = self.saved["variants"][saved_job.variant]
                 if saved_variant["sha256"] != variant["sha256"]:
                     continue
-                if _completed(record, job, case["input_sha256"], saved_variant, environment):
+                if (
+                    _completed(record, job, case["input_sha256"], saved_variant, environment)
+                    and _source_intact(source, record["attempt_sha256"])
+                ):
                     matches.append((source, record))
             return matches
         except (AttributeError, KeyError, OSError, TypeError, ValueError):
@@ -187,17 +201,17 @@ class Results:
         if len(verified) != 1:
             gap = "Multiple verified attempts for the same repetition" if verified else "No compatible verdict"
             result = {"status": "missing", "verdicts": planned, "gap": gap}
-            self._reused[identity] = (None, result)
+            self._reused[identity] = (None, result, None)
             return result
         path, record, verdicts = verified[0]
-        if any(source == path and other != identity for other, (source, _) in self._reused.items()):
+        if any(source == path and other != identity for other, (source, _, _) in self._reused.items()):
             result = {"status": "missing", "verdicts": planned,
                       "gap": "Original attempt already used for another job"}
-            self._reused[identity] = (None, result)
+            self._reused[identity] = (None, result, None)
             return result
         result = {**record, "verdicts": planned | verdicts}
         del result["attempt_sha256"]
-        self._reused[identity] = (path, result)
+        self._reused[identity] = (path, result, record["attempt_sha256"])
         return result
 
     def write_report(self, rows=()):
@@ -210,10 +224,15 @@ class Results:
         records = []
         for job in self.jobs:
             if self._archive and job in self._reused:
-                source, result = self._reused[job]
+                source, result, checksum = self._reused[job]
+                if source and not _source_intact(source, checksum):
+                    source = None
+                    result = {**result, "status": "missing", "usage": None,
+                              "gap": "Original attempt is missing or changed"}
                 records.append(_row(root, job, source, result, "reused" if source else "gap"))
             elif fresh[job] and not self._archive:
                 for source, result in fresh[job]:
+                    result = _fresh_result(job, result, self.rules[job.case])
                     records.append(_row(root, job, source, result, "current"))
             else:
                 verdicts = outcomes.get(job, dict.fromkeys(self.rules[job.case], "unverified"))
@@ -221,6 +240,23 @@ class Results:
                 result = {"status": "skipped" if skipped else "missing", "verdicts": verdicts}
                 records.append(_row(root, job, None, result, "plan"))
         _write_reports(root, records, self._archive)
+
+
+def _fresh_result(job, record, rules):
+    if not _record_intact(record, record.get("attempt_sha256")):
+        return {**record, "status": "invalid", "verdicts": dict.fromkeys(rules, "unverified"),
+                "gap": "Attempt checksum is missing or changed"}
+    if record["status"] != "completed":
+        return record
+    declared = record["verdicts"]
+    verdicts = {
+        key: "skipped" if declared.get(key) == "skipped" else _recorded_verdict(record, job, key, parts)
+        for key, parts in rules.items()
+    }
+    checked = {**record, "verdicts": verdicts}
+    if verdicts != declared:
+        checked["gap"] = "One or more verdicts lack matching component evidence"
+    return checked
 
 
 def _row(root, job, source, result, origin):
@@ -272,7 +308,7 @@ def _write_reports(root, records, archive):
         statuses[row["origin"], row["status"]] += 1
         for key, verdict in row["verdicts"].items():
             coverage[(*configuration, row["case"], key)][verdict] += 1
-        if row["attempt_id"]:
+        if row["attempt_id"] and row["origin"] in {"current", "reused"}:
             usage[(*configuration, row["origin"])].append(row)
     for keys, counts in sorted(quality.items()):
         values = (*keys, counts["pass"], counts["fail"], counts["unverified"], counts["skipped"])
@@ -280,7 +316,7 @@ def _write_reports(root, records, archive):
     lines += ["", "### Job and attempt coverage", ""]
     lines.extend(f"- {origin}, {status} — {count}" for (origin, status), count in sorted(statuses.items()))
     for row in records:
-        if row["origin"] == "gap":
+        if row["note"]:
             slot = " / ".join(_label(row[key]) for key in ("model", "effort", "variant", "case", "repetition"))
             lines.append(f"- {slot} — {row['note']}")
     for keys, counts in sorted(coverage.items()):

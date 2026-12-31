@@ -611,26 +611,38 @@ def _environment_evidence(env):
     }
 
 
-def _environment_digest(env, runtime, capabilities):
+def _dependency_digest(env):
+    try:
+        mounts = {
+            dest: [source.stat().st_mode & 0o777,
+                   tree(source, modes=0o777) if source.is_dir() else digest(source.read_bytes())]
+            for source, dest in env.mounts
+        }
+    except (OSError, ValueError):
+        return None
+    return digest(canonical(mounts))
+
+
+def _check_dependency_digest(env, expected):
+    if expected is not None and env.mounts and _dependency_digest(env) != expected:
+        raise ValueError("dependency contents changed since preparation")
+
+
+def _environment_digest(env, runtime, capabilities, dependencies):
     # Avoid recording values or hashes of potentially secret environment overrides.
-    if env.variables or runtime["probe_binaries"] is None or any(
+    if dependencies is None or env.variables or runtime["probe_binaries"] is None or any(
         binaries is None for binaries, _ in capabilities.values()
     ):
         return None
     try:
-        mounts = {
-            dest: tree(source, modes=0o777) if source.is_dir() else
-            [digest(source.read_bytes()), source.stat().st_mode & 0o777]
-            for source, dest in env.mounts
-        }
         os_release = platform.freedesktop_os_release()
     except (OSError, ValueError):
         return None
     return digest(canonical({
-        "version": 2,
+        "version": 3,
         "system": [platform.system(), platform.release(), platform.machine(), os_release],
         "runtime": runtime,
-        "mounts": mounts,
+        "dependencies": dependencies,
         "paths": env.paths,
         "writable": env.writable,
         "limits": env.limits,
@@ -682,6 +694,7 @@ def _check_cases(protected, cases, files, environments, controls, variants):
         rules[case_id] = grading_rules(case["criteria"], grading, checks)
         env = environments.get(case_id, Environment())
         _check_dependencies(env, protected)
+        dependencies = _dependency_digest(env)
         facts = _environment_evidence(env)
         env_key = canonical({**facts, "variables": {k: str(v) for k, v in env.variables.items()}})
         with tempfile.TemporaryDirectory() as tmp:
@@ -718,7 +731,8 @@ def _check_cases(protected, cases, files, environments, controls, variants):
                 capability_evidence[name] = (binaries_for_command, digest(output.encode()))
         evidence[case_id] = {
             **facts, **case_runtime, "capabilities": dict.fromkeys(env.capabilities, "pass"),
-            "reuse_sha256": _environment_digest(env, case_runtime, capability_evidence),
+            "dependency_sha256": dependencies,
+            "reuse_sha256": _environment_digest(env, case_runtime, capability_evidence, dependencies),
             "controls": _case_controls(case_id, checks, grading, rules[case_id],
                                        controls.get(case_id, {}), env),
         }
@@ -742,6 +756,12 @@ def _variant_sources(items):
     return sources
 
 
+def _command_arguments(command):
+    if not command or isinstance(command, (str, bytes, os.PathLike)):
+        raise ValueError("supply runtime command argument lists")
+    return tuple(map(os.fsdecode, command))
+
+
 def prepare(plan):
     """Freeze the plan's bindings and satisfy shared prerequisites before inference."""
     from benchmark_install import install
@@ -762,6 +782,8 @@ def prepare(plan):
     controls = _control_paths(plan.controls, grading_inputs)
     protected.update(grading_inputs)
     for env in environments.values():
+        env.capabilities = {name: _command_arguments(command) for name, command in env.capabilities.items()}
+        env.probes = tuple(map(_command_arguments, env.probes))
         env.mounts = tuple((Path(source).resolve(strict=True), str(dest)) for source, dest in env.mounts)
         _check_dependencies(env, protected)
     if run_dir.is_relative_to("/usr"):
@@ -804,7 +826,7 @@ def prepare(plan):
     return _Benchmark(
         planned_jobs, run_dir, cases, variants, frozenset(planned_jobs), rules, environments,
         frozenset(protected), runtime_identity,
-        {key: value["reuse_sha256"] for key, value in evidence.items()}, plan.manual, plan.timeout,
+        evidence, plan.manual, plan.timeout,
     )
 
 
@@ -841,7 +863,7 @@ class _Benchmark:
     _environments: dict
     _protected: frozenset
     _runtime_identity: tuple
-    _environment_digests: dict
+    _environment_evidence: dict
     _manual: object
     _timeout: int
 
@@ -867,6 +889,8 @@ class _Benchmark:
         case = self._cases[job.case]
         mounts, installation = self._variants[job.variant]
         environment = self._environments.get(job.case, Environment())
+        environment_evidence = self._environment_evidence[job.case]
+        dependencies = environment_evidence["dependency_sha256"]
         result = {
             "attempt_id": uuid4().hex,
             "case": job.case,
@@ -877,7 +901,7 @@ class _Benchmark:
             "input_sha256": case["input_sha256"],
             "variant_sha256": installation["sha256"],
             "mount_sha256": installation["mount_sha256"],
-            "environment_sha256": self._environment_digests[job.case],
+            "environment_sha256": environment_evidence["reuse_sha256"],
             "status": "invalid",
             "start": utc(),
             "usage": None,
@@ -892,6 +916,7 @@ class _Benchmark:
                 fixture, checks = _case_files(self._run_dir, job.case, case)
                 materialize(fixture, work)
                 _check_dependencies(environment, self._protected)
+                _check_dependency_digest(environment, dependencies)
                 check_snapshot(mounts, installation)
                 binaries = _runtime_binaries()
                 if _runtime_identity(binaries) != self._runtime_identity:
@@ -902,6 +927,8 @@ class _Benchmark:
                 if result["status"] == "invalid":
                     result["phase"] = phase
                 else:
+                    phase = "grading"
+                    _check_dependency_digest(environment, dependencies)
                     for key in active:
                         parts = {
                             part["kind"]: self._grade_part(
@@ -914,6 +941,7 @@ class _Benchmark:
                         result["verdicts"][key] = combine(
                             [part["verdict"] for part in parts.values()]
                         )
+                    _check_dependency_digest(environment, dependencies)
         except (OSError, subprocess.SubprocessError, ValueError) as exc:
             result.update(status="invalid", phase=phase, error=_error(exc))
         result["end"] = utc()

@@ -1152,6 +1152,82 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.assertEqual(results.run(results.jobs[0])["status"], "missing")
         self.assertEqual(len(self.inference), 1)
 
+    def test_dependency_changes_block_execution_and_grading(self):
+        dependency = self.root / "guide.txt"
+        dependency.write_text("Original guide")
+        environment = b.Environment(mounts=((dependency, "/deps/guide.txt"),))
+        plan = self.plan(MANUAL, environments={"sample": environment},
+                         manual=lambda *_: self.fail("changed inputs reached the grader"))
+
+        def inference(*_):
+            dependency.write_text("Changed during execution")
+            return completion()
+
+        self.fake_inference(inference)
+        benchmark = b.prepare(plan)
+        dependency.write_text("Changed before execution")
+        blocked = benchmark.run(plan.jobs[0])
+        self.assertEqual((blocked["status"], blocked["phase"]), ("invalid", "setup"))
+        self.assertEqual(self.inference, [])
+        dependency.write_text("Original guide")
+        interrupted = benchmark.run(plan.jobs[0])
+        self.assertEqual((interrupted["status"], interrupted["phase"]), ("invalid", "grading"))
+        self.assertIn("dependency contents changed", interrupted["error"])
+        self.assertEqual(len(self.inference), 1)
+
+    def test_report_rejects_corrupted_fresh_verdicts(self):
+        self.fake_inference(lambda *_: completion(usage={"output_tokens": 2}))
+        plan = self.plan(MANUAL, manual=lambda *_: ("fail", "Draft lacks audience headings"))
+        results = Results(b.prepare(plan))
+        attempt = results.run(results.jobs[0])
+        path = self.recorded(attempt)
+        attempt["verdicts"]["overall"] = "pass"
+        for rehashed in (False, True):
+            with self.subTest(rehashed=rehashed):
+                if rehashed:
+                    attempt["attempt_sha256"] = b.attempt_digest(attempt)
+                path.write_text(json.dumps(attempt))
+                results.write_report()
+                with (plan.run_dir / "results.csv").open(newline="") as output:
+                    row, = csv.DictReader(output)
+                self.assertEqual(json.loads(row["verdicts"]), {"overall": "unverified"})
+                self.assertEqual(row["output_tokens"], "2")
+                self.assertEqual(row["evidence"], f"attempts/{path.name}")
+                self.assertTrue(row["note"])
+
+    def test_reuse_rechecks_original_evidence_at_selection_and_reporting(self):
+        self.fake_inference(lambda *_: completion())
+        old = self.plan(MANUAL, manual=lambda *_: ("pass", "Audience headings present"))
+        attempt = b.prepare(old).run(old.jobs[0])
+        path = self.recorded(attempt)
+        current = self.plan(MANUAL, run_dir=self.root / "current")
+        benchmark = b.prepare(current)
+        results = Results(benchmark, approved_archive=old.run_dir)
+        path.unlink()
+        self.assertEqual(results.run(results.jobs[0])["status"], "missing")
+        path.write_text(json.dumps(attempt))
+        self.assertEqual(results.run(results.jobs[0])["status"], "completed")
+        path.write_text(json.dumps({**attempt, "final_response": "Different response"}))
+        results.write_report()
+        with (current.run_dir / "results.csv").open(newline="") as output:
+            row, = csv.DictReader(output)
+        self.assertEqual(row["status"], "missing")
+        self.assertEqual(row["evidence"], "")
+        self.assertIn("missing or changed", row["note"])
+
+    def test_path_arguments_match_their_string_equivalents(self):
+        self.fake_inference(lambda *_: completion())
+        environment = b.Environment(capabilities={"ready": (Path("/bin/true"),)},
+                                    probes=((Path("/bin/true"),),))
+        old = self.plan(MANUAL, environments={"sample": environment},
+                        manual=lambda *_: ("pass", "Audience headings present"))
+        b.prepare(old).run(old.jobs[0])
+        equivalent = b.Environment(capabilities={"ready": ("/bin/true",)}, probes=(("/bin/true",),))
+        current = self.plan(MANUAL, run_dir=self.root / "current", environments={"sample": equivalent})
+        results = Results(b.prepare(current), approved_archive=old.run_dir)
+        self.assertEqual(results.run(results.jobs[0])["status"], "completed")
+        self.assertEqual(len(self.inference), 1)
+
     def test_token_usage_distinguishes_zero_unknown_and_inconsistent_counts(self):
         self.assertEqual(token_usage({"input_tokens": 19, "cached_input_tokens": 0,
                                       "output_tokens": False}), {

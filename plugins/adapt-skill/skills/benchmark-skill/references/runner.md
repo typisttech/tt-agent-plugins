@@ -84,6 +84,6 @@ Multiple eligible attempts for one repetition leave a gap. Labels for the same i
 
 ## Write the report
 
-For live jobs, inspect `environment.json` before launch and keep the prepared files fixed. The runner checks the Codex executables and installation before launch, then mounts them read-only. Each fresh attempt has a record under `attempts/`. A retry keeps the job identity and gets a new attempt ID.
+For live jobs, inspect `environment.json` before launch and keep the prepared files fixed. The runner checks the Codex executables and installation before launch, then mounts them read-only. It rechecks fingerprinted dependencies before execution and around grading. Each fresh attempt has a record under `attempts/`. A retry keeps the job identity and gets a new attempt ID.
 
 Use `write_report()` to generate `results.csv` and `report.md`. The CSV links each original attempt and leaves unavailable counts blank. The report shows cached input, uncached input, and output totals for fresh and reused attempts. Compare token deltas with gains, losses, and gaps for the same variants.
