@@ -94,15 +94,89 @@ class DriverTests(unittest.TestCase):
             if job.case == "impact":
                 self.assertEqual(calls[job], ("keep",))
             elif job.variant != "baseline" and job.case == "prune":
-                self.assertEqual(calls[job], ("keep", "gap"))
-                self.assertEqual(rows[job]["removable"], "skipped")
+                self.assertEqual(calls[job], ("keep", "gap", "removable"))
+                self.assertEqual(rows[job]["removable"], "pass")
             elif job.variant != "baseline":
-                self.assertNotIn(job, calls)
-                self.assertEqual(rows[job], {"keep": "skipped"})
+                self.assertEqual(calls[job], ("keep",))
         self.assertEqual(
             [replace(job, active=None) for job in benchmark.calls],
             [job for job in planned if job in calls],
         )
+
+    def test_distinct_case_thresholds_for_combined_pruning(self):
+        for risk, count, compare in (
+            ("routine", 2, True), ("routine", 3, False),
+            ("subtle", 4, True), ("subtle", 5, False),
+            ("high", 10, True),  # Approval remains with the user.
+        ):
+            with self.subTest(risk=risk, count=count):
+                cases = {f"case{i}": {} for i in range(count)}
+                plan = Plan(
+                    Path("run"), cases, {"baseline": (), "new": ("pin",)},
+                    (("a", "low"), ("b", "low")), {"case0": 5},
+                )
+                members = {case: ("key", case) for case in cases}
+                benchmark = FakeBenchmark(plan.jobs, {case: ("key",) for case in cases})
+                rows = prune(plan, benchmark, pruning_cases=cases, groups=[(risk, members)])
+                for job, row in rows:
+                    if job.variant == "new":
+                        self.assertEqual(row["key"], "pass" if compare else "skipped")
+
+    def test_shared_criterion_retained_across_cases_on_failure_or_gap(self):
+        cases = {"a": {}, "b": {}, "c": {}}
+        plan = Plan(
+            Path("run"), cases, {"baseline": (), "new": ("pin",)},
+            (("m", "low"), ("m", "high")),
+        )
+        members = {"a": "x", "b": "y", "c": "z"}
+        for verdict in ("fail", "unverified"):
+            with self.subTest(verdict=verdict):
+                benchmark = FakeBenchmark(
+                    plan.jobs, {case: (key,) for case, key in members.items()},
+                    {Job("b", "m", "low"): completed(y=verdict)},
+                )
+                group = {case: (key, case) for case, key in members.items()}
+                rows = dict(prune(plan, benchmark, pruning_cases=cases, groups=[("routine", group)]))
+                for case, key in members.items():
+                    expected = "skipped" if verdict == "fail" else "pass"
+                    self.assertEqual(rows[Job(case, "m", "high")][key], expected)
+                    for effort in ("low", "high"):
+                        self.assertEqual(rows[Job(case, "m", effort, "new")][key], "pass")
+
+    def test_rewording_cannot_add_a_pass_or_hide_a_failure(self):
+        for scenarios, verdict, compare in (
+            (("a", "b", "a"), "pass", True),
+            (("a", "b", "c", "a"), "fail", True),
+            (("a", "b", "c", "a"), "pass", False),
+        ):
+            with self.subTest(scenarios=scenarios, verdict=verdict):
+                members = {str(i): ("x", name) for i, name in enumerate(scenarios)}
+                plan = Plan(
+                    Path("run"), {case: {} for case in members},
+                    {"baseline": (), "new": ("pin",)}, (("m", "low"),),
+                )
+                benchmark = FakeBenchmark(
+                    plan.jobs, {case: ("x",) for case in members},
+                    {Job(str(len(members) - 1), "m", "low"): completed(x=verdict)},
+                )
+                rows = prune(plan, benchmark, pruning_cases=members, groups=[("routine", members)])
+                for job, row in rows:
+                    if job.variant == "new":
+                        self.assertEqual(row["x"], "pass" if compare else "skipped")
+
+    def test_invalid_groups_fail_before_launch(self):
+        plan = Plan(Path("run"), {"a": {}}, {"baseline": ()}, (("m", "low"),))
+        group = ("routine", {"a": ("x", "s")})
+        for groups in (
+            [("unknown", {"a": "x"})], [("routine", {})], [group, group],
+            [("routine", {"a": ("x", "")})], [("routine", {"a": "xy"})],
+            [("routine", {"b": ("x", "s")})], [("routine", {"a": ("other", "s")})],
+        ):
+            with self.subTest(groups=groups):
+                benchmark = FakeBenchmark(plan.jobs, {"a": ("x",)})
+                with self.assertRaises(ValueError):
+                    prune(plan, benchmark, pruning_cases={"a"}, groups=groups)
+                self.assertEqual(benchmark.calls, [])
 
     def test_invalid_evidence_keeps_criterion_active_until_verified_failure(self):
         plan = Plan(

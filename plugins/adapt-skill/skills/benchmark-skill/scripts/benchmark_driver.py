@@ -60,7 +60,7 @@ def jobs(plan) -> tuple[Job, ...]:
     )
 
 
-def prune(plan, benchmark, *, pruning_cases=()) -> tuple[tuple[Job, dict], ...]:
+def prune(plan, benchmark, *, pruning_cases=(), groups=()) -> tuple[tuple[Job, dict], ...]:
     """Use prepared rules and return one verdict row per job, baselines first."""
     schedule = benchmark.jobs
     if plan.jobs != schedule:
@@ -74,9 +74,33 @@ def prune(plan, benchmark, *, pruning_cases=()) -> tuple[tuple[Job, dict], ...]:
     ordered = sorted(schedule, key=lambda job: job.variant != "baseline")
     rules = benchmark.rules
 
+    # The caller identifies distinct scenarios testing the same criterion.
+    # A local criterion name alone has no meaning across cases.
+    related = {}
+    retained = {(case, key) for case in pruning_cases for key in rules[case]}
+    minimum = {"routine": 3, "subtle": 5, "high": 10}
+    for risk, members in groups:
+        if risk not in minimum or not members:
+            raise ValueError("invalid pruning risk or empty group")
+        group_keys = set()
+        scenarios = set()
+        for case, entry in members.items():
+            if not isinstance(entry, tuple) or len(entry) != 2:
+                raise ValueError("expected (criterion, scenario) for each pruning case")
+            key, scenario = entry
+            if not isinstance(scenario, str) or not scenario.strip():
+                raise ValueError("missing pruning scenario")
+            if case not in pruning_cases or key not in rules[case] or (case, key) in related:
+                raise ValueError("unknown or repeated pruning criterion")
+            group_keys.add((case, key))
+            scenarios.add(scenario)
+        related.update(dict.fromkeys(group_keys, group_keys))
+        # Always compare high-risk guidance pending explicit user approval.
+        if risk != "high" and len(scenarios) >= minimum[risk]:
+            retained.difference_update(group_keys)
+
     rows = []
     failed = set()
-    retained = set()
     for (baseline, _, _), group in groupby(
         ordered, key=lambda job: (job.variant == "baseline", job.model, job.effort)
     ):
@@ -96,7 +120,12 @@ def prune(plan, benchmark, *, pruning_cases=()) -> tuple[tuple[Job, dict], ...]:
                 row.update((key, verdicts.get(key, "unverified")) for key in active)
             rows.append((job, row))
             if baseline and job.case in pruning_cases:
-                failures.update((job.case, key) for key in active if row[key] == "fail")
-                retained.update((job.case, key) for key in active if row[key] != "pass")
+                for key in active:
+                    member = (job.case, key)
+                    peers = related.get(member, (member,))
+                    if row[key] == "fail":
+                        failures.update(peers)
+                    if row[key] != "pass":
+                        retained.update(peers)
         failed.update(failures)
     return tuple(rows)

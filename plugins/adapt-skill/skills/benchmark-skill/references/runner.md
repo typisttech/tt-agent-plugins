@@ -24,13 +24,20 @@ For baseline-only runs use `{"baseline": ()}` and omit the validation callback. 
 
 Use the ordered jobs captured at preparation. To change the schedule, prepare a new run. If several variants share one source directory, its staged contents must match in all of them. The driver checks that every selected configuration has matching cases, variants and numbered repetitions. Reject duplicate jobs, missing repetitions and variant labels that refer to different sources. A retry keeps the job identity and gets a new attempt ID. Set `repetitions={"notes": 3}` on the plan to run a case three times per configuration and variant.
 
-For conditional pruning, replace the ordinary loop with the [driver](../scripts/benchmark_driver.py) call below. Include a baseline in the plan. Save the returned rows for the report, including skipped criteria and whole jobs that produced no attempt. Cases outside `pruning_cases` run in full.
+For conditional pruning, use the [driver](../scripts/benchmark_driver.py) instead of the ordinary loop. The following example assumes a separate prepared plan with a baseline and three distinct cases with the listed criterion keys. Save the returned rows for the report, including skipped criteria and whole jobs that produced no attempt. Cases outside `pruning_cases` run in full.
 
 ```python
 from benchmark_driver import prune
 
-rows = prune(plan, benchmark, pruning_cases={"notes"})
+audience = {
+    "release": ("group", "feature"),
+    "migration": ("audience", "upgrade"),
+    "hotfix": ("group", "bugfix"),
+}
+rows = prune(plan, benchmark, pruning_cases=audience, groups=[("routine", audience)])
 ```
+
+For each shared criterion supply its risk (`routine`, `subtle`, `high`) and a mapping from every related case ID to its (local criterion key, scenario ID) tuple. Include them all in `pruning_cases`. Assign rewordings and duplicates the same scenario ID so failures count and passes add no scenarios. Check distinctness before launch and archive the mapping. Leave protected criteria ungrouped. Follow [pruning thresholds](../../prune-skill/SKILL.md#decide-each-behavior). The driver compares ungrouped, high-risk and insufficiently tested criteria across installations. Any gap or failure retains the whole group. Only verified failures skip later baseline configurations.
 
 | Input to preparation | Work shared within one run |
 | --- | --- |

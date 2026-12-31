@@ -38,9 +38,9 @@ Both adaptation and standalone pruning use two methods by default. You can choos
 
 Codex shows the proposed coverage and job count before a run. You can inspect the cases and adjust them. Confirm the model and effort pairs in order before each live run. If benchmarking is unavailable, Codex warns you, identifies untested instructions and continues with static review where requested.
 
-For each behavioral cut, every criterion must pass on every selected configuration. One verified pass per configuration suffices unless you request repetitions, in which case all must pass. After a verified failure, later configurations skip that criterion during pruning. Other criteria remain eligible. Explicit preferences and mandatory safeguards stay in place.
+For each behavioral cut, [prune-skill](skills/prune-skill/SKILL.md#decide-each-behavior) requires distinct passing cases per criterion on each model and effort pair. The minimum is 3 for routine practices, 5 for subtle behavior and 10 for high-risk correctness requirements. Vary scenarios or fixtures. Repetitions must pass but add no distinct cases. After a verified failure, later configurations skip that criterion during pruning. Other criteria remain eligible. Explicit preferences and mandatory safeguards stay in place.
 
-Review the reasons and estimated savings, then choose all, selected IDs (for example, “Apply P1 and P3”) or none. You can explicitly delegate this decision upfront. Adaptation includes pruning in the same approval step. Codex validates the resulting files and offers an optional change impact test after cuts to an existing skill.
+Review the reasons and estimated savings, then choose all, selected IDs (for example, “Apply P1 and P3”) or none. Each high-risk cut requires your explicit approval by ID after you see the change, risk and evidence. You can delegate other cuts upfront. Adaptation includes pruning in the same approval step. Codex validates the resulting files and offers an optional change impact test after cuts to an existing skill.
 
 ## Dependencies
 

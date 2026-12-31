@@ -91,14 +91,14 @@ Grouping shows no observed improvement. On disclosure, v1 improves on the baseli
 
 ## How does a result affect pruning?
 
-Suppose one release-note case tests two pruning candidates. Each has one criterion. Two model configurations run in the confirmed order.
+Suppose three distinct release-note scenarios test two routine pruning candidates. Each has one criterion. Two model configurations run in the confirmed order.
 
 | Criterion | First configuration | Second configuration | Decision |
 | --- | --- | --- | --- |
-| Group changes by audience | Pass | Pass | Eligible to prune |
+| Group changes by audience | 3/3 pass | 3/3 pass | Eligible to prune |
 | Disclose breaking changes | Fail | Skipped | Keep the instruction |
 
-Pruning finishes all repetitions for the current configuration before applying skips to later configurations. The second job still runs because grouping remains undecided. If both criteria had failed on the first configuration, the second job would have no attempt. In a combined pruning plan, resolve baselines first and compare retained criteria across installations. In a separate impact evaluation, run matched jobs for all requested criteria so regressions remain visible.
+Pruning finishes all repetitions for the current configuration before applying skips to later configurations. The second configuration still runs all three cases because grouping remains undecided. If both criteria had failed on the first configuration, all three jobs on the second would be skipped. In a combined pruning plan, resolve baselines first and compare retained criteria across installations. In a separate impact evaluation, run matched jobs for all requested criteria so regressions remain visible.
 
 ## Which evidence is missing?
 

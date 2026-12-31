@@ -34,7 +34,7 @@ Before confirmation, summarize coverage, model configurations and estimated job 
 
 Run fresh by default. Reuse prior results only with explicit permission after verifying that configurations, inputs, fixtures, criteria and graders match. Cite the original source and date.
 
-One verified pass per criterion on each selected model configuration is sufficient by default. Allow repeated attempts on request and report attempt counts. Every requested repetition must have a verified pass to support removal. Retain the instruction if any verified attempt fails, even if the others pass. Stop testing that criterion on later configurations and continue testing independent criteria. Missing or unverified results cannot justify a cut.
+The [risk thresholds](../../skills/prune-skill/SKILL.md#decide-each-behavior) supersede the original single-pass rule. Different scenarios test whether a behavior generalizes. Repetitions test consistency and count as one case. Allow repeated attempts on request and report attempt counts. Every requested repetition must have a verified pass to support removal. Retain the instruction if any verified attempt fails, even if the others pass. Stop testing that criterion on later configurations and continue testing independent criteria. Missing or unverified results cannot justify a cut.
 
 ## Reporting and history
 
@@ -48,7 +48,7 @@ Keep the original recommendations and benchmark records intact. Record the user'
 
 ## Edit approval
 
-The editing workflow the user started presents the proposed changes and offers to apply all, some or none, unless the user explicitly delegated that choice upfront. A request to “remove unnecessary instructions” still calls for recommendations first. The same workflow applies and validates the chosen edits.
+High-risk correctness cuts always require explicit user approval by ID after reviewing the risk and evidence. For other cuts the editing workflow presents the proposed changes and offers to apply all, some or none, unless the user explicitly delegated that choice upfront. A request to “remove unnecessary instructions” still calls for recommendations first. The same workflow applies and validates the chosen edits.
 
 When adaptation calls pruning, pruning returns recommendations to the adaptation interview. This keeps the user from having to approve the same cuts twice.
 
