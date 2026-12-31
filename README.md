@@ -11,7 +11,7 @@ codex plugin marketplace add typisttech/tt-agent-plugins
 | [RTK for Codex](plugins/rtk-codex/) | Condense shell output to save context tokens. |
 | [Adapt Skill](plugins/adapt-skill/) | Adapt third-party skills, prune unnecessary instructions and benchmark results. |
 | [Go](plugins/go/) | Design, write, review, test, debug, optimize and modernize Go code. |
-| [ttstack](plugins/ttstack/) | Verify repository changes and coordinate independent reviews. |
+| [ttstack](plugins/ttstack/) | Verify changes, run independent reviews and coordinate dependent GitHub PRs. |
 
 See the [glossary map](GLOSSARY-MAP.md) for plugin terminology and design decisions.
 The [marketplace catalog](.agents/plugins/marketplace.json) lists installation paths.

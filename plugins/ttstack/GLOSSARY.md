@@ -46,3 +46,13 @@ _Avoid_: Severity
 **Clean review**:
 A completed **Independent review** with passing applicable checks, independent confirmation of fixes and no unresolved in-scope defect or material **Verification gap**.
 Optional suggestions can remain.
+
+### Coordination
+
+**Effort**:
+A group of dependent changes that the **Parent** coordinates toward one outcome.
+Each change has its own review target and publication state.
+
+**Reviewed tree**:
+The complete file contents and modes of a **Review snapshot** that passed a
+**Clean review**. A commit can preserve the reviewed tree while changing its history.
