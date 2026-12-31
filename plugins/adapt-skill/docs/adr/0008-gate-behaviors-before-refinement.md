@@ -6,4 +6,4 @@ Refining against a case spends its value as an independent check. Reserve unseen
 
 Keep gate definitions, exposure history and approvals in project decision records. This preserves immutable originals and lets the same evidence inform different decisions. Each investigation needs its own approval and archive.
 
-We folded the cleanup planned for PR 5 into PR 4 of this stack. Keeping the workflow entry points and benchmark procedure consistent avoids shipping conflicting approval rules. Further cuts require pruning evidence.
+Update the skill instructions and benchmark procedure together so they give the same approval rules. Removing guidance requires pruning evidence.
