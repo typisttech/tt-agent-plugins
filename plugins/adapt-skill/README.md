@@ -69,9 +69,10 @@ Choose one or more tests.
 | Test | Question |
 | --- | --- |
 | Baseline test | What can the model already do? |
-| Skill selection test | Does the model activate the intended skill for natural requests and avoid unrelated ones? |
-| Skill impact test | What changes when a skill is available? |
+| Skill impact test | What changes when you invoke a skill? |
 | Change impact test | What changes between revisions? |
+
+Codex CLI lists skills by name and path. For both impact tests, the runner invokes the skill by name in each skill variant. The baseline receives the same task without the invocation. The session trace shows whether the model received the instructions.
 
 The [report](docs/benchmark-design.md#what-does-each-observation-establish) distinguishes exposure, activation, adherence and effectiveness. It compares compatible historical results and identifies missing evidence. Runtime usage and estimated instruction savings are separate measurements.
 

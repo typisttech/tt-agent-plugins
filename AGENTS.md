@@ -30,8 +30,9 @@ when adapting or benchmarking skills.
 - If `plugin-eval` is missing from `PATH`, use the active skill's path to
   locate the plugin root. Run the CLI entry point directly from source
   with the original arguments.
-- When evaluating Adapt Skill itself, invoke the skill under test explicitly.
-  Automatic skill selection tests are optional. See the [evaluation cases](evals/adapt-skill/cases.md).
+- When evaluating Adapt Skill itself, invoke the skill under test by name
+  in each skill variant. Give baselines the same task without the invocation.
+  See the [evaluation cases](evals/adapt-skill/cases.md).
 - For each added, renamed or removed plugin, update the [marketplace catalog](.agents/plugins/marketplace.json)
   and [README](README.md). Check that each plugin has one listing in each,
   its directory and manifest names match the catalog name, and its catalog

@@ -20,6 +20,8 @@ cases[key] = b.freeze(run_dir, key, prompt, expected, criteria, fixture,
                       {"kind": "executable", "tools": tool_versions}, checks)
 ```
 
+Freeze the shared task as `prompt` without an invocation. Set `expected` to the qualified skill name from the Codex inventory or a map from variant to name when names differ, e.g. `{"upstream": "bulletin", "adapted": "team:bulletin"}`. For baseline-only cases use `"none"`. The runner prefixes each skill variant’s task with `$<name> ` and leaves the baseline unchanged. Save the exact prompt from `prepared[2][1]` for each job. Archived cases without `invoke_by_name` retain their original prompts.
+
 Supply a dedicated directory containing executable `verify` and all files it uses, including tests and configuration. Reserve `grading.json` for the runner. For manual scoring pass `{"kind": "manual", "evaluator": settings, "rubric": rubric}` instead and omit the checks directory unless supporting files are needed. Include evaluator identity, prompt and model/effort when applicable. Obtain confirmation for any model calls.
 
 For independently scored criteria, pass a dictionary of stable criterion IDs and descriptions. Use a hybrid grading rule with the same keys, even when a criterion uses just one component.
@@ -36,7 +38,7 @@ cases[key] = b.freeze(run_dir, key, prompt, expected, criteria, fixture, grading
 
 Use actual tool names from the runtime. Order means an ordered subsequence of calls. A trace can also check activation with `{"kind":"trace","skill":"docs:review","expect":"loaded"}` or `unused`. A trace rule with activation, order and forbidden actions must satisfy all three. Use separate criteria for independent rules. A single top-level manual, executable or trace grader assesses one joint criterion called `overall`.
 
-Save returned case records in `environment.json`. The fixture hash covers exact bytes. The grader hash covers every relative path, including empty directories and the generated configuration. Each entry records a file SHA-256 or null for a directory, plus executable or directory search bits. Older hashes omit directories. Treat a mismatch as a different measurement. The combined hash covers prompt, expected activation, criteria and both hashes as compact sorted UTF-8 JSON with literal Unicode.
+Save returned case records in `environment.json`. The fixture hash covers exact bytes. The grader hash covers every relative path, including empty directories and the generated configuration. Each entry records a file SHA-256 or null for a directory, plus executable or directory search bits. Older hashes omit directories. Treat a mismatch as a different measurement. The combined hash covers prompt, invocation mode, expected activation, criteria and both hashes as compact sorted UTF-8 JSON with literal Unicode.
 
 ## Prepare every job
 
@@ -73,7 +75,7 @@ Supply grader controls for each executable component as shown above. For a singl
 
 Pass the confirmed ordered list of (model, effort) tuples as `pairs`. Prepare every potential job for each pair. Use the same case ID across baseline and skill variants. Standalone baseline tests measure every configuration. Pass only the case IDs intended for sequential elimination as `pruning_cases` to `batch`. Each must have a baseline job. Use separate IDs when a task serves both pruning and skill impact.
 
-For skill impact tests, pass their case IDs as `impact_cases` to `batch` to retain both sides of each comparison. Give independent skill selection and change impact tests distinct IDs and omit their baseline jobs.
+For skill impact tests, pass their case IDs as `impact_cases` to `batch` to retain both sides of each comparison. Use distinct IDs for change impact tests and omit their baseline jobs.
 
 Pass the confirmed counts by case ID to `batch`, for example `repetitions={"change": 3}`. Use the plan as the source of counts. Without a count the scheduler can detect gaps and unequal variants but cannot detect a final repetition omitted everywhere. Prepare a fresh job per repetition with a private home and workspace. Set `job.repetition` starting at 1, matching numbers across configurations and variants. Record repetition numbers separately from retries. A verified failure stops that criterion on later configurations for pruning only.
 
