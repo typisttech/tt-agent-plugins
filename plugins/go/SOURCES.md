@@ -9,7 +9,7 @@ Adapted from Steve Francia’s [Idiomatic Go 1.1.0](https://github.com/spf13/go-
 | Concurrency, HTTP and logging references | Added cancellation and shutdown failure modes, resource-aware concurrency choices and redaction. |
 | Testing and diagnostic material | Separated regression testing, troubleshooting and performance measurement. Added CLI tests, fuzzing and profile interpretation. |
 
-The original layout limits give way to private packages at the narrowest appropriate scope. Dependency choices and approval follow [project rules](skills/go/references/project.md). The adaptation drops sibling-skill requirements, arbitrary abstraction thresholds, tool dependency management, experimental feature catalogs and runtime trivia. It favors current idioms within each supported release.
+The original layout limits give way to private packages at the narrowest appropriate scope. Dependency choices and approval follow [the dependency guide](skills/go/references/dependencies.md). The adaptation drops sibling-skill requirements, arbitrary abstraction thresholds, tool dependency management, experimental feature catalogs and runtime trivia. It favors current idioms within each supported release.
 
 ## Typist Tech test names
 
@@ -18,3 +18,9 @@ Typist Tech supplied the [test naming instructions](https://github.com/typisttec
 ## Error assertions
 
 After the [WPry review](https://github.com/typisttech/wpry/pull/259#discussion_r5028266681), we updated the [testing guide](skills/go/references/testing.md#assertions-and-fixtures) to distinguish error identity from diagnostic wording. We consulted the [Go Wiki](https://go.dev/wiki/TestComments#test-error-semantics), [Google's Go Style Guide](https://github.com/google/styleguide/blob/7019387885485a3927dfffd16fc0298c1a18a257/go/decisions.md#test-error-semantics) under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) and the [Go 1.26 errors package](https://pkg.go.dev/errors@go1.26.0#AsType) under the [Go license](https://go.dev/LICENSE).
+
+## Go 0.4.0
+
+Adapted Google's [Variable names](https://github.com/google/styleguide/blob/34f11c0910c344ce1bb620473c4fae281da95bd8/go/decisions.md#variable-names) under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The [design guide](skills/go/references/design.md#variable-names) condenses the examples, omits line counts and adds Typist Tech's preferred names and review conventions.
+
+[Issue #45](https://github.com/typisttech/tt-agent-plugins/issues/45) prompted the [test rewrite checks](skills/go/references/testing.md#test-rewrites) for both authors and reviewers. The [modernization](skills/go/references/modernize.md) and [dependency](skills/go/references/dependencies.md) guides preserve the policies from [0.3.0](https://github.com/typisttech/tt-agent-plugins/blob/d723e7f5ee60fb90f9283a2c6bd00f6714083dea/plugins/go/skills/go/references/project.md).

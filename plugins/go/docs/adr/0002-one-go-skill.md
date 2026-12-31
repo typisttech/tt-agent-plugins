@@ -1,6 +1,6 @@
 # Combine seven Go workflows in one skill
 
-Fixing a shutdown race can involve debugging, implementation and regression testing in one request. Starting with Go 0.3.0, [`$go:go`](../../skills/go/SKILL.md) replaces all seven skill names so callers can describe the whole task without choosing a primary workflow. Keep design, implementation, review, testing, debugging, optimization and modernization together, with ten topic guides available as needed.
+Fixing a shutdown race can involve debugging, implementation and regression testing in one request. Starting with Go 0.3.0, [`$go:go`](../../skills/go/SKILL.md) replaces all seven skill names so callers can describe the whole task without choosing a primary workflow. Keep design, implementation, review, testing, debugging, optimization and modernization together, with topic guides available as needed.
 
 ## What stays distinct
 

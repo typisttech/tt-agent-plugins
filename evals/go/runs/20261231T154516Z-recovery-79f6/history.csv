@@ -1,0 +1,16 @@
+older run,overlap,prompt,criteria,fixture_sha256,grader_sha256,input_sha256,same model order,same runtime evidence,shared installation digests
+20261222T225639Z-full,7,unknown,unknown,5,unknown,unknown,unknown,unknown,unknown
+20261223T041808Z-regression,3,unknown,unknown,1,unknown,unknown,unknown,unknown,unknown
+20261223T093345Z-baseline-48acf4,8,0,0,5,unknown,0,unknown,unknown,unknown
+20261223T093515Z-baseline-3a7cea,8,0,0,5,unknown,0,unknown,unknown,unknown
+20261223T173504Z-focused-c8174e,2,0,0,0,0,0,unknown,unknown,unknown
+20261226T204741Z-gofix-scope,1,0,0,1,0,0,True,unknown,unknown
+20261226T205017Z-gofix-final,1,0,0,1,0,0,True,unknown,unknown
+20261227T182040Z-names-5946,1,0,0,1,0,0,True,unknown,unknown
+20261227T182913Z-name-examples-5946,1,0,0,1,0,0,True,unknown,unknown
+20261227T190711Z-errors-6137,1,0,0,1,0,0,True,unknown,unknown
+20261227T191140Z-rewrite-5593,1,0,0,1,0,0,True,unknown,unknown
+20261231T052356Z-change-hojnln,17,0,0,17,0,0,True,unknown,unknown
+20261231T152349Z-prune-c22c,41,41,41,41,41,41,True,True,0
+20261231T152529Z-prune-e851,41,41,41,41,41,41,True,True,1
+20261231T153353Z-impact-1c5d,41,41,41,41,41,41,True,True,2

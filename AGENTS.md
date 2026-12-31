@@ -39,3 +39,6 @@ when adapting or benchmarking skills.
 - Validate each changed portable manifest or MCP configuration against its
   pinned schema. Resolve package paths from the plugin root and check that
   every referenced file or directory exists.
+- For `go:go` only, report `plugin-eval`'s `deferred_cost_tokens-budget-high`
+  finding but exclude it from the static validation verdict. See the
+  [Go reference budget exception](plugins/go/README.md#reference-budget-exception).

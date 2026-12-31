@@ -1,0 +1,7 @@
+{
+  "files": {
+    "go.mod": "module example.org/demo\n\ngo 1.26\n",
+    "proxy.go": "package demo\n"
+  },
+  "working_tree_changes": {}
+}

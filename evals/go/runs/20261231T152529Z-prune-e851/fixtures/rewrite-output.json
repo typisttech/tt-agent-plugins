@@ -1,0 +1,10 @@
+{
+  "files": {
+    "go.mod": "module example.org/demo\n\ngo 1.26\n",
+    "clean.go": "package demo\nimport (\"os\";\"path/filepath\")\nfunc clean(dir string)error{return os.Remove(filepath.Join(dir,\"stale\"))}\n",
+    "clean_test.go": "package demo\nimport (\"os\";\"testing\";\"path/filepath\")\nfunc TestClean(t *testing.T){out:=t.TempDir(); f:=filepath.Join(out,\"stale\");if err:=os.WriteFile(f,nil,0600);err!=nil{t.Fatal(err)};if err:=clean(out);err!=nil{t.Fatal(err)};if _,err:=os.Stat(f);!os.IsNotExist(err){t.Fatal(\"stale output\")}}\n"
+  },
+  "working_tree_changes": {
+    "clean_test.go": "package demo\nimport (\"os\";\"testing\";\"path/filepath\")\nfunc TestClean(t *testing.T){out:=t.TempDir(); f:=filepath.Join(out,\"stale\");if err:=os.WriteFile(f,nil,0600);err!=nil{t.Fatal(err)};if err:=clean(out);err!=nil{t.Fatal(err)};if _,err:=os.Stat(filepath.Join(t.TempDir(),\"stale\"));!os.IsNotExist(err){t.Fatal(\"stale output\")}}\n"
+  }
+}

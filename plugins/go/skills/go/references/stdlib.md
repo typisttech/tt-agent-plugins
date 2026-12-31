@@ -1,21 +1,9 @@
 # Standard library choices
 
-## Collections and sequences
+Preserve required sort stability. `sort.Slice` may reorder ties. Watch for shared backing arrays, shallow copies and nil vs empty. Use sync.OnceValue for a single concurrent lazy result.
 
-Preserve sort stability and the ordering of equal elements when callers rely on them. Keep the slice returned by operations that shorten it. Check for shared backing arrays, shallow copies and differences between nil and empty collections.
-
-Map order is unspecified. Sort keys when output must be deterministic. For lazy sequences, stop as soon as `yield` returns false. Document single-use streams. Prefer slices for indexing or repeated traversal.
-
-`cmp.Or` chooses the first nonzero value. Arguments evaluate eagerly. Use only when zero means absent. Use `sync.OnceValue` for concurrency-safe lazy initialization when a single cached result is intended.
-
-## Input and output
-
-- Prefer `os.OpenRoot` and operations on the resulting `*os.Root` for confinement. Close the handle. Validate portable names separately. Lexical cleaning alone cannot prevent symlink escape. Check platform and method limitations, including mounts, devices and special files.
-- Use `omitzero` for JSON zero values such as `time.Time{}` when omission matches the wire contract. For strict new decoding prefer `encoding/json/v2` when available. It rejects duplicate names and invalid UTF-8 by default. The original API retains permissive behavior. Test field matching, nil collections, omission and existing serialized forms before migrating. Match decoding error types.
-- Clone borrowed URLs and query parameters before mutation. Copy each query value slice too.
-
-## Randomness and reflection
-
-Use `crypto/rand` for secrets. For simulations use `math/rand/v2` with an explicit seed when results must be repeatable.
-
-Check the reflected kind before calling methods that require a specific kind.
+- Confine filesystem access with os.OpenRoot. Close it. Validate portable names separately. Lexical cleaning cannot prevent symlink escape. Check platform, method, mount, device and special file limits.
+- Use omitzero when omission matches the contract. For strict new decoding prefer encoding/json/v2 where available. Unlike v1 it rejects duplicate names and invalid UTF-8 by default. Check field matching, nil collections, omission, existing wire forms and decoding error types before migrating.
+- Clone borrowed URLs and query maps including value slices before mutation.
+- Use crypto/rand for secrets and explicitly seeded math/rand/v2 for repeatable simulations.
+- Check reflected kinds before kind-specific operations.

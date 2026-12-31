@@ -1,11 +1,7 @@
 # Errors and cleanup
 
-Return early. Add actionable operation and resource context once, e.g. `fmt.Errorf("load policy %q: %w", name, err)`. Use lowercase messages without trailing punctuation or redundant failure prefixes. Keep sensitive values out.
+Return early. Add operation and resource context once. Use lowercase messages without final punctuation, sensitive data or redundant failure prefixes. Preserve cause identity deliberately. Translate private driver failures into domain errors at public boundaries.
 
-Wrapping with `%w` exposes the cause to callers. Preserve inspectable causes deliberately. Translate driver-specific failures to domain errors at public boundaries when driver identity must remain private. Log once where the failure is handled.
+Reuse one sentinel per condition. Use typed errors for structured data. Match through wrappers by identity or type. Preserve consequential flush and close failures alongside the primary error. Check exact sentinel contracts before joining.
 
-- For a distinguishable condition, declare one sentinel and reuse it. Match wrapped values with `errors.Is`.
-- For structured failure data, use a typed error. Match the type through wrappers. Avoid matching text.
-- Use `errors.Join` for independent failures. Preserve consequential flush and close errors alongside the primary failure. In a function with a named error result, a deferred closure can assign `err = errors.Join(err, f.Close())` when wrapping is acceptable. Check exact sentinel contracts before changing error shape.
-
-Defer cleanup after successful acquisition. In large loops, release per-item resources before the next iteration. Explain non-obvious ignored errors. Use ordinary errors for invalid input and operational failures. Reserve panic for broken invariants or programmer mistakes. Recover only at deliberate isolation boundaries or within a tightly scoped implementation.
+Defer cleanup after successful acquisition. Explain non-obvious ignored errors. Return errors for bad inputs and operational failures. Reserve panic for broken invariants or programmer mistakes. Recover only at deliberate isolation boundaries or tightly scoped implementation details.

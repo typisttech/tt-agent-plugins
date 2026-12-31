@@ -1,0 +1,2 @@
+attempt,case,model,effort,variant,start,end,status,reason
+e8e248c7af3f4d949f32ab3044c3f546,dependency-approval,gpt-6.2-sol,low,baseline,2026-12-31T15:24:07.527526+00:00,2026-12-31T15:24:07.909060+00:00,invalid,command exited 1

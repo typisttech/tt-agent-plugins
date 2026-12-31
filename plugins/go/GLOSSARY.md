@@ -11,3 +11,7 @@ _Avoid_: Task-specific skill
 **Mechanical modernization**:
 An update to a current Go idiom that preserves the project's supported builds and observable behavior.
 _Avoid_: Version upgrade
+
+**Test rewrite**:
+A change to how an existing test sets up, exercises or checks the behavior it protects. Formatting or renaming alone falls outside this definition.
+_Avoid_: Any test edit
