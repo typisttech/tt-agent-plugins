@@ -1701,7 +1701,56 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             second, = [row for row in csv.DictReader(output) if row["effort"] == "medium"]
         self.assertEqual(second["status"], "skipped")
         self.assertEqual(json.loads(second["verdicts"]), {"overall": "skipped"})
+        Results(benchmark).write_report()
+        with (current.run_dir / "results.csv").open(newline="") as output:
+            regenerated, = [row for row in csv.DictReader(output) if row["effort"] == "medium"]
+        self.assertEqual(regenerated, second)
         self.assertEqual(len(self.inference), 3)
+
+    def test_gap_filling_holds_when_conflicting_archive_inputs_disappear(self):
+        self.fake_inference(lambda *_: completion())
+        verdicts = iter(("pass", "fail"))
+        old = self.plan(MANUAL, manual=lambda *_: (next(verdicts), "Audience headings checked"))
+        archive = b.prepare(old)
+        original = [archive.run(old.jobs[0]) for _ in range(2)]
+        current = self.plan(MANUAL, run_dir=self.root / "current",
+                            manual=lambda *_: ("pass", "Fresh audience headings present"))
+        benchmark = b.prepare(current)
+        review = Results(benchmark, approved_archive=old.run_dir)
+        self.assertEqual(review.run(current.jobs[0])["status"], "missing")
+        state = json.loads((current.run_dir / "reuse.json").read_text())
+        self.assertEqual(state["selections"][0]["observed"],
+                         {record["attempt_id"]: record["attempt_sha256"] for record in original})
+        (old.run_dir / "fixtures" / "sample.json").unlink()
+        resumed = Results(benchmark, fill_gaps=True)
+        held = resumed.run(current.jobs[0])
+        self.assertEqual(held["verdicts"], {"overall": "unverified"})
+        self.assertIn("missing or changed", held["gap"])
+        resumed.write_report()
+        self.assertNotIn("gap, resolved", (current.run_dir / "report.md").read_text())
+        self.assertEqual(len(self.inference), 2)
+
+    def test_report_lists_a_single_historical_failure_discovered_during_gap_filling(self):
+        self.fake_inference(lambda *_: completion())
+        old = self.plan(MANUAL, manual=lambda *_: ("fail", "Audience headings absent"))
+        archive = b.prepare(old)
+        current = self.plan(MANUAL, run_dir=self.root / "current",
+                            manual=lambda *_: ("pass", "Fresh audience headings present"))
+        benchmark = b.prepare(current)
+        reviewed = Results(benchmark, approved_archive=old.run_dir)
+        self.assertEqual(reviewed.run(current.jobs[0])["status"], "missing")
+        historical = archive.run(old.jobs[0])
+        continuation = Results(benchmark, fill_gaps=True)
+        self.assertEqual(continuation.run(current.jobs[0])["verdicts"], {"overall": "fail"})
+        Results(benchmark).write_report()
+        with (current.run_dir / "results.csv").open(newline="") as output:
+            row, = [row for row in csv.DictReader(output) if row["origin"] == "archive"]
+        self.assertEqual(row["attempt_id"], historical["attempt_id"])
+        self.assertEqual(json.loads(row["verdicts"]), {"overall": "fail"})
+        report = (current.run_dir / "report.md").read_text()
+        self.assertIn(row["evidence"], report)
+        self.assertIn(historical["start"], report)
+        self.assertEqual(len(self.inference), 2)
 
     def test_complementary_fresh_attempts_resolve_the_same_archive_gap(self):
         self.fake_inference(lambda *_: completion())

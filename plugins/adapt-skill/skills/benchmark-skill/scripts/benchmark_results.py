@@ -272,6 +272,8 @@ class Results:
         self._archive = _Archive(approved_archive, benchmark) if self._review_archive else None
         self._reused = {}
         self._eligible_gaps = {}
+        self._observed = {}
+        self._pruning_rows = {}
         self._load_reuse()
         if fill_gaps and not self._reused:
             raise ValueError("review and save the archive selections before filling gaps")
@@ -282,11 +284,13 @@ class Results:
         state = _read_object(self._reuse_path)
         if state["run_id"] != self._benchmark.manifest["run_id"]:
             raise ValueError("reuse selections belong to a different benchmark run")
-        archive = (self._benchmark.run_dir / state["archive"]).resolve()
-        if self._archive is None:
-            self._archive = _Archive(archive, self._benchmark)
-        elif self._archive.path != archive:
-            raise ValueError("use a new run directory to select a different archive")
+        archive = None
+        if state["archive"] is not None:
+            archive = (self._benchmark.run_dir / state["archive"]).resolve()
+            if self._archive is None:
+                self._archive = _Archive(archive, self._benchmark)
+            elif self._archive.path != archive:
+                raise ValueError("use a new run directory to select a different archive")
         reused = {}
         for entry in state["selections"]:
             job = Job(**entry["job"])
@@ -299,29 +303,51 @@ class Results:
                 raise ValueError("reuse gap is outside the reviewed criteria")
             attempt_id, checksum = entry["attempt_id"], entry["checksum"]
             if attempt_id is not None:
-                if not re.fullmatch(r"[a-f0-9]{32}", attempt_id) or not re.fullmatch(r"[a-f0-9]{64}", checksum):
+                if archive is None or not self._attempt_key_valid(attempt_id, checksum):
                     raise ValueError("invalid original attempt identity in reuse selection")
                 source = archive / "attempts" / (attempt_id + ".json")
             else:
                 source = None
             reused[job] = (source, result, checksum)
             self._eligible_gaps[job] = gaps
+            observed = entry["observed"]
+            if not all(self._attempt_key_valid(key, sha) for key, sha in observed.items()):
+                raise ValueError("invalid reviewed attempt identity in reuse selection")
+            self._observed[job] = observed
         self._reused = reused
+        self._pruning_rows = {Job(**entry["job"]): entry["verdicts"] for entry in state.get("pruning_rows", [])}
 
-    def _remember(self, job, source, result, gaps, checksum=None):
+    @staticmethod
+    def _attempt_key_valid(attempt_id, checksum):
+        return re.fullmatch(r"[a-f0-9]{32}", attempt_id) and re.fullmatch(r"[a-f0-9]{64}", checksum)
+
+    @staticmethod
+    def _attempt_keys(verified):
+        return {path.stem: record["attempt_sha256"] for path, record, _ in verified}
+
+    def _remember(self, job, source, result, gaps, verified, checksum=None):
         self._load_reuse()
+        observed = self._attempt_keys(verified)
+        if job in self._reused and self._active(self._reused[job][1]["verdicts"]) == self._active(result["verdicts"]):
+            observed.update(self._observed[job])
         self._reused[job] = (source, result, checksum)
         self._eligible_gaps[job] = tuple(gaps)
+        self._observed[job] = observed
+        self._save_reuse()
+
+    def _save_reuse(self):
         root = self._benchmark.run_dir
         state = {
             "run_id": self._benchmark.manifest["run_id"],
-            "archive": os.path.relpath(self._archive.path, root),
+            "archive": os.path.relpath(self._archive.path, root) if self._archive else None,
             "selections": [
                 {"job": asdict(identity), "active": self._active(value["verdicts"]),
                  "gaps": self._eligible_gaps[identity],
-                 "attempt_id": path.stem if path else None, "checksum": sha, "gap": value.get("gap")}
+                 "attempt_id": path.stem if path else None, "checksum": sha, "gap": value.get("gap"),
+                 "observed": self._observed[identity]}
                 for identity, (path, value, sha) in self._reused.items()
             ],
+            "pruning_rows": [{"job": asdict(job), "verdicts": verdicts} for job, verdicts in self._pruning_rows.items()],
         }
         pending = tempfile.NamedTemporaryFile(dir=root, delete=False)
         try:
@@ -360,46 +386,55 @@ class Results:
         if len(verified) != 1:
             planned["gap"] = issue or ("Multiple verified attempts for the same repetition"
                                        if verified else "No compatible verdict")
-            self._remember(identity, None, planned, active)
+            self._remember(identity, None, planned, active, verified)
             return deepcopy(planned)
         path, record, verdicts = verified[0]
         if any(source == path and other != identity for other, (source, _, _) in self._reused.items()):
             planned["gap"] = "Original attempt already used for another job"
-            self._remember(identity, None, planned, active)
+            self._remember(identity, None, planned, active, verified)
             return deepcopy(planned)
         result = {**record, "verdicts": planned["verdicts"] | verdicts}
         del result["attempt_sha256"]
         self._remember(identity, path, planned, (key for key in active if verdicts[key] == "unverified"),
-                       record["attempt_sha256"])
+                       verified, record["attempt_sha256"])
         return deepcopy(result)
 
     def _checked_reuse(self, job):
         source, result, checksum = self._reused[job]
         active = self._active(result["verdicts"])
         verified, issue = self._archive.verified_attempts(job, self.rules[job.case], active)
+        observed = self._attempt_keys(verified)
+        previous = self._observed[job]
+        if any(observed.get(key) != sha for key, sha in previous.items()):
+            gap = issue or "Reviewed archive attempts or their inputs are missing or changed"
+            return None, {**result, "gap": gap}, verified, False
+        if observed != previous:
+            self._observed[job] = observed
+            self._save_reuse()
         if source and len(verified) == 1:
             path, attempt, verdicts = verified[0]
             if (path, attempt["attempt_sha256"]) == (source, checksum):
-                return source, {**attempt, "verdicts": result["verdicts"] | verdicts}, verified
+                return source, {**attempt, "verdicts": result["verdicts"] | verdicts}, verified, True
         if len(verified) > 1:
             issue = "Multiple verified attempts for the same repetition"
         elif source and not issue:
             issue = "Original attempt or its inputs are missing or changed"
-        return None, {**result, "gap": issue or result["gap"]}, verified
+        return None, {**result, "gap": issue or result["gap"]}, verified, True
 
     def _run_gaps(self, job, planned):
         if job not in self._reused:
             return {**planned, "gap": "Job was outside the archive review"}
         active = self._active(planned["verdicts"])
         approved = set(self._eligible_gaps[job])
-        _, selected, historical = self._checked_reuse(job)
+        _, selected, historical, complete = self._checked_reuse(job)
         verdicts = planned["verdicts"]
         self._combine_gap_verdicts(verdicts, selected["verdicts"], active)
         history_failures = {
             key for key in active if any(previous.get(key) == "fail" for _, _, previous in historical)
         }
-        if self._archive.damaged:
-            return self._incomplete_gaps(planned, history_failures, "Archived attempt history is incomplete")
+        if not complete or self._archive.damaged:
+            return self._incomplete_gaps(planned, history_failures,
+                                         selected["gap"] or "Archived attempt history is incomplete")
 
         root = self._benchmark.run_dir
         manifest = self._benchmark.manifest
@@ -453,14 +488,17 @@ class Results:
             if fresh[key] == "fail" or verdicts[key] == "unverified" and fresh[key] == "pass":
                 verdicts[key] = fresh[key]
 
-    def write_report(self, rows=()):
+    def write_report(self, rows=None):
         """Summarize every attempt and each unmeasured job in the current plan."""
         self._load_reuse()
         root = self._benchmark.run_dir
         manifest = self._benchmark.manifest
         manifest_sha256 = digest(canonical(manifest))
         manifest_intact = _manifest_intact(root / "environment.json", manifest_sha256)
-        outcomes = dict(rows)
+        if rows is not None:
+            self._pruning_rows = dict(rows)
+            self._save_reuse()
+        outcomes = self._pruning_rows
         if self._archive:
             self._archive.refresh()
         fresh = defaultdict(list)
@@ -495,9 +533,8 @@ class Results:
                 fresh_rows.append(_row(root, job, source, result, "current"))
             records.extend(fresh_rows)
             if self._archive and job in self._reused:
-                source, result, verified = self._checked_reuse(job)
-                conflicting = len(verified) > 1
-                if conflicting:
+                source, result, verified, complete = self._checked_reuse(job)
+                if not source:
                     for path, attempt, verdicts in verified:
                         historic = {**attempt, "verdicts": verdicts}
                         records.append(_row(root, job, path, historic, "archive"))
@@ -510,7 +547,7 @@ class Results:
                 if not source and all(verdict == "skipped" for verdict in verdicts.values()):
                     result = {**result, "status": "skipped", "gap": None}
                 elif (
-                    not source and not damaged and not self._archive.damaged
+                    not source and complete and not damaged and not self._archive.damaged
                     and not historical_failure and _covers_gap(fresh_rows, verdicts)
                 ):
                     result = {**result, "status": "resolved", "gap": f"Fresh result covers archive gap. {result['gap']}"}
