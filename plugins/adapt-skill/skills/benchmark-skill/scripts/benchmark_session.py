@@ -324,8 +324,8 @@ def _activation(path, content, injections, commands, reads, complete, paths):
         # CLI and rollout records lack a shared ID. Match failures by
         # operand and operation while allowing independently successful retries.
         if _has_path(args, path) and body and body in output and not failed:
-            header = output.partition(body)[0]
-            statuses = re.findall(r"(?:exit code|exited with code) (-?\d+)\b", header, re.IGNORECASE)
+            metadata = output.replace(body, "")
+            statuses = re.findall(r"(?:exit code|exited with code) (-?\d+)\b", metadata, re.IGNORECASE)
             if all(code == "0" for code in statuses) and (statuses or operation not in failed_commands):
                 return "loaded"
         if ambiguous(request, args, output):
