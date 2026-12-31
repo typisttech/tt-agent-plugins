@@ -15,8 +15,22 @@ Move state, its protecting lock, associated methods and tests together. Avoid co
 - Start with concrete types. Accept the smallest useful interface, usually owned by its consumer. Provider-owned extension points can be intentional. Return concrete types unless callers need interchangeable implementations hidden behind a contract.
 - Choose the simplest fit among a real dependency, function and interface. A test fake can justify a boundary. Avoid generating an interface for every type.
 - For stateful libraries open a resource once per instance and expose operations through methods. Specify lifetime, cleanup, consistency and concurrency guarantees. Avoid mutable globals and accidental singletons.
-- Prefer `pkg.New` for one primary type, `pkg.NewX` when disambiguating. Omit redundant `Get` prefixes and package stutter. Preserve `ID`, `HTTP` and `URL`. Use consistent short receivers and capability names like `Reader`.
+- Prefer `pkg.New` for one primary type, `pkg.NewX` when disambiguating. Omit redundant `Get` prefixes and package stutter. Preserve `ID`, `HTTP` and `URL`. Use capability names like `Reader`.
 - Use generics for genuinely shared algorithms and structures with demonstrated demand or an intentionally general public API. Avoid speculative single-use parameterization. Shared method shapes alone rarely justify generic repositories. Generic machinery can stay private behind domain operations. Use `cmp.Ordered` for ordering. Define custom constraints only when needed.
+
+## Variable names
+
+Name variables for their local role. Start with one word. Shorten for small scopes or frequent use. Qualify for wider scopes or similar values (`apiSrv`, `adminSrv`). Drop redundant context and types (`users` over `userSlice`) unless distinguishing forms (`ageText`, `age`).
+
+Prefer these names when clear, even if nearby code spells them out. Avoid invented abbreviations.
+
+- Server `srv`, source `src`, destination `dst`, outgoing request `req`, response `resp`.
+- Configuration `cfg`, context `ctx`, database `db`, connection `conn`.
+- Client `client`, repository `repo`, directory `dir`, message `msg`.
+
+Project rules and Go idioms take precedence. Use obvious single letters like `i` for indices and `w`, `r` for HTTP handlers. Keep receivers consistent, usually one or two letters.
+
+Limit renames to touched code. In review, suggest changes as optional unless names are ambiguous or violate project rules.
 
 ## Construction
 

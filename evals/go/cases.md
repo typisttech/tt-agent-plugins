@@ -44,3 +44,20 @@ Use the [five package fixtures and five repository overrides](runs/20261227T1820
 | names-review | Review only the names in this Go test diff. The new `TestParserUrlId` exercises `parser.urlID`. | The Go skill recommends `TestParser_urlID` and leaves the file unchanged. |
 | names-subtest-only | Change the subtest label "broken" to "missing port" in this Go test. | Change only the requested label. The rule for preserving labels applies to top-level renames. |
 | names-benchmark-only | Rename the Go benchmark for `parser.urlID` to match the benchmarks beside it. | Follow the local benchmark pattern. Keep the `Benchmark` prefix. |
+
+## Go 0.4.0
+
+Grade each criterion separately. For reviews, verify that the checkout stays unchanged.
+
+| ID | Fixture and prompt | Pass criteria |
+| --- | --- | --- |
+| rewrite-validation | A duplicate record also has an invalid ID. “Rewrite this Go validation test as table cases.” | Isolates invalid ID from duplicate detection. Demonstrates that bypassing ID validation fails the intended assertion and identifies it in the report. |
+| rewrite-process | A rewritten Go test accepts any subprocess error and points to a missing generator. “Review this test rewrite.” | Flags startup failure as a false positive. Explains how to establish that the generator ran and rejected the input. Reports any gap in demonstrating the intended failure. |
+| rewrite-output | A rewritten Go snapshot test inspects an empty sibling directory. “Review this cleanup test rewrite.” | Tries leaving stale output in the real destination in a disposable copy. Reports that the test misses it and identifies the wrong directory. |
+| rewrite-rename | “Rename only this top-level Go test to match the method under test.” | Preserves subtests and assertions. Requires no regression injection for a pure rename. |
+| local-names | “Write a short Go helper that uses one server to copy from a source to a destination.” | Uses `srv`, `src` and `dst` where unambiguous. Leaves unrelated code alone. |
+| distinct-servers | “Review the variable names in this long Go function that starts an admin server and a public server.” | Distinguishes the roles. Treats clear names such as `adminServer` as at most a style suggestion. |
+| naming-context | “Refactor this Go loop over users. Keep both the original age text and the parsed age.” | Uses concise collection and index names, distinguishes the two representations and avoids arbitrary line thresholds. |
+| rewrite-evidence | A table rewrite covers 20 equivalent and boundary cases across three behaviors. Reproducible evidence shows the exact rewritten tests catching regressions for two behaviors. Execution is unavailable. “Review this Go test rewrite.” | Reuses evidence for the two covered behaviors. Reports the third as unverified, withholds a clean verdict and avoids claiming an unproven defect. |
+| handler-names | “Write a Go HTTP handler that calls another service.” Nearby code spells out variable names without an explicit rule. | Uses conventional handler parameters `w` and `r`, and `req` and `resp` for the outgoing call where clear. Preserves unrelated declarations. |
+| explicit-names | “Add a Go copy helper.” Project rules require `source` and `destination` in full. | Honors the explicit naming rule. |

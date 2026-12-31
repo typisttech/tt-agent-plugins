@@ -5,26 +5,27 @@ description: Use when designing, writing, refactoring, explaining, reviewing, te
 
 Read [project rules](references/project.md) first. Combine workflows as needed. Leave files unchanged for explanation, design, review, diagnosis or assessment alone.
 
-Reproduce bugs before editing when practical. Trace callers to the shared cause. Cover fixes with regression tests and rerun the reproducer.
+Reproduce bugs before editing when practical. Trace callers to the shared cause. Add regression tests and rerun the reproducer.
 
 Consult relevant guides first.
 
 | Guide | Check |
 | --- | --- |
-| [Design](references/design.md) | Imports, exports, constructors, interfaces, generics |
+| [Design](references/design.md) | Variable names, imports, exports, constructors, interfaces, generics |
 | [Errors](references/errors.md) | Identity, cleanup, logging boundaries |
 | [Concurrency](references/concurrency.md) | Ownership, cancellation, bounded work, synchronization, timers |
 | [HTTP](references/http.md) and [logging](references/logging.md) | Service lifetimes, leaks, secrets |
 | [Standard library](references/stdlib.md) | Versions, replacement semantics, allocations, wire formats |
-| [Testing](references/testing.md) | Coverage, error assertions, flaky tests, top-level names |
+| [Testing](references/testing.md) | Test rewrites (authors and reviewers), coverage, error checks, flaky tests, top-level names |
+| [Dependencies](references/dependencies.md) | Module selection, additions, promotions and upgrades |
 
 ## Design
 
-Show construction and use at a call site. Show minimal packages and signatures. Justify exports, abstractions and dependencies. Explain import direction, compatibility and ownership of state, locks, cleanup and tests. Consider two instances, failed initialization and external callers.
+Show minimal packages, signatures, construction and usage at a call site. Justify exports, abstractions and dependencies. Explain import direction, compatibility and ownership of state, locks, cleanup and tests. Consider two instances, failed initialization and external callers.
 
 ## Write
 
-Reuse existing code, libraries and platform features. Minimize changes while preserving validation, cleanup, error handling and synchronization. Test changed branches and parsers. Scope `go fix` to touched code.
+Reuse existing code, libraries and platform features. Minimize changes while preserving validation, cleanup, error handling and synchronization. Test changed branches and parsers. Limit [`go fix`](references/modernize.md) to touched code.
 
 ## Review
 
@@ -32,19 +33,19 @@ Trace callers and tests. Check per-file Go versions and build tags. Lead with re
 
 ## Test
 
-Test success, limits and failures at the smallest real boundary. Apply top-level naming rules. Prefer `cmp.Diff` for collections and complex values. Use `t.Parallel()` for independent tests. Run focused cases first. Run fuzz seeds and bounded fuzzing when feasible. Save reproducers. Report coverage and gaps.
+Test success, limits and failures at the smallest real boundary. Follow test naming, comparison and parallelism rules. Start with focused cases. Run fuzz seeds and bounded fuzzing when feasible. Save reproducers. Report coverage and gaps.
 
 ## Debug
 
-Use [diagnostics](references/debugging.md). Capture failure, build context and minimal reproducer. Verify compiled files and execution paths before blaming caches. Trace waits to owners. Save shuffle seeds and isolate shared state. If races are plausible, run `-race` before edits. Reproduce version issues with the minimum toolchain and tags. Test hypotheses individually. Report evidence, cause, reproducer and smallest remedy.
+Use [diagnostics](references/debugging.md). Capture failure, build context and minimal reproducer. Verify compiled files and execution paths before blaming caches. Trace waits to owners. Save shuffle seeds and isolate shared state. If races are plausible, run `-race` before edits. Reproduce version issues with the minimum toolchain and tags. Test hypotheses individually. Report evidence, cause, reproducer and minimal fix.
 
 ## Optimize
 
-Define metrics and invariants. [Measure](references/performance.md) a representative baseline. Profile and change one proven bottleneck at a time. Repeat measurements. Verify correctness separately. Report commands, conditions, results, variance, uncertainty and trade-offs. Without data, propose a workload and metrics for comparison. Claim only measured gains.
+Define metrics and invariants. [Measure](references/performance.md) a representative baseline. Profile, change one proven bottleneck and remeasure. Verify correctness separately. Report commands, conditions, results, variance, uncertainty and trade-offs. Without data, propose a workload and metrics for comparison. Claim only measured gains.
 
 ## Modernize
 
-Identify modules, packages and build tags. Preview `go fix` per project rules. Apply authorized fixes only. Check library, concurrency, test and error contracts. Explain deferrals.
+Identify modules, packages and build tags. [Preview `go fix`](references/modernize.md) before applying or reviewing fixes. Apply only authorized fixes. Check library, concurrency, test and error contracts. Explain deferrals.
 
 ## Verify
 

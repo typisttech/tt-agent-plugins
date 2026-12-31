@@ -14,6 +14,14 @@ For top-level tests in `*_test.go`, follow explicit repository naming rules firs
 
 When renaming top-level tests, preserve existing subtest names.
 
+## Test rewrites
+
+When rewriting or reviewing test setup, execution or assertions, show the test catches a representative regression per distinct behavior. Group equivalent cases. Skip pure formatting and renames.
+
+Inject a focused fault in a disposable copy or replay the rewritten test against a known broken revision. Reviewers may reuse credible evidence for the same tests and behavior. Report the fault and failing assertion. Flag passes or unrelated failures. Missing evidence blocks a clean review. Report it as a gap unless a defect is proven.
+
+For negative cases, confirm the intended failure path. Fail separately on setup errors such as a subprocess that never starts.
+
 ## Assertions and fixtures
 
 If the API promises only that the operation fails, check `err != nil`. Match error text only when the diagnostic itself is under test.
