@@ -812,6 +812,7 @@ def prepare(plan):
         protected, cases, files, environments, controls, variants,
     )
     (run_dir / "attempts").mkdir()
+    (run_dir / "attempts.txt").touch(exist_ok=False)
     manifest = {
         "run_id": uuid4().hex,
         "prepared": utc(),
@@ -879,10 +880,20 @@ class _Benchmark:
     def manifest(self):
         return deepcopy(self._manifest)
 
-    def run(self, job):
-        """Create, execute, grade and archive one fresh eligible attempt."""
+    def check_runtime_inputs(self, job):
         from benchmark_install import check_snapshot
 
+        environment = self._environments.get(job.case, Environment())
+        _check_dependencies(environment, self._protected)
+        _check_dependency_digest(environment, self._manifest["environments"][job.case]["dependency_sha256"])
+        check_snapshot(*self._variants[job.variant])
+        binaries = _runtime_binaries()
+        if _runtime_identity(binaries) != self._runtime_identity:
+            raise ValueError("Codex runtime changed since preparation")
+        return binaries
+
+    def run(self, job):
+        """Create, execute, grade and archive one fresh eligible attempt."""
         identity = Job(job.case, job.model, job.effort, job.variant, job.repetition)
         if identity not in self._jobs:
             raise ValueError("job is outside the prepared plan")
@@ -915,18 +926,22 @@ class _Benchmark:
             "components": {},
             "verdicts": {key: "unverified" if key in active else "skipped" for key in rules},
         }
+        inventory_fd = os.open(
+            self._run_dir / "attempts.txt", os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW | os.O_NONBLOCK,
+        )
+        with os.fdopen(inventory_fd, "wb", buffering=0) as inventory:
+            if not stat.S_ISREG(os.fstat(inventory.fileno()).st_mode):
+                raise ValueError("the attempt inventory must be a regular file")
+            entry = (result["attempt_id"] + "\n").encode("ascii")
+            if inventory.write(entry) != len(entry):
+                raise OSError("could not register benchmark attempt")
         phase = "setup"
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 work, home = Path(tmp) / "work", Path(tmp) / "home"
                 fixture, checks = _case_files(self._run_dir, job.case, case)
                 materialize(fixture, work)
-                _check_dependencies(environment, self._protected)
-                _check_dependency_digest(environment, dependencies)
-                check_snapshot(mounts, installation)
-                binaries = _runtime_binaries()
-                if _runtime_identity(binaries) != self._runtime_identity:
-                    raise ValueError("Codex runtime changed since preparation")
+                binaries = self.check_runtime_inputs(job)
                 prefix = sandbox(work, home=home, mounts=mounts, environment=environment, _runtime=binaries)
                 phase = "execution"
                 result.update(_launch(prefix, case["prompt"], job.model, job.effort, self._timeout))

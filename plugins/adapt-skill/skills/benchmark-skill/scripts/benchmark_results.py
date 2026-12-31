@@ -69,6 +69,19 @@ def _attempts(run_dir):
         yield None, path, None
 
 
+def _attempt_inventory(root):
+    path = root / "attempts.txt"
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"expected a regular attempt inventory at {path}")
+    text = path.read_text(encoding="ascii")
+    ids = text.splitlines()
+    if (text and not text.endswith("\n")) or len(ids) != len(set(ids)) or any(
+        not re.fullmatch(r"[a-f0-9]{32}", attempt) for attempt in ids
+    ):
+        raise ValueError(f"invalid attempt inventory at {path}")
+    return {root / "attempts" / f"{attempt}.json" for attempt in ids}
+
+
 def _record_intact(record, expected):
     return isinstance(expected, str) and record.get("attempt_sha256") == expected == attempt_digest(record)
 
@@ -139,6 +152,7 @@ class _Archive:
             raise ValueError("select a prior benchmark archive")
         self.current_dir = benchmark.run_dir
         self.current = benchmark.manifest
+        self.benchmark = benchmark
         self._seen_paths = set()
         self.refresh()
 
@@ -147,18 +161,27 @@ class _Archive:
         self.attempts = defaultdict(list)
         self.damaged = set()
         present = set()
+        try:
+            expected = _attempt_inventory(self.path)
+        except (OSError, ValueError):
+            expected = set()
+            self.damaged.add(self.path / "attempts.txt")
         for job, source, record in _attempts(self.path):
             present.add(source)
-            if record and _record_intact(record, record.get("attempt_sha256")):
+            if source in expected and record and _record_intact(record, record.get("attempt_sha256")):
                 self.attempts[job.case, job.model, job.effort, job.repetition].append((job, source, record))
             else:
                 self.damaged.add(source)
-        self.damaged.update(self._seen_paths - present)
+        self.damaged.update((self._seen_paths | expected) - present)
         self._seen_paths.update(path for path in present if path != self.path / "attempts")
 
     def _inventory_stamp(self):
+        return tuple(self._file_stamp(self.path / name) for name in ("attempts", "attempts.txt"))
+
+    @staticmethod
+    def _file_stamp(path):
         try:
-            info = (self.path / "attempts").lstat()
+            info = path.lstat()
             return info.st_ino, info.st_mtime_ns, info.st_ctime_ns
         except OSError:
             return None
@@ -199,6 +222,10 @@ class _Archive:
             self.refresh()
         if self.damaged:
             return [], "Archive contains unreadable, missing, or damaged attempt records"
+        try:
+            self.benchmark.check_runtime_inputs(job)
+        except (OSError, ValueError) as error:
+            return [], f"Prepared runtime inputs changed: {error}"
         verified = []
         for path, record in self.matching_attempts(job):
             if not _source_intact(path, record["attempt_sha256"]):
@@ -260,13 +287,24 @@ class Results:
             self._archive.refresh()
         fresh = defaultdict(list)
         damaged = set()
+        try:
+            expected = _attempt_inventory(root)
+        except (OSError, ValueError):
+            expected = set()
+            damaged.add(root / "attempts.txt")
+        missing = expected.copy()
         for job, path, record in _attempts(root):
+            missing.discard(path)
             if job not in self.jobs:
                 damaged.add(path)
             else:
                 fresh[job].append((path, record))
+        damaged.update(missing)
         records = []
         for job in self.jobs:
+            for source, result in fresh[job]:
+                result = _fresh_result(job, result, self.rules[job.case], manifest, source in expected)
+                records.append(_row(root, job, source, result, "current"))
             if self._archive and job in self._reused:
                 source, result, checksum = self._reused[job]
                 if source:
@@ -278,11 +316,7 @@ class Results:
                         source = None
                         result = {**result, "status": "missing", "usage": None, "gap": gap}
                 records.append(_row(root, job, source, result, "reused" if source else "gap"))
-            elif fresh[job] and not self._archive:
-                for source, result in fresh[job]:
-                    result = _fresh_result(job, result, self.rules[job.case], manifest)
-                    records.append(_row(root, job, source, result, "current"))
-            else:
+            elif not fresh[job]:
                 verdicts = outcomes.get(job, dict.fromkeys(self.rules[job.case], "unverified"))
                 skipped = all(value == "skipped" for value in verdicts.values())
                 result = {"status": "skipped" if skipped else "missing", "verdicts": verdicts}
@@ -294,13 +328,16 @@ class Results:
         _write_reports(root, records, self._archive, variant_order)
 
 
-def _fresh_result(job, record, rules, manifest):
+def _fresh_result(job, record, rules, manifest, registered):
     if not _record_intact(record, record.get("attempt_sha256")):
         return {**record, "status": "invalid", "usage": None, "verdicts": dict.fromkeys(rules, "unverified"),
                 "gap": "Attempt checksum is missing or changed"}
     if not _belongs_to_run(record, job, manifest):
         return {**record, "status": "invalid", "usage": None, "verdicts": dict.fromkeys(rules, "unverified"),
                 "gap": "Attempt does not match the prepared run"}
+    if not registered:
+        return {**record, "status": "invalid", "usage": None, "verdicts": dict.fromkeys(rules, "unverified"),
+                "gap": "Attempt is absent from the run inventory"}
     if record["status"] != "completed":
         return record
     if not _completed(record, job):
@@ -361,8 +398,8 @@ def _write_reports(root, records, archive, variant_order):
         href = quote(os.path.relpath(archive.path, root))
         lines += [f"Evidence reuse used the [selected archive]({href}/).", ""]
     lines += ["## Behavioral outcomes", "",
-              "| Model | Effort | Variant | Repetition | Pass | Fail | Unverified | Skipped |",
-              "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |"]
+              "| Model | Effort | Variant | Origin | Repetition | Pass | Fail | Unverified | Skipped |",
+              "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |"]
     quality = defaultdict(Counter)
     statuses = Counter()
     coverage = defaultdict(Counter)
@@ -371,12 +408,12 @@ def _write_reports(root, records, archive, variant_order):
         statuses[row["origin"], row["status"]] += 1
         if not row["case"]:
             continue
-        configuration = (row["model"], row["effort"], row["variant"])
+        configuration = (row["model"], row["effort"], row["variant"], row["origin"])
         quality[(*configuration, row["repetition"])].update(row["verdicts"].values())
         for key, verdict in row["verdicts"].items():
             coverage[(*configuration, row["case"], key)][verdict] += 1
         if row["attempt_id"] and row["origin"] in {"current", "reused"}:
-            usage[(*configuration, row["origin"])].append(row)
+            usage[configuration].append(row)
     for keys, counts in sorted(quality.items()):
         values = (*keys, counts["pass"], counts["fail"], counts["unverified"], counts["skipped"])
         lines.append("| " + " | ".join(map(_label, values)) + " |")

@@ -1398,6 +1398,61 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.assertEqual(attempt["components"]["overall"]["manual"]["verdict"], "pass")
         self.recorded(attempt)
 
+    def test_inventory_detects_a_missing_retry_before_opening_archive(self):
+        self.fake_inference(lambda *_: completion())
+        verdicts = iter(("fail", "pass"))
+        plan = self.plan(MANUAL, manual=lambda *_: (next(verdicts), "Audience headings checked"))
+        benchmark = b.prepare(plan)
+        path = self.recorded(benchmark.run(plan.jobs[0]))
+        benchmark.run(plan.jobs[0])
+        path.unlink()
+        current = self.plan(MANUAL, run_dir=self.root / "current")
+        results = Results(b.prepare(current), approved_archive=plan.run_dir)
+        self.assertEqual(results.run(results.jobs[0])["status"], "missing")
+        results.write_report()
+        self.assertIn(path.name, (current.run_dir / "report.md").read_text())
+
+    def test_reuse_rechecks_current_dependencies_and_installation(self):
+        self.fake_inference(lambda *_: completion())
+        dependency = self.root / "guide.txt"
+        dependency.write_text("Original guide")
+        environment = b.Environment(mounts=((dependency, "/deps/guide.txt"),))
+        environments = {"sample": environment}
+        old = self.plan(MANUAL, environments=environments, manual=lambda *_: ("pass", "Audience headings present"))
+        b.prepare(old).run(old.jobs[0])
+        current = self.plan(MANUAL, run_dir=self.root / "current", environments=environments)
+        results = Results(b.prepare(current), approved_archive=old.run_dir)
+        dependency.write_text("Changed guide")
+        self.assertEqual(results.run(results.jobs[0])["status"], "missing")
+        dependency.write_text("Original guide")
+        self.assertEqual(results.run(results.jobs[0])["status"], "completed")
+        (current.run_dir / "installations/0/config.toml").write_text("")
+        results.write_report()
+        with (current.run_dir / "results.csv").open(newline="") as output:
+            row, = csv.DictReader(output)
+        self.assertEqual(row["status"], "missing")
+        self.assertIn("installation", row["note"])
+        self.assertEqual(len(self.inference), 1)
+
+    def test_report_preserves_fresh_attempts_alongside_reused_results(self):
+        responses = iter((completion(usage={"output_tokens": 4}), completion(usage={"output_tokens": 7})))
+        self.fake_inference(lambda *_: next(responses))
+        old = self.plan(MANUAL, manual=lambda *_: ("pass", "Audience headings present"))
+        b.prepare(old).run(old.jobs[0])
+        current = self.plan(MANUAL, run_dir=self.root / "current",
+                            manual=lambda *_: ("fail", "Audience headings absent"))
+        benchmark = b.prepare(current)
+        results = Results(benchmark, approved_archive=old.run_dir)
+        self.assertEqual(results.run(results.jobs[0])["status"], "completed")
+        benchmark.run(current.jobs[0])
+        results.write_report()
+        with (current.run_dir / "results.csv").open(newline="") as output:
+            fresh, reused = csv.DictReader(output)
+        self.assertEqual((fresh["origin"], fresh["output_tokens"]), ("current", "7"))
+        self.assertEqual((reused["origin"], reused["output_tokens"]), ("reused", "4"))
+        self.assertEqual(json.loads(fresh["verdicts"]), {"overall": "fail"})
+        self.assertEqual(json.loads(reused["verdicts"]), {"overall": "pass"})
+
     def test_token_usage_distinguishes_zero_unknown_and_inconsistent_counts(self):
         self.assertEqual(token_usage({"input_tokens": 19, "cached_input_tokens": 0,
                                       "output_tokens": False}), {
