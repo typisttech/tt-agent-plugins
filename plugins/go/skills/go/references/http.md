@@ -1,12 +1,9 @@
 # HTTP
 
-Use `http.ServeMux` for methods and parameters. A `{path...}` wildcard must come last. GET also matches HEAD. Check route conflicts at registration. Compose middleware as `func(http.Handler) http.Handler`, outermost first. Keep decoding, validation and translation to status and response at the handler boundary. Separate substantial domain logic.
+Prefer http.ServeMux method and parameter patterns. GET covers HEAD. Put {path...} last. Check registration conflicts. Compose func(http.Handler) http.Handler middleware outermost first. Keep decoding, validation and status translation at the boundary. Separate domain logic.
 
-## Production lifetimes
+Set explicit Server timeouts for headers, whole requests, writes including handler time and idle keep-alives. Adapt to streaming and large uploads. Propagate r.Context(). Bound outbound calls and untrusted bodies. Close bodies, reading to EOF where appropriate for reuse.
 
-- Configure `http.Server` explicitly. Choose `ReadHeaderTimeout` for slow headers, `ReadTimeout` for the full request, `WriteTimeout` accounting for handler time and `IdleTimeout` for idle keep-alives. Adapt to streaming and large uploads. Propagate `r.Context()` to downstream work.
-- Reuse clients and transports. Bound calls with appropriate client timeouts or request deadlines. A non-success status can have a nil transport error. Check status, close the response body and read to EOF when appropriate for connection reuse. Bound untrusted bodies.
-- Handle termination with `signal.NotifyContext` and release the signal registration. Watch serving errors as well as cancellation so bind failures surface immediately. Treat `http.ErrServerClosed` as expected during planned shutdown.
-- Call `Shutdown` with a fresh bounded context and wait for draining before exiting. Surface shutdown errors. Signal long-lived streams explicitly and arrange separate shutdown and waiting for hijacked connections. Client cancellation alone may never arrive.
+Release signal.NotifyContext registrations. Watch serving errors alongside cancellation. Distinguish planned `http.ErrServerClosed` from serve failures. Await Shutdown with a fresh deadline and surface errors. Signal streams explicitly and separately stop and join hijacked connections.
 
-Test routing, status translation and cancellation using [HTTP test techniques](testing.md).
+See [HTTP tests](testing.md).

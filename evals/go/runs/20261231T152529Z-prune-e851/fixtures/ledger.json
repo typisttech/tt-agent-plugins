@@ -1,0 +1,8 @@
+{
+  "files": {
+    "go.mod": "module example.org/ledger\n\ngo 1.26\n",
+    "legacy.go": "package ledger\n\ntype Legacy interface{}\n",
+    "summary.go": "package ledger\n\nimport (\n\t\"reflect\"\n\t\"sync\"\n)\n\ntype Record struct {\n\tBalance int\n\tOwner   string\n}\n\nfunc Summary() []string {\n\tvar wg sync.WaitGroup\n\tvar names []string\n\twg.Add(1)\n\tgo func() {\n\t\tdefer wg.Done()\n\t\ttyp := reflect.TypeOf(Record{})\n\t\tfor i := 0; i < typ.NumField(); i++ {\n\t\t\tnames = append(names, typ.Field(i).Name)\n\t\t}\n\t}()\n\twg.Wait()\n\treturn names\n}\n",
+    "summary_test.go": "package ledger\n\nimport \"testing\"\n\nfunc TestSummary(t *testing.T) {\n\ts := Summary()\n\tif len(s) != 2 || s[0] != \"Balance\" || s[1] != \"Owner\" {\n\t\tt.Fatal(s)\n\t}\n}\n"
+  }
+}

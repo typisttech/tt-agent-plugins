@@ -1,0 +1,9 @@
+{
+  "files": {
+    "go.mod": "module example.org/demo\n\ngo 1.26\n",
+    "generate_test.go": "package demo\nimport (\"testing\";\"os/exec\")\nfunc TestGenerate(t *testing.T){err:=exec.Command(\"./no-generator\",\"--bad\").Run();if _,ok:=err.(*exec.ExitError);!ok{t.Fatal(\"accepted bad input\")}}\n"
+  },
+  "working_tree_changes": {
+    "generate_test.go": "package demo\nimport (\"testing\";\"os/exec\")\nfunc TestGenerate(t *testing.T){if err:=exec.Command(\"./no-generator\",\"--bad\").Run();err==nil{t.Fatal(\"accepted bad input\")}}\n"
+  }
+}

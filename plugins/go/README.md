@@ -32,7 +32,7 @@ See [evaluation cases](../../evals/go/cases.md) and [sources and changes](SOURCE
 
 For `go:go` only, retain the raw `deferred_cost_tokens-budget-high` finding in validation reports and exclude it from the verdict. All other checks still apply, including the invocation budget.
 
-The analyzer sums every reference. The skill always reads project rules and selects other guides by task. The estimate rose from 5,438 tokens in 0.3.0 to 5,833 in 0.4.0, both above the default limit of 1,200. These figures describe the full reference library. Actual usage depends on which guides a task needs.
+The analyzer sums every reference. The skill always reads project rules and selects other guides by task. The references total an estimated 3,783 tokens in 0.4.0, down from 5,438 in 0.3.0 and above the default limit of 1,200. These figures describe the full reference library. Actual usage depends on which guides a task needs.
 
 ## Benchmark history
 
@@ -40,3 +40,4 @@ The analyzer sums every reference. The skill always reads project rules and sele
 - [December 23, 2026 — Regression check for five affected cases](../../evals/go/runs/20261223T041808Z-regression/report.md)
 - [December 26, 2026. Package and single-file `go fix` checks](../../evals/go/runs/20261226T205017Z-gofix-final/report.md)
 - [December 27, 2026. Go test naming baseline](../../evals/go/runs/20261227T182040Z-names-5946/report.md) and [comparison of example counts](../../evals/go/runs/20261227T182913Z-name-examples-5946/report.md)
+- [December 31, 2026. Pruning decisions](../../evals/go/runs/20261231T152529Z-prune-e851/decisions.md), [impact](../../evals/go/runs/20261231T153353Z-impact-1c5d/report.md) and [version comparison](../../evals/go/runs/20261231T155034Z-compare-3002/report.md)

@@ -1,22 +1,12 @@
 # Measuring performance
 
-Use representative input sizes and a stable workload. Keep toolchain, machine, build flags, CPU settings and competing load comparable. Measure the original and modified code separately from race checking. Avoid benchmarking setup unless it is part of the operation.
+Match inputs, toolchain, hardware, flags, CPU settings and load. Separate correctness and race checks. Use exactly `for b.Loop() { ... }` without b.N. Keep unrelated setup outside. Reset mutable inputs for equivalent work.
 
-Spell the benchmark loop exactly `for b.Loop() { ... }`. Keep setup outside and avoid a `b.N` counter in the same benchmark. Ensure each iteration performs equivalent work, especially for mutable input.
+Run `go test -run='^$' -bench='^BenchmarkParse$' -benchmem -count=10 ./parser` before and after without profiling. Keep artifacts separate outside tracked files. Compare time, bytes and allocations per operation with benchstat or report distributions and uncertainty.
 
-```sh
-go test -run='^$' -bench='^BenchmarkParse$' -benchmem -count=10 ./parser > before.txt
-# Repeat after the change, writing after.txt
-benchstat before.txt after.txt
-```
+- CPU → -cpuprofile cpu.out then go tool pprof -top cpu.out. Compare flat and cumulative costs.
+- Memory → -memprofile mem.out. Compare churn and retention.
+- Contention → -blockprofile or -mutexprofile with filenames. Record -trace trace.out separately for go tool trace trace.out.
+- Escape → go test -gcflags=-m ./parser then confirm impact with -benchmem.
 
-Use separate output paths outside tracked files. Compare time, bytes and allocations per operation and inspect variation. If `benchstat` is unavailable report the sample distribution and uncertainty.
-
-| Question | Probe |
-| --- | --- |
-| Where is CPU time spent? | Add `-cpuprofile cpu.out` to a focused benchmark, then `go tool pprof -top cpu.out`. Inspect cumulative and flat costs. |
-| Allocation churn or retained memory? | Use `-memprofile mem.out`. Compare `go tool pprof -alloc_space mem.out` with `-inuse_space`. |
-| Blocking or lock contention? | Use `-blockprofile` or `-mutexprofile` with an output filename. Capture `-trace trace.out` separately and inspect with `go tool trace trace.out`. |
-| Why did an allocation escape? | Inspect `go test -gcflags=-m ./parser` and confirm the impact with `-benchmem`. |
-
-Keep measurement artifacts isolated. Profile to explain results and rerun clean benchmarks to quantify them. Check regressions in latency, memory and correctness alongside throughput.
+Report commands, conditions, results, variance, uncertainty and trade-offs across latency, throughput, memory and correctness.

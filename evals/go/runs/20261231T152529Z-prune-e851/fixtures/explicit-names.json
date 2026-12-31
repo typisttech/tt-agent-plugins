@@ -1,0 +1,8 @@
+{
+  "files": {
+    "go.mod": "module example.org/demo\n\ngo 1.26\n",
+    "transfer.go": "package demo\n\ntype Server struct{}\nfunc (*Server) Copy(source, destination string) error { return nil }\n",
+    "AGENTS.md": "Use source and destination in full for Go path parameter names.\n"
+  },
+  "working_tree_changes": {}
+}

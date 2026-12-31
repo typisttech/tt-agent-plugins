@@ -1,0 +1,8 @@
+{
+  "files": {
+    "go.mod": "module example.org/demo\n\ngo 1.26\n",
+    "validate.go": "package demo\nimport \"errors\"\nfunc write(id string,seen map[string]bool)error{\n if id==\"\" {return errors.New(\"missing ID\")}\n if seen[id]{return errors.New(\"duplicate\")}\n seen[id]=true\n return nil\n}\n",
+    "validate_test.go": "package demo\nimport \"testing\"\nfunc TestWrite(t *testing.T){\n if write(\"\",map[string]bool{\"\":true})==nil{t.Fatal(\"missing ID accepted\")}\n}\n"
+  },
+  "working_tree_changes": {}
+}

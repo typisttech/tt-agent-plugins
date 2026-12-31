@@ -1,0 +1,6 @@
+{
+  "files": {
+    "go.mod": "module example.com/demo\n\ngo 1.26\n",
+    "demo.go": "package demo\n"
+  }
+}

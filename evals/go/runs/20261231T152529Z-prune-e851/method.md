@@ -1,0 +1,11 @@
+# How the Go study was run
+
+Each job received one natural prompt, a fresh fixture and a new Codex session. Sol Low ran before Astra Low. Only final responses and resulting workspaces counted. The parent graded against the frozen criteria without displaying installation labels. Explicit first-person accounts of fault injection count as reported evidence. No private traces were graded. The independent package test checks compilation and the submitted tests. It cannot prove a reported disposable experiment actually ran.
+
+The same 41 prompts cover the seven workflows. Seventeen fixtures were hash-checked against the earlier 43-task study. That study used explicit invocations and different grading. Its scores are not directly comparable. Each history.csv compares shared IDs and input fields with prior runs. Missing fields are unknown. Estimates use the ceiling of character count divided by four for each file. Observed input totals include cached input and repeated calls.
+
+## Reproduction
+
+Use the repository's benchmark runner at d723e7f5. Read each run's environment.json for ordered pairs, cases, criteria, Go probes, capability checks, installed identities and hashes. Use the fixture and grading JSON specified by each case. Each model saw every scheduled case once per installation except for explicit pruning skips and invalid attempts. Check each frozen package and the generated marketplace before installation. Use no external module downloads, a fresh Go build and module cache overlay and private proxy-managed CLI authentication. The verification target disables CGO for the timer fixture. Run go test -timeout=12s ./... independently on a disposable grading copy of each code task. An infrastructure problem is unverified. Missing requested behavior is a failure.
+
+Repetitions are single samples. The targeted follow-up selected weak outcomes after seeing the first results. Never pool it as a random second repetition. Use matched pairs from the full three-way run for the final revision comparison. A loss calls for checking the actual answer, including whether the rubric measures a convention or a defect. The suite does not measure unrelated-task exclusions, every untested protocol detail or long-running production behavior.

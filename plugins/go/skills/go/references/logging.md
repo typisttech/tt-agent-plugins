@@ -1,9 +1,7 @@
 # Structured logging
 
-Use `log/slog` for new projects. Pass a `*slog.Logger` explicitly to reusable components. Package-level calls are acceptable for simple applications. Derive a child with `logger.With("request_id", id)` and use `slog.Group` for related fields. Use `InfoContext` and peers for handlers that read request metadata. Keep logger dependencies out of context.
+Prefer log/slog. Inject *slog.Logger into reusable components. Simple apps can use package calls. Use With for shared fields, Group for related fields and InfoContext and peers for request-aware handlers.
 
-Use Debug for internal diagnostics, Info for meaningful lifecycle events, Warn for recoverable problems needing attention and Error for failed operations requiring investigation. Log an error once where handled.
+Debug for diagnostics, Info for lifecycle events, Warn for recoverable problems needing attention, Error for failures needing investigation. Log errors once where handled.
 
-Omit credentials, authorization headers, raw bodies and sensitive personal data. Implement `slog.LogValuer` for sensitive types, e.g. return `slog.StringValue("[REDACTED]")` from `LogValue`. Check nested values, formatted strings and error text separately.
-
-Use `slog.NewMultiHandler` to fan out records. It is enabled if any child is enabled. Apply redaction to every destination.
+Exclude credentials, authorization headers, raw bodies and personal data. Implement slog.LogValuer for sensitive types. Check nested values, formatting and errors separately. Redact every destination of slog.NewMultiHandler, enabled if any child is enabled.

@@ -1,32 +1,13 @@
 # Concurrency
 
-Keep work synchronous unless concurrency helps. Prefer one owner and explicit communication over shared mutation. Use the simplest mechanism that expresses the constraint.
+Stay synchronous unless concurrency helps. Prefer one owner. Choose by constraint.
 
-| Need | Approach |
-| --- | --- |
-| Independent batch with errors | `errgroup.WithContext` and a positive `SetLimit` |
-| Unequal costs against a budget | `golang.org/x/sync/semaphore.Weighted` with cancellable acquisition and paired release |
-| Persistent worker state, explicit queue or measured reuse benefit | Fixed workers with a shutdown path |
-| Completion only | Use a wait group. Before letting it launch a task, check that the task cannot panic, including any callbacks. |
-| Independent flag or counter | Use atomic operations consistently for every access. |
-| Shared invariant where ownership transfer complicates the design | Keep state and mutex together. Prefer `Mutex` unless `RWMutex` has demonstrated value. |
+- Independent batch with errors → errgroup.WithContext and a positive SetLimit before launch. Stop submitting on cancellation, recheck inside admitted tasks, propagate the derived context to blocking calls and always join. Wait returns the first error and cancels even on success. Check caller cancellation on the original context if required.
+- Unequal costs → semaphore.Weighted with cancellable acquisition and paired release.
+- Persistent state, explicit queues or measured reuse → fixed workers with shutdown.
+- Completion only → WaitGroup. Before WaitGroup.Go verify the whole task including callbacks cannot panic.
+- Independent counter or flag → atomic access throughout. Shared invariant → colocate state and Mutex. Require evidence for RWMutex. Unlock before slow I/O or unknown callbacks.
 
-Avoid copying synchronization values after use or holding locks through slow I/O and unknown callbacks.
+Pass non-nil ctx first, propagate deadlines and call cancel. Use context for request metadata. Pass dependencies explicitly. Keep request contexts out of long-lived structs. Bound detached work and assign shutdown ownership. Identify who stops and joins each goroutine. Close channels only after final sends when needed. Make sends and receives cancellation-aware on early exit. Size buffers for backpressure.
 
-## Bounded work
-
-Configure the limit before launching work. `g.Go` blocks the submitting goroutine when full. Nested submissions can deadlock if every slot waits for another slot. Zero blocks all submissions. Cancellation alone cannot interrupt admission.
-
-Stop scheduling on cancellation, check the derived context inside admitted tasks and pass it to blocking operations. Always join started tasks. `g.Wait()` returns the first worker error and cancels the derived context even on success. If the caller canceled and no worker returned an error, check the original context as required by the contract.
-
-Check closures that capture loop variables assigned with `=`. Each iteration reuses the same variable.
-
-## Lifetime
-
-Pass non-nil `ctx context.Context` first. Propagate deadlines and call returned cancel functions. Keep request-scoped metadata in context and pass dependencies explicitly. Keep request contexts out of long-lived structs. For work that must outlive a request, `context.WithoutCancel` retains values but removes cancellation and deadlines. Give that work its own bound and shutdown owner.
-
-Identify who stops and joins each goroutine. Let the producer or coordinator close a channel after the final send when receivers need an end signal. Handle early consumer exit with cancellation-aware sends and receives. Size buffers for actual backpressure needs.
-
-## Timers
-
-Use nonblocking `select` for readiness. With synchronous timer channels, `Stop` and `Reset` prevent later receipt of stale values. If Go 1.26 runs with `GODEBUG=asynctimerchan=1`, coordinate a single receiver, stop and drain any outstanding value before reset. An unconditional drain can hang. `AfterFunc` callbacks require separate coordination. Tickers may drop ticks and stopping one leaves its channel open.
+Use nonblocking select for readiness. Under Go 1.26 with GODEBUG=asynctimerchan=1 coordinate one receiver, stop and drain outstanding ticks before reset. Unconditional drains can hang. Tickers may drop ticks. Stop leaves their channel open.

@@ -1,0 +1,12 @@
+older run,overlap,prompt,criteria,fixture_sha256,grader_sha256,input_sha256,same model order,same runtime evidence,shared installation digests
+20261222T225639Z-full,1,unknown,unknown,1,unknown,unknown,unknown,unknown,unknown
+20261223T041808Z-regression,1,unknown,unknown,1,unknown,unknown,unknown,unknown,unknown
+20261223T093345Z-baseline-48acf4,1,0,0,1,unknown,0,unknown,unknown,unknown
+20261223T093515Z-baseline-3a7cea,1,0,0,1,unknown,0,unknown,unknown,unknown
+20261227T182040Z-names-5946,1,0,0,1,0,0,True,unknown,unknown
+20261227T182913Z-name-examples-5946,1,0,0,1,0,0,True,unknown,unknown
+20261231T052356Z-change-hojnln,3,0,0,3,0,0,True,unknown,unknown
+20261231T152349Z-prune-c22c,8,8,8,8,8,8,True,True,0
+20261231T152529Z-prune-e851,8,8,8,8,8,8,True,True,1
+20261231T153353Z-impact-1c5d,8,8,8,8,8,8,True,True,1
+20261231T154516Z-recovery-79f6,8,8,8,8,8,8,True,True,1
