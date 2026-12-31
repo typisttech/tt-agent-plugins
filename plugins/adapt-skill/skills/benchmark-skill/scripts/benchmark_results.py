@@ -405,9 +405,9 @@ class Results:
                     previous[field] = sorted(set(previous[field]) | set(current[field]))
         return history
 
-    def _remember(self, job, source, result, gaps, verified, inherited, checksum=None):
+    def _remember(self, job, source, result, gaps, observed, inherited, checksum=None):
         self._load_reuse()
-        observed = self._merge_history(job, self._attempt_keys(verified))
+        observed = self._merge_history(job, observed)
         self._reused[job] = (source, result, checksum)
         self._eligible_gaps[job] = tuple(gaps)
         self._observed[job] = observed
@@ -462,46 +462,48 @@ class Results:
         if self._fill_gaps:
             return self._run_gaps(identity, planned)
 
-        verified, issue, inherited = self._reviewed_attempts(identity, active)
-        if not self._history_available(identity, active, self._attempt_keys(verified)):
+        verified, issue, inherited, observed = self._reviewed_attempts(identity, active)
+        if not self._history_available(identity, active, observed):
             planned["gap"] = issue or "Reviewed archive attempts or their inputs are missing or changed"
-            self._remember(identity, None, planned, (key for key in active if key not in inherited), verified, inherited)
+            self._remember(identity, None, planned, (key for key in active if key not in inherited), observed, inherited)
             return deepcopy(planned)
         if len(verified) != 1:
             planned["gap"] = issue or ("Multiple verified attempts for the same repetition"
                                        if verified else "No compatible verdict")
-            self._remember(identity, None, planned, (key for key in active if key not in inherited), verified, inherited)
+            self._remember(identity, None, planned, (key for key in active if key not in inherited), observed, inherited)
             return deepcopy(planned)
         path, record, verdicts = verified[0]
         if any(source == path and other != identity for other, (source, _, _) in self._reused.items()):
             planned["gap"] = "Original attempt already used for another job"
-            self._remember(identity, None, planned, (key for key in active if key not in inherited), verified, inherited)
+            self._remember(identity, None, planned, (key for key in active if key not in inherited), observed, inherited)
             return deepcopy(planned)
         result = {**record, "verdicts": planned["verdicts"] | verdicts}
         del result["attempt_sha256"]
         self._remember(identity, path, planned, (key for key in active if verdicts[key] == "unverified" and key not in inherited),
-                       verified, inherited, record["attempt_sha256"])
+                       observed, inherited, record["attempt_sha256"])
         return deepcopy(result)
 
     def _reviewed_attempts(self, job, active):
         verified, issue = self._archive.verified_attempts(job, self.rules[job.case], active)
+        # History tracks intact evidence even when a later conflict blocks its use.
+        observed = self._attempt_keys(verified)
         inherited = self._inherited.get(job, set()) | self._archive.inherited_failures(job)
         affected = inherited.intersection(active)
         if not affected:
-            return verified, issue, inherited
+            return verified, issue, inherited, observed
         screened = []
         for path, record, verdicts in verified:
             verdicts = verdicts | dict.fromkeys(affected, "unverified")
             if set(verdicts.values()) & _VERIFIED:
                 screened.append((path, record, verdicts))
-        return screened, issue or f"Selected archive records inherited failures for {', '.join(sorted(affected))}", inherited
+        issue = issue or f"Selected archive records inherited failures for {', '.join(sorted(affected))}"
+        return screened, issue, inherited, observed
 
     def _checked_reuse(self, job, requested=()):
         source, result, checksum = self._reused[job]
         active = self._active(result["verdicts"])
         inspect = tuple(dict.fromkeys((*active, *requested)))
-        verified, issue, inherited = self._reviewed_attempts(job, inspect)
-        observed = self._attempt_keys(verified)
+        verified, issue, inherited, observed = self._reviewed_attempts(job, inspect)
         if inherited != self._inherited[job]:
             self._inherited[job] = inherited
             self._save_reuse()
@@ -634,16 +636,18 @@ class Results:
                     issues[case] = f"Frozen case inputs are missing or changed: {error}"
         records = []
         for job in self.jobs:
+            skipped = {key for key, verdict in outcomes.get(job, {}).items() if verdict == "skipped"}
             fresh_rows = []
             for source, result in fresh[job]:
                 result = _fresh_result(job, result, self.rules[job.case], manifest, manifest_sha256,
                                        source in expected, issues[job.case])
-                fresh_rows.append(_row(root, job, source, result, "current"))
+                row = _row(root, job, source, result, "current")
+                row["verdicts"] = row["verdicts"] | dict.fromkeys(skipped, "skipped")
+                fresh_rows.append(row)
             records.extend(fresh_rows)
             if self._archive and job in self._reused:
                 prior_failures = sorted({key for record in self._observed[job].values() for key in record["failures"]})
                 source, result, verified, complete = self._checked_reuse(job, prior_failures)
-                skipped = {key for key, verdict in outcomes.get(job, {}).items() if verdict == "skipped"}
                 for path, attempt, verdicts in verified:
                     if path == source:
                         verdicts = {key: value for key, value in verdicts.items() if result["verdicts"][key] == "skipped"}

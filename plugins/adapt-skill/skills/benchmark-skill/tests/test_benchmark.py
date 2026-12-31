@@ -1849,6 +1849,63 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.assertNotIn("| mock | medium | reused | baseline | drafting |", report)
         self.assertEqual(len(self.inference), 5)
 
+    def test_retry_prunes_fresh_medium_outcome_but_keeps_spend(self):
+        skill = self.root / "drafting"
+        skill.mkdir()
+        (skill / "SKILL.md").write_text("---\nname: drafting\ndescription: Draft notes.\n---\nGroup notes.\n")
+        options = dict(pairs=(("mock", "low"), ("mock", "medium")),
+                       variants={"baseline": (), "drafting": (skill,)},
+                       validate=lambda _: {"skills": "pass", "resources": "pass"})
+        self.fake_inference(lambda *_: completion(usage={"output_tokens": 4}))
+        old = self.plan(MANUAL, **options)
+        b.prepare(old)
+        grades = iter(("unverified", "pass", "pass", "pass", "fail"))
+        current = self.plan(MANUAL, run_dir=self.root / "current", **options,
+                            manual=lambda *_: (next(grades), "Audience headings checked"))
+        benchmark = b.prepare(current)
+        scope = {"pruning_cases": ("sample",), "groups": [("routine", {"sample": ("overall", "draft")})]}
+        selected = Results(benchmark, approved_archive=old.run_dir)
+        selected.write_report(prune(current, selected, **scope))
+        for _ in range(2):
+            continuation = Results(benchmark, fill_gaps=True)
+            continuation.write_report(prune(current, continuation, **scope))
+        Results(benchmark).write_report()
+        report = (current.run_dir / "report.md").read_text()
+        self.assertIn("| mock | medium | baseline | current | 1 | unknown | unknown | 4 (1/1) |", report)
+        self.assertNotIn("| mock | medium | current | baseline | drafting |", report)
+        with (current.run_dir / "results.csv").open(newline="") as output:
+            row, = [row for row in csv.DictReader(output) if row["origin"] == "current"
+                    and row["effort"] == "medium" and row["variant"] == "baseline"]
+        self.assertEqual(json.loads(row["verdicts"]), {"overall": "skipped"})
+        self.assertEqual(len(self.inference), 5)
+
+    def test_late_inherited_failure_preserves_other_selected_criteria(self):
+        self.fake_inference(lambda *_: completion())
+        criteria = {"audience": "Group notes by audience", "issues": "Link issues"}
+        grading = {"kind": "hybrid", "components": dict.fromkeys(criteria, [MANUAL])}
+        ancestor = self.plan(grading, criteria, manual=lambda *_: ("fail", "Audience headings absent"))
+        b.prepare(ancestor).run(replace(ancestor.jobs[0], active=("audience",)))
+        old = self.plan(grading, criteria, run_dir=self.root / "old",
+                        manual=lambda *_: ("pass", "Audience headings and issue links present"))
+        archive = b.prepare(old)
+        original = archive.run(old.jobs[0])
+        current = self.plan(grading, criteria, run_dir=self.root / "current")
+        benchmark = b.prepare(current)
+        job = current.jobs[0]
+        selected = Results(benchmark, approved_archive=old.run_dir)
+        self.assertEqual(selected.run(job)["verdicts"], {"audience": "pass", "issues": "pass"})
+        Results(archive, approved_archive=ancestor.run_dir).run(old.jobs[0])
+        shutil.rmtree(ancestor.run_dir)
+        expected = {"audience": "unverified", "issues": "pass"}
+        selected.write_report()
+        with (current.run_dir / "results.csv").open(newline="") as output:
+            row, = csv.DictReader(output)
+        self.assertEqual(row["attempt_id"], original["attempt_id"])
+        self.assertEqual(json.loads(row["verdicts"]), expected)
+        self.assertEqual(Results(benchmark, fill_gaps=True).run(job)["verdicts"], expected)
+        self.assertEqual(selected.run(job)["verdicts"], expected)
+        self.assertEqual(len(self.inference), 2)
+
     def test_reuse_fails_closed_on_inherited_conflict_without_opening_ancestor(self):
         self.fake_inference(lambda *_: completion())
         verdicts = iter(("pass", "fail"))
