@@ -1210,10 +1210,12 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         path.write_text(json.dumps({**attempt, "final_response": "Different response"}))
         results.write_report()
         with (current.run_dir / "results.csv").open(newline="") as output:
-            row, = csv.DictReader(output)
+            row, damaged = csv.DictReader(output)
         self.assertEqual(row["status"], "missing")
         self.assertEqual(row["evidence"], "")
-        self.assertIn("missing or changed", row["note"])
+        self.assertIn("damaged attempt", row["note"])
+        self.assertEqual(damaged["status"], "invalid")
+        self.assertIn(path.name, damaged["note"])
 
     def test_path_arguments_match_their_string_equivalents(self):
         self.fake_inference(lambda *_: completion())
@@ -1334,6 +1336,67 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         runtime = benchmark.manifest["environments"]["sample"]
         self.assertIsNotNone(runtime["reuse_sha256"])
         self.assertTrue(runtime["probe_binaries"])
+
+    def test_unreadable_retry_blocks_reuse_and_appears_in_both_reports(self):
+        self.fake_inference(lambda *_: completion(usage={"output_tokens": 4}))
+        verdicts = iter(("fail", "pass"))
+        plan = self.plan(MANUAL, manual=lambda *_: (next(verdicts), "Audience headings checked"))
+        fresh = Results(b.prepare(plan))
+        damaged = self.recorded(fresh.run(plan.jobs[0]))
+        fresh.run(plan.jobs[0])
+        damaged.write_text("{")
+        fresh.write_report()
+        current = self.plan(MANUAL, run_dir=self.root / "current")
+        reused = Results(b.prepare(current), approved_archive=plan.run_dir)
+        self.assertEqual(reused.run(reused.jobs[0])["status"], "missing")
+        reused.write_report()
+        for root, origin in ((plan.run_dir, "current"), (current.run_dir, "archive")):
+            with self.subTest(origin=origin):
+                with (root / "results.csv").open(newline="") as output:
+                    row, = [row for row in csv.DictReader(output) if row["attempt_id"] == damaged.stem]
+                self.assertEqual(row["status"], "invalid")
+                self.assertEqual(row["origin"], origin)
+                self.assertEqual(row["output_tokens"], "")
+                self.assertIn(damaged.name, (root / "report.md").read_text())
+
+    def test_revision_comparison_uses_planned_variant_order(self):
+        versions = {}
+        for name in ("before", "after"):
+            skill = self.root / name
+            skill.mkdir()
+            (skill / "SKILL.md").write_text(f"---\nname: {name}\ndescription: Draft notes.\n---\n")
+            versions[name] = (skill,)
+        responses = iter((
+            completion("Ungrouped notes", usage={"output_tokens": 8}),
+            completion("Grouped notes", usage={"output_tokens": 4}),
+        ))
+        self.fake_inference(lambda *_: next(responses))
+        plan = self.plan(MANUAL, variants=versions,
+                         validate=lambda _: {"skills": "pass", "resources": "pass"},
+                         manual=lambda *args: ("pass" if args[-1] == "Grouped notes" else "fail", args[-1]))
+        results = Results(b.prepare(plan))
+        for job in results.jobs:
+            results.run(job)
+        results.write_report()
+        self.assertIn("| current | before | after | 1 | 1 | 0 | 0 | unknown | unknown | -4 (1) |",
+                      (plan.run_dir / "report.md").read_text())
+
+    def test_invalidation_after_grading_clears_the_verdict_in_the_attempt(self):
+        dependency = self.root / "guide.txt"
+        dependency.write_text("Original guide")
+        environment = b.Environment(mounts=((dependency, "/deps/guide.txt"),))
+
+        def review(*_):
+            dependency.write_text("Changed while grading")
+            return "pass", "Audience headings present"
+
+        self.fake_inference(lambda *_: completion())
+        plan = self.plan(MANUAL, environments={"sample": environment}, manual=review)
+        attempt = b.prepare(plan).run(plan.jobs[0])
+        self.assertEqual(attempt["status"], "invalid")
+        self.assertEqual(attempt["verdicts"], {"overall": "unverified"})
+        self.assertEqual(attempt["components"]["overall"]["manual"]["verdict"], "pass")
+        self.recorded(attempt)
 
     def test_token_usage_distinguishes_zero_unknown_and_inconsistent_counts(self):
         self.assertEqual(token_usage({"input_tokens": 19, "cached_input_tokens": 0,

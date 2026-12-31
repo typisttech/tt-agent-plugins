@@ -950,6 +950,8 @@ class _Benchmark:
                     _check_dependency_digest(environment, dependencies)
         except (OSError, subprocess.SubprocessError, ValueError) as exc:
             result.update(status="invalid", phase=phase, error=_error(exc))
+        if result["status"] == "invalid":
+            result["verdicts"].update(dict.fromkeys(active, "unverified"))
         result["end"] = utc()
         result["attempt_sha256"] = attempt_digest(result)
         _write_new_json(self._run_dir / "attempts" / (result["attempt_id"] + ".json"), result)

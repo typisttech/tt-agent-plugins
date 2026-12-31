@@ -80,10 +80,10 @@ The callback `review_answer(criterion_id, component, work, final_response)` retu
 
 The [results driver](../scripts/benchmark_results.py) checks the case and grader snapshots against their hashes. Reuse requires matching model, effort, installation, runtime fingerprint, and repetition. The fingerprint covers the executables and output of capability checks and version probes on the case fixture. The attempt checksum covers the original response, evidence, and verdicts.
 
-Multiple eligible attempts for one repetition leave a gap. Labels for the same installation do not resolve that gap. Use incomplete archives for historical context.
+Multiple eligible attempts for one repetition leave a gap. Labels for the same installation do not resolve that gap. An unreadable attempt can hide a conflicting verdict, so use archives with damaged records for historical context.
 
 ## Write the report
 
 For live jobs, inspect `environment.json` before launch and keep the prepared files fixed. The runner checks the Codex executables and installation before launch, then mounts them read-only. It rechecks fingerprinted dependencies before execution and around grading. Each fresh attempt has a record under `attempts/`. A retry keeps the job identity and gets a new attempt ID.
 
-Use `write_report()` to generate `results.csv` and `report.md`. The driver checks fresh attempts against the prepared run and rechecks archived evidence before publishing links. The CSV links original attempt files and leaves unavailable counts blank. The report shows cached input, uncached input, and output totals for fresh and reused attempts. Compare token deltas with gains, losses, and gaps for the same variants.
+Use `write_report()` to generate `results.csv` and `report.md`. The driver checks fresh attempts against the prepared run and rechecks archived evidence before publishing links. The CSV links original attempt files and leaves unavailable counts blank. The report shows cached input, uncached input, and output totals for fresh and reused attempts. Comparisons put the baseline first and follow the plan order for other variants.
