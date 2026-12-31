@@ -892,7 +892,7 @@ class _Benchmark:
             raise ValueError("Codex runtime changed since preparation")
         return binaries
 
-    def run(self, job):
+    def run(self, job, *, inherited_failures=()):
         """Create, execute, grade and archive one fresh eligible attempt."""
         identity = Job(job.case, job.model, job.effort, job.variant, job.repetition)
         if identity not in self._jobs:
@@ -920,6 +920,7 @@ class _Benchmark:
             "variant_sha256": installation["sha256"],
             "mount_sha256": installation["mount_sha256"],
             "environment_sha256": environment_evidence["reuse_sha256"],
+            "inherited_failures": sorted(inherited_failures),
             "status": "invalid",
             "start": utc(),
             "usage": None,

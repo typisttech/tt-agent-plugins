@@ -84,6 +84,8 @@ The [results driver](../scripts/benchmark_results.py) checks the case and grader
 
 Multiple eligible attempts for one repetition leave a gap. The report lists their verdicts and original attempt links as historical evidence. A fresh result leaves those conflicts visible. An unreadable attempt can hide a conflicting verdict, so use archives with damaged records for historical context.
 
+If a selected archive records a failure inherited from another run, leave the affected criteria unverified. Read the selected archive's local record of that failure. Get separate permission to inspect any earlier archive.
+
 ## Write the report
 
 For live jobs, inspect `environment.json` before launch and keep the prepared files fixed. The runner checks the Codex executables and installation before launch, then mounts them read-only. It rechecks fingerprinted dependencies before execution and around grading. Each fresh attempt has a record under `attempts/`. A retry keeps the job identity and gets a new attempt ID.
@@ -91,3 +93,5 @@ For live jobs, inspect `environment.json` before launch and keep the prepared fi
 Use `write_report()` to generate `results.csv` and `report.md`. The driver checks the frozen inputs and run configuration before publishing verdicts. The CSV links original attempts and leaves unavailable counts blank. The report shows cached input, uncached input, and output totals for fresh and reused attempts.
 
 Comparisons put the baseline first and follow the plan order for other variants. Match each criterion with one verified verdict per variant and show both origins when they differ. Report token deltas only when one completed attempt on each side supplies the comparison.
+
+Apply saved pruning skips before counting reused verdicts. Keep the skipped archived verdicts and original links as historical evidence. When pruning skips every verified criterion from an archived attempt, exclude that attempt from reused usage totals.

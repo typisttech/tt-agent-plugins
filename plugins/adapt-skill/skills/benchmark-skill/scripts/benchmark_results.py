@@ -170,6 +170,7 @@ class _Archive:
     def refresh(self):
         self.inventory_stamp = self._inventory_stamp()
         self.attempts = defaultdict(list)
+        self.failures = defaultdict(set)
         self.damaged = set()
         present = set()
         try:
@@ -189,14 +190,40 @@ class _Archive:
                 source in expected and record and _record_intact(record, record.get("attempt_sha256"))
                 and _belongs_to_run(record, job, self.saved, saved_sha256)
             ):
-                self.attempts[job.case, job.model, job.effort, job.repetition].append((job, source, record))
+                try:
+                    self._mark_failures(job, record.get("inherited_failures", ()))
+                except (TypeError, ValueError):
+                    self.damaged.add(source)
+                else:
+                    self.attempts[job.case, job.model, job.effort, job.repetition].append((job, source, record))
             else:
                 self.damaged.add(source)
         self.damaged.update((self._seen_paths | expected) - present)
         self._seen_paths.update(path for path in present if path != self.path / "attempts")
+        reuse_path = self.path / "reuse.json"
+        if reuse_path.exists() or reuse_path.is_symlink():
+            try:
+                # Read only this archive's local record of failures. Its
+                # archive pointer is not authorization to open another run.
+                reuse = _read_object(reuse_path)
+                if reuse["run_id"] != self.saved["run_id"]:
+                    raise ValueError("reuse selections belong to a different benchmark run")
+                for entry in reuse["selections"]:
+                    job = Job(**entry["job"])
+                    self._mark_failures(job, entry.get("inherited_failures", ()))
+                    for observation in entry["observed"].values():
+                        self._mark_failures(job, observation["failures"])
+            except (AttributeError, KeyError, OSError, TypeError, ValueError):
+                self.damaged.add(reuse_path)
+
+    def _mark_failures(self, job, criteria):
+        if not isinstance(criteria, (tuple, list)) or not all(isinstance(key, str) for key in criteria):
+            raise ValueError("invalid inherited failure criteria")
+        variant = self.saved["variants"][job.variant]["sha256"]
+        self.failures[job.case, job.model, job.effort, job.repetition, variant].update(criteria)
 
     def _inventory_stamp(self):
-        names = ("attempts", "attempts.txt", "environment.json")
+        names = ("attempts", "attempts.txt", "environment.json", "reuse.json")
         return tuple(self._file_stamp(self.path / name) for name in names)
 
     @staticmethod
@@ -207,27 +234,39 @@ class _Archive:
         except OSError:
             return None
 
-    def matching_attempts(self, job):
-        case = self.current["cases"][job.case]
-        variant = self.current["variants"][job.variant]
-        environment = self.current["environments"][job.case].get("reuse_sha256")
+    def _compatible_variant(self, job):
         try:
+            case = self.current["cases"][job.case]
+            environment = self.current["environments"][job.case].get("reuse_sha256")
             saved = self.saved
-            saved_case = saved["cases"][job.case]
             if (
                 not environment or environment != saved["environments"][job.case]["reuse_sha256"]
                 or self.current["timeout"] != saved["timeout"]
-                or case["input_sha256"] != saved_case["input_sha256"]
+                or case["input_sha256"] != saved["cases"][job.case]["input_sha256"]
                 or [job.model, job.effort] not in saved["pairs"]
                 or job.repetition > saved["repetitions"].get(job.case, 1)
             ):
-                return []
-            for root, snapshot in ((self.path, saved_case), (self.current_dir, case)):
+                return None
+            return self.current["variants"][job.variant]["sha256"]
+        except (AttributeError, KeyError, TypeError, ValueError):
+            return None
+
+    def inherited_failures(self, job):
+        variant = self._compatible_variant(job)
+        return self.failures.get((job.case, job.model, job.effort, job.repetition, variant), set())
+
+    def matching_attempts(self, job):
+        variant = self._compatible_variant(job)
+        if variant is None:
+            return []
+        try:
+            saved = self.saved
+            for root, snapshot in ((self.path, saved["cases"][job.case]), (self.current_dir, self.current["cases"][job.case])):
                 _case_files(root, job.case, snapshot)
             matches = []
             for saved_job, source, record in self.attempts[job.case, job.model, job.effort, job.repetition]:
                 saved_variant = saved["variants"][saved_job.variant]
-                if saved_variant["sha256"] != variant["sha256"]:
+                if saved_variant["sha256"] != variant:
                     continue
                 if _completed(record, job):
                     matches.append((source, record))
@@ -273,6 +312,7 @@ class Results:
         self._reused = {}
         self._eligible_gaps = {}
         self._observed = {}
+        self._inherited = {}
         self._pruning_rows = {}
         self._load_reuse()
         if fill_gaps and not self._reused:
@@ -317,6 +357,10 @@ class Results:
                        for key, record in observed.items()):
                 raise ValueError("invalid reviewed attempt identity in reuse selection")
             self._observed[job] = observed
+            inherited = entry.get("inherited_failures", [])
+            if not isinstance(inherited, list) or not set(inherited) <= self.rules[job.case].keys():
+                raise ValueError("invalid inherited failure criteria in reuse selection")
+            self._inherited[job] = set(inherited)
         self._reused = reused
         self._pruning_rows = {Job(**entry["job"]): entry["verdicts"] for entry in state.get("pruning_rows", [])}
 
@@ -351,12 +395,13 @@ class Results:
                     previous[field] = sorted(set(previous[field]) | set(current[field]))
         return history
 
-    def _remember(self, job, source, result, gaps, verified, checksum=None):
+    def _remember(self, job, source, result, gaps, verified, inherited, checksum=None):
         self._load_reuse()
         observed = self._merge_history(job, self._attempt_keys(verified))
         self._reused[job] = (source, result, checksum)
         self._eligible_gaps[job] = tuple(gaps)
         self._observed[job] = observed
+        self._inherited.setdefault(job, set()).update(inherited)
         self._save_reuse()
 
     def _save_reuse(self):
@@ -368,7 +413,7 @@ class Results:
                 {"job": asdict(identity), "active": self._active(value["verdicts"]),
                  "gaps": self._eligible_gaps[identity],
                  "attempt_id": path.stem if path else None, "checksum": sha, "gap": value.get("gap"),
-                 "observed": self._observed[identity]}
+                 "observed": self._observed[identity], "inherited_failures": sorted(self._inherited[identity])}
                 for identity, (path, value, sha) in self._reused.items()
             ],
             "pruning_rows": [{"job": asdict(job), "verdicts": verdicts} for job, verdicts in self._pruning_rows.items()],
@@ -407,33 +452,49 @@ class Results:
         if self._fill_gaps:
             return self._run_gaps(identity, planned)
 
-        verified, issue = self._archive.verified_attempts(job, rules, active)
+        verified, issue, inherited = self._reviewed_attempts(identity, active)
         if not self._history_available(identity, active, self._attempt_keys(verified)):
             planned["gap"] = issue or "Reviewed archive attempts or their inputs are missing or changed"
-            self._remember(identity, None, planned, active, verified)
+            self._remember(identity, None, planned, (key for key in active if key not in inherited), verified, inherited)
             return deepcopy(planned)
         if len(verified) != 1:
             planned["gap"] = issue or ("Multiple verified attempts for the same repetition"
                                        if verified else "No compatible verdict")
-            self._remember(identity, None, planned, active, verified)
+            self._remember(identity, None, planned, (key for key in active if key not in inherited), verified, inherited)
             return deepcopy(planned)
         path, record, verdicts = verified[0]
         if any(source == path and other != identity for other, (source, _, _) in self._reused.items()):
             planned["gap"] = "Original attempt already used for another job"
-            self._remember(identity, None, planned, active, verified)
+            self._remember(identity, None, planned, (key for key in active if key not in inherited), verified, inherited)
             return deepcopy(planned)
         result = {**record, "verdicts": planned["verdicts"] | verdicts}
         del result["attempt_sha256"]
-        self._remember(identity, path, planned, (key for key in active if verdicts[key] == "unverified"),
-                       verified, record["attempt_sha256"])
+        self._remember(identity, path, planned, (key for key in active if verdicts[key] == "unverified" and key not in inherited),
+                       verified, inherited, record["attempt_sha256"])
         return deepcopy(result)
+
+    def _reviewed_attempts(self, job, active):
+        verified, issue = self._archive.verified_attempts(job, self.rules[job.case], active)
+        inherited = self._inherited.get(job, set()) | self._archive.inherited_failures(job)
+        affected = inherited.intersection(active)
+        if not affected:
+            return verified, issue, inherited
+        screened = []
+        for path, record, verdicts in verified:
+            verdicts = verdicts | dict.fromkeys(affected, "unverified")
+            if set(verdicts.values()) & _VERIFIED:
+                screened.append((path, record, verdicts))
+        return screened, issue or f"Selected archive records inherited failures for {', '.join(sorted(affected))}", inherited
 
     def _checked_reuse(self, job, requested=()):
         source, result, checksum = self._reused[job]
         active = self._active(result["verdicts"])
         inspect = tuple(dict.fromkeys((*active, *requested)))
-        verified, issue = self._archive.verified_attempts(job, self.rules[job.case], inspect)
+        verified, issue, inherited = self._reviewed_attempts(job, inspect)
         observed = self._attempt_keys(verified)
+        if inherited != self._inherited[job]:
+            self._inherited[job] = inherited
+            self._save_reuse()
         if not self._history_available(job, inspect, observed):
             gap = issue or "Reviewed archive attempts or their inputs are missing or changed"
             return None, {**result, "gap": gap}, verified, False
@@ -447,7 +508,7 @@ class Results:
             path, attempt, verdicts = selected[0]
             if (path, attempt["attempt_sha256"]) == (source, checksum):
                 current = {key: verdicts[key] for key in active}
-                return source, {**attempt, "verdicts": result["verdicts"] | current}, verified, True
+                return source, {**attempt, "verdicts": result["verdicts"] | current, "gap": issue}, verified, True
         if len(selected) > 1:
             issue = "Multiple verified attempts for the same repetition"
         elif source and not issue:
@@ -460,6 +521,8 @@ class Results:
         active = self._active(planned["verdicts"])
         approved = set(self._eligible_gaps[job])
         _, selected, historical, complete = self._checked_reuse(job, active)
+        inherited = self._inherited[job]
+        approved.difference_update(inherited)
         verdicts = planned["verdicts"]
         self._combine_gap_verdicts(verdicts, selected["verdicts"], active)
         history_failures = {
@@ -499,14 +562,16 @@ class Results:
             return self._incomplete_gaps(planned, history_failures)
         gaps = tuple(key for key in active if key in approved and verdicts[key] == "unverified")
         if gaps:
-            result = self._benchmark.run(replace(job, active=gaps))
+            observed_failures = {key for observed in self._observed[job].values() for key in observed["failures"]}
+            result = self._benchmark.run(replace(job, active=gaps), inherited_failures=inherited | observed_failures)
             if result["status"] == "completed":
                 self._combine_gap_verdicts(verdicts, result["verdicts"], active)
         for key in set(active) - approved:
             if selected["verdicts"][key] == "unverified" and verdicts[key] == "pass":
                 verdicts[key] = "unverified"
         verdicts.update(dict.fromkeys(history_failures, "fail"))
-        return {**planned, "status": "completed" if set(verdicts.values()) & _VERIFIED else "missing"}
+        gap = selected["gap"] if inherited.intersection(active) else None
+        return {**planned, "gap": gap, "status": "completed" if set(verdicts.values()) & _VERIFIED else "missing"}
 
     def _incomplete_gaps(self, planned, history_failures, issue="Current attempt history is incomplete"):
         verdicts = planned["verdicts"]
@@ -568,23 +633,30 @@ class Results:
             if self._archive and job in self._reused:
                 prior_failures = sorted({key for record in self._observed[job].values() for key in record["failures"]})
                 source, result, verified, complete = self._checked_reuse(job, prior_failures)
+                skipped = {key for key, verdict in outcomes.get(job, {}).items() if verdict == "skipped"}
                 for path, attempt, verdicts in verified:
                     if path == source:
                         verdicts = {key: value for key, value in verdicts.items() if result["verdicts"][key] == "skipped"}
-                    if set(verdicts.values()) & _VERIFIED:
-                        historic = {**attempt, "verdicts": verdicts}
-                        records.append(_row(root, job, path, historic, "archive"))
+                    records.extend(_historical_rows(root, job, path, attempt, verdicts, skipped))
+                if source:
+                    prior = {key: verdict for key, verdict in result["verdicts"].items() if key in skipped}
+                    records.extend(_historical_rows(root, job, source, result, prior, skipped))
                 verdicts = {
-                    key: "skipped" if verdict == "unverified" and outcomes.get(job, {}).get(key) == "skipped" else verdict
+                    key: "skipped" if key in skipped else verdict
                     for key, verdict in result["verdicts"].items()
                 }
                 result = {**result, "verdicts": verdicts}
+                if source and not (set(verdicts.values()) & _VERIFIED):
+                    source = None
+                    result = {**result, "status": "missing", "usage": None, "attempt_id": None,
+                              "gap": "Pruning skipped the verified archived criteria"}
                 historical_failure = any("fail" in previous.values() for _, _, previous in verified)
                 if not source and all(verdict == "skipped" for verdict in verdicts.values()):
                     result = {**result, "status": "skipped", "gap": None}
                 elif (
                     not source and complete and not damaged and not self._archive.damaged
-                    and not historical_failure and _covers_gap(fresh_rows, verdicts)
+                    and not historical_failure and not self._inherited[job].intersection(self._active(verdicts))
+                    and _covers_gap(fresh_rows, verdicts)
                 ):
                     result = {**result, "status": "resolved", "gap": f"Fresh result covers archive gap. {result['gap']}"}
                 records.append(_row(root, job, source, result, "reused" if source else "gap"))
@@ -605,6 +677,13 @@ def _covers_gap(rows, verdicts):
     covered = {key for row in rows if row["status"] == "completed"
                for key, verdict in row["verdicts"].items() if verdict in _VERIFIED}
     return bool(active) and active <= covered
+
+
+def _historical_rows(root, job, path, attempt, verdicts, skipped):
+    for status, keys in (("completed", verdicts.keys() - skipped), ("historical", verdicts.keys() & skipped)):
+        subset = {key: verdicts[key] for key in verdicts if key in keys}
+        if set(subset.values()) & _VERIFIED:
+            yield _row(root, job, path, {**attempt, "status": status, "verdicts": subset}, "archive")
 
 
 def _fresh_result(job, record, rules, manifest, manifest_sha256, registered, inputs_issue):
@@ -640,7 +719,7 @@ def _fresh_result(job, record, rules, manifest, manifest_sha256, registered, inp
 def _row(root, job, source, result, origin):
     status = result["status"]
     verdicts = result["verdicts"]
-    if status != "completed":
+    if status not in {"completed", "historical"}:
         verdicts = {key: "skipped" if value == "skipped" else "unverified"
                     for key, value in verdicts.items()}
     return {
@@ -699,7 +778,7 @@ def _write_reports(root, records, archive, variant_order, manifest_intact):
     usage = defaultdict(list)
     for row in records:
         statuses[row["origin"], row["status"]] += 1
-        if not row["case"] or row["status"] == "resolved":
+        if not row["case"] or row["status"] in {"historical", "resolved"}:
             continue
         configuration = (row["model"], row["effort"], row["variant"], row["origin"])
         quality[(*configuration, row["repetition"])].update(row["verdicts"].values())

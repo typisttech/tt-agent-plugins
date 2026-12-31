@@ -1805,6 +1805,93 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.assertIn("gap, resolved", (current.run_dir / "report.md").read_text())
         self.assertEqual(len(self.inference), 3)
 
+    def test_new_pruning_skip_excludes_previously_reused_verdict_and_usage(self):
+        skill = self.root / "drafting"
+        skill.mkdir()
+        (skill / "SKILL.md").write_text("---\nname: drafting\ndescription: Draft notes.\n---\nGroup notes.\n")
+        observed = iter(("archive low baseline", "archive low candidate", "archive medium baseline",
+                         "archive medium candidate", "fresh low baseline"))
+        self.fake_inference(lambda *_: completion(next(observed), usage={"output_tokens": 4}))
+
+        def review(*args):
+            response = args[-1]
+            if response == "archive low baseline":
+                return "unverified", ""
+            return ("fail" if response == "fresh low baseline" else "pass", response)
+
+        pairs = (("mock", "low"), ("mock", "medium"))
+        variants = {"baseline": (), "drafting": (skill,)}
+        validate = lambda _: {"skills": "pass", "resources": "pass"}
+        old = self.plan(MANUAL, pairs=pairs, variants=variants, validate=validate, manual=review)
+        archive = b.prepare(old)
+        original = [archive.run(job) for job in archive.jobs]
+        current = self.plan(MANUAL, run_dir=self.root / "current", pairs=pairs,
+                            variants=variants, validate=validate, manual=review)
+        benchmark = b.prepare(current)
+        scope = {"pruning_cases": ("sample",), "groups": [("routine", {"sample": ("overall", "draft")})]}
+        selected = Results(benchmark, approved_archive=old.run_dir)
+        selected.write_report(prune(current, selected, **scope))
+        continuation = Results(benchmark, fill_gaps=True)
+        continuation.write_report(prune(current, continuation, **scope))
+        Results(benchmark).write_report()
+        with (current.run_dir / "results.csv").open(newline="") as output:
+            historical, skipped = [row for row in csv.DictReader(output)
+                                   if row["effort"] == "medium" and row["variant"] == "baseline"]
+        self.assertEqual(historical["origin"], "archive")
+        self.assertEqual(json.loads(historical["verdicts"]), {"overall": "pass"})
+        self.assertEqual(historical["attempt_id"], original[2]["attempt_id"])
+        self.assertEqual(skipped["status"], "skipped")
+        self.assertEqual(json.loads(skipped["verdicts"]), {"overall": "skipped"})
+        self.assertEqual(skipped["output_tokens"], "")
+        report = (current.run_dir / "report.md").read_text()
+        self.assertIn(historical["evidence"], report)
+        self.assertNotIn("| mock | medium | baseline | reused |", report)
+        self.assertNotIn("| mock | medium | reused | baseline | drafting |", report)
+        self.assertEqual(len(self.inference), 5)
+
+    def test_reuse_fails_closed_on_inherited_conflict_without_opening_ancestor(self):
+        self.fake_inference(lambda *_: completion())
+        verdicts = iter(("pass", "fail"))
+        ancestor = self.plan(MANUAL, manual=lambda *_: (next(verdicts), "Audience headings checked"))
+        a = b.prepare(ancestor)
+        for job in (a.jobs[0], a.jobs[0]):
+            a.run(job)
+        derived = self.plan(MANUAL, run_dir=self.root / "derived",
+                            manual=lambda *_: ("pass", "Fresh audience headings present"))
+        b_run = b.prepare(derived)
+        selected = Results(b_run, approved_archive=ancestor.run_dir)
+        self.assertEqual(selected.run(b_run.jobs[0])["status"], "missing")
+        continuation = Results(b_run, fill_gaps=True)
+        self.assertEqual(continuation.run(b_run.jobs[0])["verdicts"], {"overall": "fail"})
+        continuation.write_report()
+        attempt_path, = (derived.run_dir / "attempts").glob("*.json")
+        attempt = json.loads(attempt_path.read_text())
+        self.assertEqual(attempt["verdicts"], {"overall": "pass"})
+        self.assertEqual(attempt["inherited_failures"], ["overall"])
+        shutil.rmtree(ancestor.run_dir)
+        for mode in ("local review", "attempt marker"):
+            with self.subTest(mode=mode):
+                if mode == "local review":
+                    edited = {**attempt, "inherited_failures": []}
+                    edited["attempt_sha256"] = b.attempt_digest(edited)
+                    attempt_path.write_text(json.dumps(edited))
+                else:
+                    attempt_path.write_text(json.dumps(attempt))
+                    (derived.run_dir / "reuse.json").unlink()
+                current = self.plan(MANUAL, run_dir=self.root / mode)
+                prepared = b.prepare(current)
+                reused = Results(prepared, approved_archive=derived.run_dir)
+                outcome = reused.run(prepared.jobs[0])
+                self.assertEqual(outcome["status"], "missing")
+                self.assertEqual(outcome["verdicts"], {"overall": "unverified"})
+                self.assertIn("inherited failures", outcome["gap"])
+                self.assertEqual(Results(prepared, fill_gaps=True).run(prepared.jobs[0])["status"], "missing")
+                reused.write_report()
+                report = (current.run_dir / "report.md").read_text()
+                self.assertIn("inherited failures", report)
+                self.assertNotIn(attempt["attempt_id"], report)
+        self.assertEqual(len(self.inference), 3)
+
     def test_token_usage_distinguishes_zero_unknown_and_inconsistent_counts(self):
         self.assertEqual(token_usage({"input_tokens": 19, "cached_input_tokens": 0,
                                       "output_tokens": False}), {
