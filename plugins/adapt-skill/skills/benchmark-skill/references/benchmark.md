@@ -25,7 +25,7 @@ For iterative work, propose a fresh run for affected cases and closely related b
 
 Summarize coverage, untestable instructions, model configurations in order, job count and [maximum launches](runner.md#select-whole-case-groups) before launch. Include every planned agent judgment in the launch total and reserves. For ordinary cases, offer case inspection and edits without requiring detailed review. List available model IDs and supported efforts for unresolved choices. Offer the selected model configurations and dated previous settings as options. Agree on the requested plan before case selection or any reuse check.
 
-Run matched jobs for every selected installation and model configuration. Use sequential elimination only for explicit pruning cases. After the first verified failure, skip that criterion on later baseline jobs. Continue independent criteria. Resolve all baselines before running other variants. Skip jobs with no remaining criteria.
+Run matched jobs for every selected installation and model configuration. Use sequential elimination only for explicit pruning cases. After a verified failure, finish the current configuration. Skip that criterion only on later baseline configurations. Continue independent criteria. Resolve all baselines before running other variants. Skip jobs with no remaining criteria.
 
 For new or revised cases, follow [case design](case-design.md). Reuse compatible cases and graders across test types only where distinct scenarios are not required. Keep domain-specific cases, fixtures, capabilities and graders with the evaluated project.
 

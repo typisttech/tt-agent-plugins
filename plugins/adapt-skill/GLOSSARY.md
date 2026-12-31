@@ -49,6 +49,9 @@ _Avoid_: Previous run, previous revision
 **Benchmark case**:
 A task with a stable identity, a prompt, a **Fixture** and at least one **Criterion**. A revision can change the task while preserving its identity.
 
+**Scenario**:
+The situation that tests a **Criterion**. Rewording a **Benchmark case** or repeating it leaves the scenario unchanged.
+
 **Fixture**:
 The initial workspace and task inputs for a **Benchmark case**.
 

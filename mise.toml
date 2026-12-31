@@ -1,2 +1,19 @@
 [tools]
 node = "lts" # For plugin-eval
+
+[tasks."check:pruning"]
+run = """
+python3 -B evals/adapt-skill/test_pruning.py
+python3 -B plugins/adapt-skill/skills/benchmark-skill/tests/test_driver.py
+cd evals/adapt-skill
+python3 -B -m unittest test_batches.Batches.test_failure_retains_all_scenarios_and_skips_later_configuration test_batches.Batches.test_interrupted_failure_vetoes_passes
+"""
+
+[tasks."check:docs"]
+run = """
+python3 -B scripts/test_docs.py
+python3 -B scripts/check_docs.py
+"""
+
+[tasks.check]
+depends = ["check:pruning", "check:docs"]

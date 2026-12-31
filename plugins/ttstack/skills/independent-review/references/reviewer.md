@@ -8,6 +8,10 @@ Read the requirements, project rules and scoped diff. Trace callers, tests
 and failure paths for regressions, missing coverage, scope drift and
 compatibility risks. Use relevant specialist skills if installed.
 
+If a workflow changes, trace its entry points, references, implementation
+and examples. Flag conflicting prerequisites, approvals, exceptions or
+stopping conditions when they change an observable outcome.
+
 Treat comments as claims to check against primary sources and behavior.
 Reuse equivalent results. Use `$ttstack:verify` if installed. If missing,
 report a block where required or run repository and CI checks directly
