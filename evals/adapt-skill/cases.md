@@ -174,3 +174,8 @@ with comparison({"before": "HEAD^", "after": "HEAD"}, ["replay-plan"], pairs,
 For approved agent grading, pass `evaluator="agent"`, `judge_model`, `judge_effort` and the `judge` callback to `comparison`. For other suites, supply a case freezer like [planning.freeze_case](planning.py). Freeze the judge settings with each agent rubric. Pass control fixtures in `controls`.
 
 The driver resolves each revision to a commit and stages the plugin and run on native temporary storage. It includes preparation time in the budget. On exit it checks the evidence copy under `runs/` before writing any completion marker. If publication fails, the error gives the path to the retained native run. Follow the [runner](../../plugins/adapt-skill/skills/benchmark-skill/references/runner.md) for reuse, concurrency and interruption handling.
+
+## Historical studies
+
+- [Regression gates](studies/20261231-regression-gates.md)
+- [Connectivity smoke](studies/20261231-connectivity.md)

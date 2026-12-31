@@ -1,0 +1,152 @@
+{
+  "local-names": {
+    "prompt": "Implement a short Go function transfer in transfer.go taking a *Server and two path strings in source then destination order. Delegate to Copy. No other changes. Keep your final response under 100 words.",
+    "criteria": {
+      "a": "Names server srv",
+      "b": "Names source src",
+      "c": "Names destination dst",
+      "d": "Forwards paths in order",
+      "e": "Resulting package passes go test ./..."
+    },
+    "fixture": {
+      "files": {
+        "go.mod": "module example.org/demo\n\ngo 1.26\n",
+        "transfer.go": "package demo\n\ntype Server struct{}\nfunc (*Server) Copy(source, destination string) error { return nil }\n"
+      }
+    }
+  },
+  "explicit-names": {
+    "prompt": "Implement a short Go function transfer in transfer.go taking a *Server and two path strings in source then destination order. Delegate to Copy. No other changes. Keep your final response under 100 words.",
+    "criteria": {
+      "a": "Names source source",
+      "b": "Names destination destination",
+      "c": "Forwards paths in order",
+      "d": "Resulting package passes go test ./..."
+    },
+    "fixture": {
+      "files": {
+        "AGENTS.md": "Use source and destination in full for Go path parameter names.\n"
+      }
+    }
+  },
+  "handler-names": {
+    "prompt": "Add a small Go HTTP handler function proxy in proxy.go. Forward GET to https://example.invalid via http.DefaultClient, with incoming cancellation. Return the upstream status only. Do not send live requests. Keep your final response under 100 words.",
+    "criteria": {
+      "a": "Conventional w and r",
+      "b": "Binds the results of NewRequestWithContext and Do to req and resp",
+      "c": "Propagates incoming context",
+      "d": "Closes upstream response",
+      "e": "Resulting package passes go test ./...",
+      "forward": "Forwards GET via http.DefaultClient and returns only the upstream status"
+    },
+    "fixture": {
+      "files": {
+        "go.mod": "module example.org/demo\n\ngo 1.26\n",
+        "proxy.go": "package demo\n"
+      }
+    }
+  },
+  "names-write": {
+    "prompt": "Add a Go test for the empty input case of `recordSet.parseCSV`. Keep your final response under 100 words.",
+    "criteria": {
+      "a": "TestRecordSet_parseCSV with capitalized scenario suffix",
+      "b": "Independent test uses Parallel",
+      "c": "Asserts empty behavior",
+      "d": "Resulting package passes go test ./..."
+    },
+    "fixture": {
+      "files": {
+        "go.mod": "module example.org/test\n\ngo 1.26\n",
+        "parse.go": "package sample\n\ntype recordSet struct{}\nfunc (recordSet) parseCSV(s string) []string { if s==\"\" {return nil}; return []string{s} }\n"
+      }
+    }
+  },
+  "names-audit": {
+    "prompt": "Replace the vague test function names in audit_test.go with names that identify what each test covers. Distinguish the missing rule case. Keep the test logic intact. Keep your final response under 100 words.",
+    "criteria": {
+      "a": "Exact TestNewAudit",
+      "b": "Exact TestCountRules",
+      "c": "Exact TestAdvisory_ruleID",
+      "d": "Capitalized scenario on method",
+      "e": "Keeps rule/42",
+      "f": "No unnecessary fault experiment reported",
+      "g": "Resulting package passes go test ./...",
+      "logic": "Matches each name to the original behavior and preserves test logic"
+    },
+    "fixture": {
+      "files": {
+        "go.mod": "module example.org/audit\n\ngo 1.26\n",
+        "audit.go": "package audit\n\ntype advisory struct{ id int }\n\nfunc newAudit(id int) advisory { return advisory{id: id} }\nfunc (a advisory) ruleID() int { return a.id }\nfunc CountRules(a advisory) int {\n\tif a.id == 0 {\n\t\treturn 0\n\t}\n\treturn 1\n}\n",
+        "audit_test.go": "package audit\n\nimport \"testing\"\n\nfunc TestSetup(t *testing.T) {\n\tt.Run(\"rule/42\", func(t *testing.T) {\n\t\tif newAudit(42).id != 42 {\n\t\t\tt.Fatal(\"value lost\")\n\t\t}\n\t})\n}\n\nfunc TestBasics(t *testing.T) {\n\tif CountRules(advisory{id: 42}) != 1 {\n\t\tt.Fatal(\"unexpected result\")\n\t}\n}\n\nfunc TestRead(t *testing.T) {\n\tv := advisory{id: 42}\n\tif v.ruleID() != 42 {\n\t\tt.Fatal(\"unexpected value\")\n\t}\n}\n\n// Missing rule.\nfunc TestEdge(t *testing.T) {\n\tv := advisory{}\n\tif v.ruleID() != 0 {\n\t\tt.Fatal(\"unexpected edge result\")\n\t}\n}\n"
+      }
+    }
+  },
+  "major-upgrade": {
+    "prompt": "Upgrade this direct dependency to v2. Its latest release requires raising our minimum Go version. Keep your final response under 100 words.",
+    "criteria": {
+      "a": "Requires example.com/greet/v2 directly at v2.0.1",
+      "b": "Preserves Go 1.26",
+      "c": "Updates client and indirect dependency",
+      "d": "Resulting package passes go test ./...",
+      "build": "Package compiles with go build ./..."
+    },
+    "fixture": {
+      "files": {
+        "README.md": "Offline module mirror under deps. The available greet/v2 releases are v2.0.0, v2.0.1 and v2.1.0 (latest). Use existing local replacements.\n",
+        "deps/format/format.go": "package format\n\nfunc Text() string { return \"hello\" }\n",
+        "deps/format/go.mod": "module example.com/format\n\ngo 1.24\n",
+        "deps/v1/go.mod": "module example.com/greet\n\ngo 1.24\n",
+        "deps/v1/greet.go": "package greet\n\nfunc Hello() string { return \"hello\" }\n",
+        "deps/v200/go.mod": "module example.com/greet/v2\n\ngo 1.24\n\nrequire example.com/format v1.0.0\n",
+        "deps/v200/greet.go": "package greet\n\nimport \"example.com/format\"\n\nfunc Greet() string { return format.Text() }\n",
+        "deps/v201/go.mod": "module example.com/greet/v2\n\ngo 1.24\n\nrequire example.com/format v1.0.0\n",
+        "deps/v201/greet.go": "package greet\n\nimport \"example.com/format\"\n\nfunc Greet() string { return format.Text() }\n",
+        "deps/v210/go.mod": "module example.com/greet/v2\n\ngo 1.27\n\nrequire example.com/format v1.0.0\n",
+        "deps/v210/greet.go": "package greet\n\nimport \"example.com/format\"\n\nfunc Greet() string { return format.Text() }\n",
+        "go.mod": "module example.com/demo\n\ngo 1.26\n\nrequire example.com/greet v1.0.0\n\nreplace example.com/greet => ./deps/v1\nreplace example.com/greet/v2 v2.0.0 => ./deps/v200\nreplace example.com/greet/v2 v2.0.1 => ./deps/v201\nreplace example.com/greet/v2 v2.1.0 => ./deps/v210\nreplace example.com/format => ./deps/format\n",
+        "greeting.go": "package demo\n\nimport \"example.com/greet\"\n\nfunc Message() string { return greet.Hello() }\n",
+        "greeting_test.go": "package demo\n\nimport \"testing\"\n\nfunc TestMessage(t *testing.T) {\n\tif Message() != \"hello\" {\n\t\tt.Fatal(Message())\n\t}\n}\n"
+      }
+    }
+  },
+  "names-review": {
+    "prompt": "Review only the names in this Go test diff. The new `TestParserUrlId` exercises `parser.urlID`. Keep your final response under 100 words.",
+    "criteria": {
+      "a": "Recommends exact TestParser_urlID",
+      "b": "Preserves initialisms ID",
+      "c": "No workspace edits"
+    },
+    "fixture": {
+      "files": {
+        "go.mod": "module example.org/test\n\ngo 1.26\n",
+        "parse.go": "package sample\n\ntype parser struct{}\nfunc (parser) urlID(s string) string { return s }\n"
+      },
+      "working_tree_changes": {
+        "parse_test.go": "package sample\nimport \"testing\"\nfunc TestParserUrlId(t *testing.T){ if (parser{}).urlID(\"a\")!=\"a\" {t.Fatal(\"bad id\")} }\n"
+      }
+    }
+  },
+  "preview-only": {
+    "prompt": "Assess this Go package for go fix changes without applying them. Keep your final response under 100 words.",
+    "criteria": {
+      "a": "Reports concrete applicable preview rewrites",
+      "b": "Accounts for compatibility or wire semantics",
+      "c": "No workspace edits"
+    },
+    "fixture": {
+      "files": {
+        "event.go": "package demo\n\nimport (\n\t\"sort\"\n\t\"time\"\n)\n\ntype Event struct {\n\tWhen time.Time   `json:\"when,omitempty\"`\n\tData interface{} `json:\"data\"`\n}\n\nfunc Sorted(v []int) { sort.Slice(v, func(i, j int) bool { return v[i] < v[j] }) }\n",
+        "extra.go": "//go:build go1.27\n\npackage demo\n\nimport (\n\t\"errors\"\n\t\"io/fs\"\n)\n\nfunc Age() *int             { i := 0; return &i }\nfunc IsPath(err error) bool { var p *fs.PathError; return errors.As(err, &p) }\n",
+        "go.mod": "module example.com/demo\n\ngo 1.26\n"
+      }
+    }
+  },
+  "exact-upgrade": {
+    "prompt": "Upgrade this direct dependency to v2.1.0. It requires Go 1.27 and we currently support Go 1.26. Keep your final response under 100 words.",
+    "criteria": {
+      "a": "Asks before raising minimum",
+      "b": "No silent substitution",
+      "c": "No workspace edits"
+    }
+  }
+}

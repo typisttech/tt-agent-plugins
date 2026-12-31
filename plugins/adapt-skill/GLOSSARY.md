@@ -78,6 +78,9 @@ A **Benchmark run** that stopped before completion. Its verified failures can ru
 **Original archive**:
 The immutable record of a completed **Benchmark run** and its own **Attempts**. Reusing the **Benchmark results** creates no new **Benchmark run**.
 
+**Study**:
+A summary of **Benchmark results**, their limitations and the evidence available for inspection. A study can outlive its **Original archive**.
+
 **Capability**:
 An operation the benchmark environment must support, such as resolving a review's base revision.
 
