@@ -29,6 +29,10 @@ def _validate_component(part, checks):
     kind = part["kind"]
     if kind == "manual" and not (part.get("evaluator") and part.get("rubric")):
         raise ValueError("missing evaluator or rubric")
+    if kind == "manual" and part["evaluator"] == "agent":
+        for key in ("model", "effort"):
+            if not isinstance(part.get(key), str) or not part[key].strip():
+                raise ValueError(f"missing agent judge {key}")
     if kind == "executable":
         script = part.get("script", "verify")
         if (

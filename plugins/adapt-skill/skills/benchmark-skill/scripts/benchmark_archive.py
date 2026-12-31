@@ -10,6 +10,7 @@ from benchmark import (
     _case_files, _dependency_digest, _runtime_binaries, _runtime_identity,
     _write_new_json, canonical, digest, utc,
 )
+from benchmark_batches import Batches
 from benchmark_install import check_snapshot
 from benchmark_driver import Job, prune
 from benchmark_grading import combine
@@ -110,6 +111,9 @@ def _reports(root, start, end, rows, attempts):
         for variant, status, verdicts, usage, link in entries:
             label = f"[{variant}]({link})" if link else variant
             lines.append(f"- {label} {status} {json.dumps(verdicts)}. Tokens {_counts(usage)}")
+            job = Job(case, model, effort, variant, repetition)
+            for charge in attempts.get(job, {}).get("judgments", ()):
+                lines.append(f"  - Judgment for {charge['criterion']}. Tokens {_counts(tokens(charge['usage']))}")
         lines.extend(_comparisons(entries))
         lines.append("")
     with (root / "report.md").open("x", encoding="utf-8") as report:
@@ -151,28 +155,80 @@ def _attempts(root, benchmark, fresh=False):
     return records
 
 
-def fresh(plan, benchmark, **pruning):
+class Interrupted(RuntimeError):
+    """The diagnostic summary and attempt files are available for inspection."""
+
+
+def fresh(plan, benchmark, *, budget=None, workers=4, per_model=None, allowance=5,
+          **pruning):
     """Run once after live approval. Write the completion record last."""
     root = benchmark._run_dir
     if benchmark._attempts or any((root / "attempts").iterdir()) or any(
         (root / name).exists() for name in ("started", "complete.json", "results.csv", "report.md")
     ):
         raise ValueError("start a new run")
-    _check_prepared(benchmark)
+    batches = benchmark._batches
+    if batches is not None and (budget is not None or workers != 4 or per_model or allowance != 5):
+        raise ValueError("limits already bound before preparation")
+    if batches is None:
+        batches = Batches(budget, workers=workers, per_model=per_model, allowance=allowance)
+    env = _check_prepared(benchmark)
     with (root / "started").open("x") as stream:
         stream.write(utc())
-    rows = prune(plan, benchmark, **pruning)
-    attempts = _attempts(root, benchmark, fresh=True)
-    expected = {job for job, scores in rows if set(scores.values()) != {"skipped"}}
-    if attempts.keys() != expected or len(attempts) != len(benchmark._attempts):
-        raise ValueError("missing or unexpected attempt")
-    env = _check_prepared(benchmark)
-    end = utc()
-    _reports(root, env["prepared"], end, rows, attempts)
-    _write_new_json(root / "complete.json", {
-        "original": root.name, "end": end, "files": _files(root),
-    })
-    return attempts
+    try:
+        scores = dict(prune(plan, benchmark, batches=batches, **pruning))
+        if batches.stop or batches.blocked or batches.blocked_judges:
+            raise Interrupted(batches.stop or "unsupported configuration")
+        attempts = _attempts(root, benchmark, fresh=True)
+        rows = [(job, scores[job]) for job in benchmark.jobs]
+        expected = {job for job, values in rows if set(values.values()) != {"skipped"}}
+        if attempts.keys() != expected or len(attempts) != len(benchmark._attempts):
+            raise ValueError("missing or unexpected attempt")
+        _check_prepared(benchmark)
+        for job, record in attempts.items():
+            _verified(job, record, env, benchmark._rules[job.case])
+        end = utc()
+        _reports(root, env["prepared"], end, rows, attempts)
+        _write_new_json(root / "complete.json", {
+            "original": root.name, "end": end, "files": _files(root),
+        })
+        return {job: attempts[job] for job in benchmark.jobs if job in attempts}
+    except BaseException:
+        _interrupted(benchmark, batches)
+        raise
+
+
+def _diagnostic(record):
+    for charge in reversed(record.get("judgments", ())):
+        if "diagnostic" in charge:
+            return dict(charge["diagnostic"], model=charge["model"], effort=charge["effort"],
+                        criterion=charge["criterion"])
+    return record.get("diagnostic")
+
+
+def _interrupted(benchmark, batches):
+    root = benchmark._run_dir
+    try:
+        attempts = _attempts(root, benchmark, fresh=True)
+    except (OSError, ValueError, KeyError, TypeError):
+        attempts = {}
+    blocked = batches.blocked | batches.blocked_judges
+    summary = {
+        "end": utc(), "reason": batches.stop or ("unsupported" if blocked else "interrupted"),
+        "blocked": sorted(blocked), "charged_or_reserved": batches.charged,
+        "environment": digest(benchmark._environment),
+        "attempts": {record["attempt_id"]: digest(canonical(record))
+                     for job in benchmark.jobs if (record := attempts.get(job))},
+        "jobs": [{"case": job.case, "variant": job.variant, "model": job.model,
+                  "effort": job.effort, "repetition": job.repetition,
+                  "status": attempts.get(job, {}).get("status", "unrun"),
+                  "attempt": attempts.get(job, {}).get("attempt_id"),
+                  "verdicts": attempts.get(job, {}).get("verdicts"),
+                  "diagnostic": _diagnostic(attempts.get(job, {})),
+                  "tokens": tokens(attempts.get(job, {}).get("usage"))}
+                 for job in benchmark.jobs],
+    }
+    _write_new_json(root / "interrupted.json", summary)
 
 
 def _check_prepared(benchmark):
@@ -286,7 +342,7 @@ def classify_gate(benchmark, attempts, pair, before, after, members):
 
 def _read(root, benchmark):
     marker = root / "complete.json"
-    if root.is_symlink() or marker.is_symlink() or not marker.is_file():
+    if (root / "interrupted.json").exists() or root.is_symlink() or marker.is_symlink() or not marker.is_file():
         return None
     data = marker.read_bytes()
     complete = json.loads(data)
@@ -308,6 +364,48 @@ def _read(root, benchmark):
     return digest(data), attempts, scores
 
 
+def intact_original(benchmark, attempts):
+    """Reject partial, mixed, altered and interrupted evidence for pruning passes."""
+    for root in {benchmark._run_dir, *benchmark._runs.iterdir()}:
+        if not attempts or root.name != next(iter(attempts.values())).get("run_id"):
+            continue
+        try:
+            original = _read(root, benchmark)
+            if original and original[1] == attempts:
+                return True
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            continue
+    return False
+
+
+def prior_failures(benchmark, *, interrupted_only=False):
+    """Read only verified failures from intact matching diagnostic records."""
+    failures = set()
+    for root in benchmark._runs.iterdir():
+        marker = root / "interrupted.json"
+        if root.is_symlink() or marker.is_symlink():
+            continue
+        try:
+            if not marker.is_file():
+                if not interrupted_only and (original := _read(root, benchmark)):
+                    failures.update(key for key, verdict in original[2].items() if verdict == "fail")
+                continue
+            summary = json.loads(marker.read_bytes())
+            env = json.loads((root / "environment.json").read_bytes())
+            if (summary["environment"] != digest(canonical(env))
+                    or _identity(env) != _identity(json.loads(benchmark._environment))):
+                continue
+            for job, record in _attempts(root, benchmark).items():
+                if summary["attempts"].get(record["attempt_id"]) != digest(canonical(record)):
+                    continue
+                _case_files(root, job.case, env["cases"][job.case])
+                verified = _verified(job, record, env, benchmark._rules[job.case])
+                failures.update(key for key, verdict in verified.items() if verdict == "fail")
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            continue
+    return failures
+
+
 def history(benchmark, *, approved=None):
     """Offer sibling originals. Recheck all offers before accepting (run ID, digest)."""
     offers = {}
@@ -315,9 +413,9 @@ def history(benchmark, *, approved=None):
     if benchmark._attempts or (benchmark._run_dir / "started").exists():
         raise ValueError("choose history before starting a fresh run")
     _check_prepared(benchmark)
-    prior = {}
+    prior = dict.fromkeys(prior_failures(benchmark, interrupted_only=True), "fail")
     required = {(job, key) for job in benchmark.jobs for key in benchmark._rules[job.case]}
-    for root in benchmark._run_dir.parent.iterdir():
+    for root in benchmark._runs.iterdir():
         try:
             result = _read(root, benchmark)
         except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):

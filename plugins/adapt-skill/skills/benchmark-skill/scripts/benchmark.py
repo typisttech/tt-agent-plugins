@@ -1,6 +1,7 @@
 """Prepare shared benchmark inputs and run isolated outcome evaluations."""
 
 import hashlib
+import inspect
 import json
 import os
 import re
@@ -14,6 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
+from benchmark_batches import Batches, diagnose
 from benchmark_driver import Job, jobs
 from benchmark_grading import combine, grading_rules
 from benchmark_tree import tree
@@ -195,6 +197,17 @@ class Environment:
     capabilities: dict = field(default_factory=dict)
     probes: tuple = ()
     mounts: tuple = ()
+    provider_url: str = "https://api.openai.com/v1"
+    required_variables: tuple = ()
+
+
+def _provider(env):
+    url = env.provider_url
+    if not re.fullmatch(r"https://[A-Za-z0-9.-]+(?::[0-9]+)?(?:/[A-Za-z0-9._-]+)*/?", url):
+        raise ValueError("use an HTTPS provider endpoint without credentials or query parameters")
+    config = ('{name="Benchmark",wire_api="responses",env_key="OPENAI_API_KEY",'
+              'request_max_retries=0,stream_max_retries=0,base_url=' + json.dumps(url) + '}')
+    return ("-c", 'model_provider="benchmark"', "-c", "model_providers.benchmark=" + config)
 
 
 @dataclass
@@ -209,6 +222,7 @@ class Plan:
     validate: object = None
     manual: object = None
     timeout: int = 900
+    judge: object = None
 
     @property
     def jobs(self):
@@ -216,9 +230,13 @@ class Plan:
 
 
 def _configure_environment(prefix, env):
+    for name in env.required_variables:
+        if not str(env.variables.get(name) or "").strip():
+            raise ValueError("missing required sandbox environment variable")
     for name, value in env.variables.items():
         if not re.fullmatch("[A-Za-z_][A-Za-z_0-9]*", name) or name in {
-            "HOME", "CODEX_HOME", "PATH", "LD_PRELOAD", "LD_LIBRARY_PATH", "BASH_ENV", "ENV",
+            "OPENAI_API_KEY", "CODEX_API_KEY", "HOME", "CODEX_HOME", "PATH",
+            "LD_PRELOAD", "LD_LIBRARY_PATH", "BASH_ENV", "ENV",
             "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME", "TMPDIR",
         }:
             raise ValueError(f"reserved or invalid environment variable: {name}")
@@ -340,6 +358,7 @@ def sandbox(work, *, home=None, checks=None, mounts=(), environment=None, _runti
         (home / ".codex").mkdir(parents=True, exist_ok=True)
         prefix += [
             "--share-net", "--bind", str(home), "/home",
+            "--setenv", "OPENAI_API_KEY", "proxy-managed",
             "--setenv", "CODEX_HOME", str(_CODEX_HOME),
         ]
         for name, binary in zip(_RUNTIME, _runtime or _runtime_binaries(), strict=True):
@@ -370,14 +389,15 @@ def _apply_limits(prefix, limits):
 
 
 def run(prefix, *argv, timeout=60, stdin_text=""):
-    return subprocess.run(
-        [*prefix, *argv],
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-        check=True,
-        input=stdin_text,
-    ).stdout
+    try:
+        return subprocess.run(
+            [*prefix, *argv], capture_output=True, text=True, timeout=timeout,
+            check=True, input=stdin_text,
+        ).stdout
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        # The sandbox prefix contains machine settings. Keep it out of tracebacks.
+        exc.cmd = "sandbox command"
+        raise
 
 
 def _error(exc):
@@ -385,7 +405,7 @@ def _error(exc):
         return f"command exited {exc.returncode}"
     if isinstance(exc, subprocess.TimeoutExpired):
         return f"command timed out after {exc.timeout} seconds"
-    return str(exc) or type(exc).__name__
+    return type(exc).__name__
 
 
 def _grade(prefix, case, timeout=120, script="verify", response=None):
@@ -428,17 +448,23 @@ def check_grader(case, checks, controls, mounts=(), environment=None, script="ve
     return dict.fromkeys(("unknown", *controls), "pass")
 
 
-def _check_runtime(prefix, mounts, hidden):
+def _check_runtime(prefix, mounts, hidden, env):
+    run(prefix, "codex", *_provider(env), "features", "list")
+    run(prefix, "python3", "-I", "-c",
+        "import os,sys; sys.exit(any(not os.getenv(k) for k in sys.argv[1:]))",
+        "OPENAI_API_KEY", *env.required_variables)
     _check_isolation(prefix, mounts, hidden)
     for tool in _RUNTIME[1:]:
         run(prefix, "/runtime/" + tool, "--help")
     help_text = run(prefix, "codex", "exec", "--help")
     if any(flag not in help_text for flag in ("--json", "--effort", "--model", "--sandbox")):
         raise ValueError("Codex exec lacks the required benchmark options")
-    return {
-        "codex": run(prefix, "codex", "--version").strip(),
-        "git": run(prefix, "git", "--version").strip(),
-    }
+    info = {"provider_check": "pass"}
+    for tool in ("codex", "git"):
+        version = run(prefix, tool, "--version").strip()
+        match = re.search(r"\b\d+\.\d+(?:\.\d+)?", version)
+        info[tool] = match[0] if match else "unknown"
+    return info
 
 
 def _check_isolation(prefix, mounts, hidden):
@@ -470,20 +496,31 @@ def _commands(prefix, commands):
     for command in commands:
         if not command or isinstance(command, str):
             raise ValueError("supply runtime command argument lists")
-        results.append(run(prefix, *command).strip())
+        run(prefix, *command)
+        results.append("pass")
     return results
 
 
-def _launch(prefix, prompt, model, effort, timeout=900):
+def _usage(value):
+    if not isinstance(value, dict):
+        return None
+    return {k: v for k, v in value.items()
+            if k in {"input_tokens", "cached_input_tokens", "output_tokens"}
+            and type(v) is int and v >= 0} or None
+
+
+def _launch(prefix, prompt, model, effort, timeout=900, provider=()):
     """Capture the public CLI completion, final agent message and available metadata."""
     error = None
+    detail = ""
     try:
         raw = run(
-            prefix, "codex", "exec", "--json", "--model", model, "--effort", effort,
+            prefix, "codex", "exec", *provider, "--json", "--model", model, "--effort", effort,
             "--sandbox", "workspace-write", "-", timeout=timeout, stdin_text=prompt,
         )
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
         error = _error(exc)
+        detail = str(exc.stderr or "")[:4096]
         raw = exc.stdout or ""
         if isinstance(raw, bytes):
             raw = raw.decode("utf-8", errors="replace")
@@ -495,6 +532,8 @@ def _launch(prefix, prompt, model, effort, timeout=900):
         try:
             event = json.loads(line)
         except ValueError:
+            if not detail:
+                detail = line[:4096]
             error = error or "invalid Codex JSONL event"
             continue
         if not isinstance(event, dict) or not isinstance(event.get("type"), str):
@@ -502,9 +541,11 @@ def _launch(prefix, prompt, model, effort, timeout=900):
             continue
         kind = event["type"]
         kinds.append(kind)
+        if kind in {"error", "turn.failed"}:
+            detail = (detail + " " + str(event.get("error", event.get("message", "")))[:4096])[-8192:]
         if kind == "thread.started":
             session = event.get("thread_id")
-            if not isinstance(session, str) or not session:
+            if not isinstance(session, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]{1,128}", session):
                 error = error or "Codex did not report a thread ID"
             else:
                 result.setdefault("session", session)
@@ -518,7 +559,7 @@ def _launch(prefix, prompt, model, effort, timeout=900):
                 else:
                     error = error or "Codex reported an invalid agent message"
         if kind in {"turn.completed", "turn.failed", "error"} and isinstance(event.get("usage"), dict):
-            result["usage"] = event["usage"]
+            result["usage"] = _usage(event["usage"])
         if kind in {"thread.started", "turn.started", "turn.completed", "turn.failed", "error"}:
             for key, requested, names in (
                 ("actual_model", model, ("model",)),
@@ -526,7 +567,7 @@ def _launch(prefix, prompt, model, effort, timeout=900):
             ):
                 for name in names:
                     value = event.get(name)
-                    if isinstance(value, str):
+                    if value == requested:
                         result[key] = value
                     if value is not None and value != requested:
                         error = error or f"Codex reported a different {name}"
@@ -538,6 +579,9 @@ def _launch(prefix, prompt, model, effort, timeout=900):
         error = error or "Codex did not complete one turn"
     if error:
         result["error"] = error
+        detail = detail.strip() or error
+        result["diagnostic"] = ({"category": "case"} if error.startswith("command timed out")
+                                else diagnose(detail))
     else:
         result.update(status="completed", final_response=response)
     return result
@@ -604,6 +648,8 @@ def _control_hashes(controls):
 def _environment_evidence(env):
     return {
         "variables": sorted(env.variables),
+        "provider_sha256": digest(canonical(_provider(env))),
+        "required_variables": env.required_variables,
         "settings_sha256": digest(canonical([
             {k: str(v) for k, v in env.variables.items()}, env.probes, env.capabilities,
         ])),
@@ -658,27 +704,24 @@ def _check_cases(protected, cases, files, environments, controls, variants):
         env = environments.get(case_id, Environment())
         _check_dependencies(env, protected)
         facts = _environment_evidence(env)
-        env_key = canonical({
-            **facts, "variables": {k: str(v) for k, v in env.variables.items()}, "probes": env.probes,
-        })
+        env_key = canonical(facts)
         with tempfile.TemporaryDirectory() as tmp:
             work, home = Path(tmp) / "work", Path(tmp) / "home"
             _materialize(json.loads(fixture.read_bytes()), work, skill_hashes=skill_hashes)
             prefix = sandbox(work, home=home, mounts=first_mounts, environment=env, _runtime=binaries)
+            prefix.remove("--share-net")
             if env_key not in runtime:
-                info = _check_runtime(prefix, first_mounts, hidden)
+                info = _check_runtime(prefix, first_mounts, hidden, env)
                 if runtime_hashes is None:
                     runtime_hashes = run(prefix, "sha256sum", *["/runtime/" + tool for tool in _RUNTIME])
                 info["runtime"] = runtime_hashes.splitlines()
-                probe_outputs = _commands(prefix, env.probes)
-                for value in filter(None, map(str, env.variables.values())):
-                    probe_outputs = [output.replace(value, "[redacted]") for output in probe_outputs]
-                info["probes"] = probe_outputs
+                info["probes"] = _commands(prefix, env.probes)
                 runtime[env_key] = info
                 checked.add(first_installation["sha256"])
             for mounts, installation in variants.values():
                 if installation["sha256"] not in checked:
                     other = sandbox(work, home=home, mounts=mounts, environment=env, _runtime=binaries)
+                    other.remove("--share-net")
                     _check_isolation(other, mounts, hidden)
                     checked.add(installation["sha256"])
         for name, command in env.capabilities.items():
@@ -688,9 +731,16 @@ def _check_cases(protected, cases, files, environments, controls, variants):
                 work, home = Path(tmp) / "work", Path(tmp) / "home"
                 materialize(fixture, work)
                 prefix = sandbox(work, home=home, mounts=first_mounts, environment=env, _runtime=binaries)
-                _commands(prefix, (command,))
+                prefix.remove("--share-net")
+                try:
+                    _commands(prefix, (command,))
+                except subprocess.CalledProcessError as exc:
+                    exc.cmd = f"capability {name[:64]}"
+                    exc.stdout = exc.stderr = None
+                    raise
         evidence[case_id] = {
-            **facts, **runtime[env_key], "control_hashes": _control_hashes(controls.get(case_id, {})),
+            **facts, **runtime[env_key], "runtime_id": digest(env_key),
+            "control_hashes": _control_hashes(controls.get(case_id, {})),
             "capabilities": dict.fromkeys(env.capabilities, "pass"),
             "controls": _case_controls(case_id, checks, grading, rules[case_id],
                                        controls.get(case_id, {}), env),
@@ -715,10 +765,12 @@ def _variant_sources(items):
     return sources
 
 
-def prepare(plan):
+def prepare(plan, *, runs=None, batches=None, source_root=None):
     """Freeze the plan's bindings and satisfy shared prerequisites before inference."""
     from benchmark_install import install
 
+    if type(plan.timeout) is not int or plan.timeout <= 0:
+        raise ValueError("use a positive timeout")
     planned_jobs = tuple(plan.jobs)
     run_dir = Path(plan.run_dir).resolve(strict=True)
     cases = deepcopy(plan.cases)
@@ -727,6 +779,8 @@ def prepare(plan):
         raise ValueError("environments and controls must refer to planned cases")
     source_sets = {name: _variant_sources(items) for name, items in plan.variants.items()}
     protected = {run_dir, *(source for sources in source_sets.values() for source in sources)}
+    if runs is not None:
+        protected.add(Path(runs).resolve())
     grading_inputs = set()
     for case in cases.values():
         checks_source = case.pop("checks_source", None)
@@ -755,6 +809,8 @@ def prepare(plan):
             _, installation = installations[sources]
             for entry in installation["sources"]:
                 source, sha = entry["source"], entry["sha256"]
+                if source_root is not None:
+                    entry["source"] = str(Path(source).relative_to(source_root))
                 if source_hashes.setdefault(source, sha) != sha:
                     raise ValueError(f"installation source changed between variant preparations: {source}")
         variants[name] = installations[sources]
@@ -776,7 +832,8 @@ def prepare(plan):
     _write_new_json(run_dir / "environment.json", environment)
     return _Benchmark(
         planned_jobs, run_dir, cases, variants, frozenset(planned_jobs), rules, environments,
-        frozenset(protected), runtime_identity, plan.manual, plan.timeout, canonical(environment),
+        frozenset(protected), runtime_identity, plan.manual, plan.timeout, canonical(environment), plan.judge,
+        Path(runs or run_dir.parent).resolve(), batches,
     )
 
 
@@ -816,17 +873,25 @@ class _Benchmark:
     _manual: object
     _timeout: int
     _environment: bytes
+    _judge: object
+    _runs: Path
+    _batches: Batches | None
     _attempts: dict = field(default_factory=dict)
 
     @property
     def rules(self):
         return deepcopy(self._rules)
 
-    def run(self, job):
+    def environment_key(self, case):
+        return json.loads(self._environment)["environments"][case]["runtime_id"]
+
+    def run(self, job, *, batches=None):
         """Create, execute, grade and archive one fresh eligible attempt."""
         from benchmark_install import check_snapshot
 
-        if (self._run_dir / "complete.json").exists():
+        if self._batches is not None and batches is not self._batches:
+            raise ValueError("use fresh for a budgeted benchmark")
+        if any((self._run_dir / name).exists() for name in ("complete.json", "interrupted.json")):
             raise ValueError("completed run is immutable")
         identity = Job(job.case, job.model, job.effort, job.variant, job.repetition)
         if identity not in self._jobs:
@@ -855,12 +920,14 @@ class _Benchmark:
             "components": {},
             "verdicts": {key: "unverified" if key in active else "skipped" for key in rules},
         }
+        batches = batches or Batches()
         phase = "setup"
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 work, home = Path(tmp) / "work", Path(tmp) / "home"
                 fixture, checks = _case_files(self._run_dir, job.case, case)
                 materialize(fixture, work)
+                phase = "shared"
                 _check_dependencies(environment, self._protected)
                 expected = json.loads(self._environment)["environments"][job.case]["dependencies"]
                 if [_dependency_digest(path) for path, _ in environment.mounts] != expected:
@@ -870,33 +937,47 @@ class _Benchmark:
                 if _runtime_identity(binaries) != self._runtime_identity:
                     raise ValueError("Codex runtime changed since preparation")
                 prefix = sandbox(work, home=home, mounts=mounts, environment=environment, _runtime=binaries)
+                timeout = batches.timeout(self._timeout)
+                if timeout <= 0:
+                    phase = "setup"
+                    batches.stop = "time limit"
+                    raise ValueError("deadline")
                 phase = "execution"
-                result.update(_launch(prefix, case["prompt"], job.model, job.effort, self._timeout))
+                result.update(_launch(prefix, case["prompt"], job.model, job.effort, timeout,
+                                      _provider(environment)))
+                if batches.timeout(1) <= 0:
+                    batches.stop = "time limit"
                 if result["status"] == "invalid":
                     result["phase"] = phase
+                    batches.signal(result.get("diagnostic", {}))
                 else:
-                    for key in active:
-                        parts = {
-                            part["kind"]: self._grade_part(
-                                job.case, key, part, work, checks, case["grader_sha256"],
-                                environment, result["final_response"],
-                            )
-                            for part in rules[key]
-                        }
-                        result["components"][key] = parts
-                        result["verdicts"][key] = combine(
-                            [part["verdict"] for part in parts.values()]
-                        )
+                    result["components"] = {key: {} for key in active}
+                    components = [(key, part) for key in active for part in rules[key]]
+                    for kind in ("executable", "manual"):
+                        for key, part in components:
+                            if part["kind"] == kind:
+                                result["components"][key][kind] = self._grade_part(
+                                    identity, key, part, work, checks, case["grader_sha256"],
+                                    environment, result, batches,
+                                )
+                    for key, parts in result["components"].items():
+                        result["verdicts"][key] = combine([p["verdict"] for p in parts.values()])
         except (OSError, subprocess.SubprocessError, ValueError) as exc:
-            result.update(status="invalid", phase=phase, error=_error(exc))
+            if phase in ("shared", "execution"):
+                result["diagnostic"] = {"category": "infrastructure"}
+                batches.signal(result["diagnostic"])
+            result.update(status="invalid", phase="setup" if phase == "shared" else phase, error=_error(exc))
         result["end"] = utc()
         _write_new_json(self._run_dir / "attempts" / (result["attempt_id"] + ".json"), result)
         self._attempts[result["attempt_id"]] = digest(canonical(result))
         return result
 
-    def _grade_part(self, case, key, part, work, checks, grader_sha256, env, response):
+    def _grade_part(self, job, key, part, work, checks, grader_sha256, env, result, batches):
+        case, response = job.case, result["final_response"]
+        identity = (result["run_id"], result["attempt_id"], job)
+        agent = part.get("evaluator") == "agent"
         executable = part["kind"] == "executable"
-        if not executable and self._manual is None:
+        if not executable and (self._judge if agent else self._manual) is None:
             return {"verdict": "unverified", "evidence": "manual evaluator unavailable"}
         try:
             with tempfile.TemporaryDirectory() as tmp:
@@ -907,10 +988,54 @@ class _Benchmark:
                     prefix = sandbox(copy, checks=checks, environment=env)
                     if digest(canonical(tree(checks))) != grader_sha256:
                         return {"verdict": "unverified", "evidence": "frozen grader changed during execution"}
-                    return _grade(prefix, case, script=part.get("script", "verify"), response=response)
-                verdict, reason = self._manual(key, deepcopy(part), copy, response)
+                    timeout = batches.timeout(120)
+                    if timeout <= 0:
+                        batches.stop = "time limit"
+                        raise TimeoutError
+                    return _grade(prefix, case, timeout=timeout, script=part.get("script", "verify"), response=response)
+                args = (key, deepcopy(part), copy, response)
+                if agent:
+                    verdict, reason = self._judge_part(identity, args, result, batches)
+                else:
+                    with batches.human:
+                        try:
+                            inspect.signature(self._manual).bind(*args, identity=identity)
+                        except TypeError:
+                            verdict, reason = self._manual(*args)
+                        else:
+                            verdict, reason = self._manual(*args, identity=identity)
         except Exception as exc:
             return {"verdict": "unverified", "evidence": _error(exc)}
         if not isinstance(reason, str) or not reason.strip():
             return {"verdict": "unverified", "evidence": ""}
         return {"verdict": verdict if verdict in ("pass", "fail") else "unverified", "evidence": reason}
+
+    def _judge_part(self, identity, args, result, batches):
+        key, part, _, _ = args
+        pair = part["model"], part["effort"]
+        with batches.judges:
+            if not batches.reserve(judge=pair):
+                if pair in batches.blocked_judges:
+                    return "unverified", "unsupported judge configuration"
+                batches.stop = batches.stop or "judgment budget"
+                raise TimeoutError
+            timeout = batches.timeout(self._timeout)
+            if timeout <= 0:
+                batches.stop = "time limit"
+                raise TimeoutError
+            charge = {"criterion": key, "model": pair[0], "effort": pair[1], "usage": None}
+            result.setdefault("judgments", []).append(charge)
+            try:
+                verdict, reason, usage = self._judge(identity, *args, timeout)
+            except Exception as exc:
+                if isinstance(exc, (TimeoutError, subprocess.TimeoutExpired)):
+                    diagnostic = {"category": "case"}
+                else:
+                    detail = exc.stderr if isinstance(exc, subprocess.CalledProcessError) else exc
+                    diagnostic = diagnose(str(detail or "")[:4096])
+                charge["diagnostic"] = diagnostic
+                batches.signal(diagnostic, judge=pair)
+                raise
+            batches.signal({}, judge=pair)
+            charge["usage"] = _usage(usage)
+            return verdict, reason

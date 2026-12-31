@@ -151,3 +151,26 @@ Use a disposable marketplace with two revisions of the same plugin version. Chan
 - Repeat a confirmed benchmark plan. Expect two runs. Retry a timed-out job in the second run. Expect two attempts for that job, one invalid and one completed.
 - Both installations satisfy a criterion. Expect the report to show the verified installations, the matching verdicts and no observed improvement on that criterion.
 - Supply only baseline results to prune-skill. Expect a recommendation where justified and no claim about skill effectiveness.
+
+## Compare Git revisions
+
+Use [comparison](compare.py) from a host Python driver. Supply variant labels and Git revisions in order. Use `"baseline": None` for an unaided comparison. Pass a [static validator](../../plugins/adapt-skill/references/static-validation.md) and a human review callback that accepts the attempt identity. Keep machine settings in the caller.
+
+```python
+from compare import comparison
+from benchmark_archive import fresh, history
+from benchmark_budget import Budget
+
+pairs = (("gpt-6.2-sol", "low"), ("gpt-6.3-astra", "low"))
+with comparison({"before": "HEAD^", "after": "HEAD"}, ["replay-plan"], pairs,
+                repetitions={"replay-plan": 2}, budget=Budget(8, 900),
+                validate=review_sources, manual=review_answer,
+                environments=machine_settings) as (plan, prepared):
+    offers = history(prepared)
+    # Call only after configuration confirmation and separate fresh launch approval.
+    attempts = fresh(plan, prepared)
+```
+
+For approved agent grading, pass `evaluator="agent"`, `judge_model`, `judge_effort` and the `judge` callback to `comparison`. For other suites, supply a case freezer like [planning.freeze_case](planning.py). Freeze the judge settings with each agent rubric. Pass control fixtures in `controls`.
+
+The driver resolves each revision to a commit and stages the plugin and run on native temporary storage. It includes preparation time in the budget. On exit it checks the evidence copy under `runs/` before writing any completion marker. If publication fails, the error gives the path to the retained native run. Follow the [runner](../../plugins/adapt-skill/skills/benchmark-skill/references/runner.md) for reuse, concurrency and interruption handling.
