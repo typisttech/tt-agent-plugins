@@ -11,7 +11,7 @@ from itertools import combinations
 from pathlib import Path
 from urllib.parse import quote
 
-from benchmark import _case_files, attempt_digest
+from benchmark import _case_files, attempt_digest, canonical, digest
 from benchmark_driver import Job
 from benchmark_grading import combine
 
@@ -114,11 +114,12 @@ def _recorded_verdict(record, job, key, rules):
     return "unverified"
 
 
-def _belongs_to_run(record, job, manifest):
+def _belongs_to_run(record, job, manifest, manifest_sha256):
     try:
         variant = manifest["variants"][job.variant]
         return (
             record["run_id"] == manifest["run_id"]
+            and record["manifest_sha256"] == manifest_sha256
             and record["timeout"] == manifest["timeout"]
             and record["input_sha256"] == manifest["cases"][job.case]["input_sha256"]
             and record["variant_sha256"] == variant["sha256"]
@@ -126,6 +127,13 @@ def _belongs_to_run(record, job, manifest):
             and record["environment_sha256"] == manifest["environments"][job.case]["reuse_sha256"]
         )
     except (KeyError, TypeError):
+        return False
+
+
+def _manifest_intact(path, expected):
+    try:
+        return digest(canonical(_read_object(path))) == expected
+    except (OSError, ValueError):
         return False
 
 
@@ -152,6 +160,7 @@ class _Archive:
             raise ValueError("select a prior benchmark archive")
         self.current_dir = benchmark.run_dir
         self.current = benchmark.manifest
+        self.current_digest = digest(canonical(self.current))
         self.benchmark = benchmark
         self._seen_paths = set()
         self.refresh()
@@ -166,9 +175,18 @@ class _Archive:
         except (OSError, ValueError):
             expected = set()
             self.damaged.add(self.path / "attempts.txt")
+        try:
+            self.saved = _read_object(self.path / "environment.json")
+        except (OSError, ValueError):
+            self.saved = {}
+            self.damaged.add(self.path / "environment.json")
+        saved_sha256 = digest(canonical(self.saved))
         for job, source, record in _attempts(self.path):
             present.add(source)
-            if source in expected and record and _record_intact(record, record.get("attempt_sha256")):
+            if (
+                source in expected and record and _record_intact(record, record.get("attempt_sha256"))
+                and _belongs_to_run(record, job, self.saved, saved_sha256)
+            ):
                 self.attempts[job.case, job.model, job.effort, job.repetition].append((job, source, record))
             else:
                 self.damaged.add(source)
@@ -176,7 +194,8 @@ class _Archive:
         self._seen_paths.update(path for path in present if path != self.path / "attempts")
 
     def _inventory_stamp(self):
-        return tuple(self._file_stamp(self.path / name) for name in ("attempts", "attempts.txt"))
+        names = ("attempts", "attempts.txt", "environment.json")
+        return tuple(self._file_stamp(self.path / name) for name in names)
 
     @staticmethod
     def _file_stamp(path):
@@ -191,7 +210,7 @@ class _Archive:
         variant = self.current["variants"][job.variant]
         environment = self.current["environments"][job.case].get("reuse_sha256")
         try:
-            saved = _read_object(self.path / "environment.json")
+            saved = self.saved
             saved_case = saved["cases"][job.case]
             if (
                 not environment or environment != saved["environments"][job.case]["reuse_sha256"]
@@ -208,10 +227,7 @@ class _Archive:
                 saved_variant = saved["variants"][saved_job.variant]
                 if saved_variant["sha256"] != variant["sha256"]:
                     continue
-                if (
-                    _belongs_to_run(record, saved_job, saved)
-                    and _completed(record, job)
-                ):
+                if _completed(record, job):
                     matches.append((source, record))
             return matches
         except (AttributeError, KeyError, OSError, TypeError, ValueError):
@@ -222,6 +238,8 @@ class _Archive:
             self.refresh()
         if self.damaged:
             return [], "Archive contains unreadable, missing, or damaged attempt records"
+        if not _manifest_intact(self.current_dir / "environment.json", self.current_digest):
+            return [], "Prepared run configuration is missing or changed"
         try:
             self.benchmark.check_runtime_inputs(job)
         except (OSError, ValueError) as error:
@@ -282,6 +300,8 @@ class Results:
         """Summarize every attempt and each unmeasured job in the current plan."""
         root = self._benchmark.run_dir
         manifest = self._benchmark.manifest
+        manifest_sha256 = digest(canonical(manifest))
+        manifest_intact = _manifest_intact(root / "environment.json", manifest_sha256)
         outcomes = dict(rows)
         if self._archive:
             self._archive.refresh()
@@ -300,11 +320,22 @@ class Results:
             else:
                 fresh[job].append((path, record))
         damaged.update(missing)
+        fresh_cases = {job.case for job in fresh}
+        issues = dict.fromkeys(fresh_cases, None if manifest_intact else "Prepared run configuration is missing or changed")
+        if manifest_intact:
+            for case in fresh_cases:
+                try:
+                    _case_files(root, case, manifest["cases"][case])
+                except (KeyError, OSError, TypeError, ValueError) as error:
+                    issues[case] = f"Frozen case inputs are missing or changed: {error}"
         records = []
         for job in self.jobs:
+            fresh_rows = []
             for source, result in fresh[job]:
-                result = _fresh_result(job, result, self.rules[job.case], manifest, source in expected)
-                records.append(_row(root, job, source, result, "current"))
+                result = _fresh_result(job, result, self.rules[job.case], manifest, manifest_sha256,
+                                       source in expected, issues[job.case])
+                fresh_rows.append(_row(root, job, source, result, "current"))
+            records.extend(fresh_rows)
             if self._archive and job in self._reused:
                 source, result, checksum = self._reused[job]
                 if source:
@@ -315,6 +346,8 @@ class Results:
                                         else "Original attempt or its inputs are missing or changed")
                         source = None
                         result = {**result, "status": "missing", "usage": None, "gap": gap}
+                if not source and _covers_gap(fresh_rows, result["verdicts"]):
+                    result = {**result, "status": "resolved", "gap": f"Fresh result covers archive gap. {result['gap']}"}
                 records.append(_row(root, job, source, result, "reused" if source else "gap"))
             elif not fresh[job]:
                 verdicts = outcomes.get(job, dict.fromkeys(self.rules[job.case], "unverified"))
@@ -325,19 +358,26 @@ class Results:
         if self._archive:
             records.extend(_damaged_row(root, source, "archive") for source in sorted(self._archive.damaged))
         variant_order = tuple(dict.fromkeys(job.variant for job in self.jobs))
-        _write_reports(root, records, self._archive, variant_order)
+        _write_reports(root, records, self._archive, variant_order, manifest_intact)
 
 
-def _fresh_result(job, record, rules, manifest, registered):
+def _covers_gap(rows, verdicts):
+    active = {key for key, verdict in verdicts.items() if verdict != "skipped"}
+    return any(row["status"] == "completed" and all(row["verdicts"].get(key) in _VERIFIED for key in active)
+               for row in rows)
+
+
+def _fresh_result(job, record, rules, manifest, manifest_sha256, registered, inputs_issue):
+    issue = inputs_issue
     if not _record_intact(record, record.get("attempt_sha256")):
+        issue = "Attempt checksum is missing or changed"
+    elif not _belongs_to_run(record, job, manifest, manifest_sha256):
+        issue = "Attempt does not match the prepared run"
+    elif not registered:
+        issue = "Attempt is absent from the run inventory"
+    if issue:
         return {**record, "status": "invalid", "usage": None, "verdicts": dict.fromkeys(rules, "unverified"),
-                "gap": "Attempt checksum is missing or changed"}
-    if not _belongs_to_run(record, job, manifest):
-        return {**record, "status": "invalid", "usage": None, "verdicts": dict.fromkeys(rules, "unverified"),
-                "gap": "Attempt does not match the prepared run"}
-    if not registered:
-        return {**record, "status": "invalid", "usage": None, "verdicts": dict.fromkeys(rules, "unverified"),
-                "gap": "Attempt is absent from the run inventory"}
+                "gap": issue}
     if record["status"] != "completed":
         return record
     if not _completed(record, job):
@@ -383,14 +423,16 @@ def _label(value):
     return str(value).replace("\n", " ").replace("\r", " ").replace("|", "&#124;")
 
 
-def _write_reports(root, records, archive, variant_order):
+def _write_reports(root, records, archive, variant_order, manifest_intact):
     with (root / "results.csv").open("w", newline="", encoding="utf-8") as output:
         writer = csv.DictWriter(output, fieldnames=list(records[0]))
         writer.writeheader()
         for row in records:
             writer.writerow({**row, "verdicts": json.dumps(row["verdicts"], sort_keys=True)})
 
-    links = ["[Frozen inputs and configuration](environment.json)", "[Attempts and verdicts](results.csv)"]
+    links = ["[Attempts and verdicts](results.csv)"]
+    if manifest_intact:
+        links.insert(0, "[Frozen inputs and configuration](environment.json)")
     if (root / "cases.md").is_file():
         links.insert(0, "[Cases and rubrics](cases.md)")
     lines = ["# Benchmark results", "", " · ".join(links), ""]
@@ -406,7 +448,7 @@ def _write_reports(root, records, archive, variant_order):
     usage = defaultdict(list)
     for row in records:
         statuses[row["origin"], row["status"]] += 1
-        if not row["case"]:
+        if not row["case"] or row["status"] == "resolved":
             continue
         configuration = (row["model"], row["effort"], row["variant"], row["origin"])
         quality[(*configuration, row["repetition"])].update(row["verdicts"].values())
@@ -453,35 +495,44 @@ def _matched_outcomes(records, variant_order):
     configurations = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     for row in records:
         if row["status"] == "completed":
-            group = configurations[row["model"], row["effort"], row["origin"]]
+            group = configurations[row["model"], row["effort"]]
             group[row["variant"]][row["case"], row["repetition"]].append(row)
     comparisons = []
     for configuration, variants in sorted(configurations.items()):
         order = sorted((name for name in variant_order if name in variants), key=lambda name: name != "baseline")
         for before, after in combinations(order, 2):
             left, right = variants[before], variants[after]
-            pairs = [(left[key][0], right[key][0]) for key in left.keys() & right.keys()
-                     if len(left[key]) == len(right[key]) == 1]
-            counts = Counter()
-            for first, second in pairs:
-                for key in first["verdicts"].keys() & second["verdicts"].keys():
-                    counts[first["verdicts"][key], second["verdicts"][key]] += 1
-            gain, loss = counts["fail", "pass"], counts["pass", "fail"]
-            unchanged = counts["pass", "pass"] + counts["fail", "fail"]
-            deltas = []
-            for field in _TOKEN_FIELDS:
-                observed = [b[field] - a[field] for a, b in pairs
-                            if a[field] is not None and b[field] is not None]
-                deltas.append(f"{sum(observed):+,} ({len(observed)})" if observed else "unknown")
-            values = (*configuration, before, after, len(pairs), gain, loss, unchanged, *deltas)
-            comparisons.append("| " + " | ".join(map(_label, values)) + " |")
+            by_origin = defaultdict(list)
+            for key in left.keys() & right.keys():
+                if len(left[key]) == len(right[key]) == 1:
+                    first, second = left[key][0], right[key][0]
+                    by_origin[first["origin"], second["origin"]].append((first, second))
+            for (first_origin, second_origin), pairs in sorted(by_origin.items()):
+                origin = first_origin if first_origin == second_origin else f"{first_origin} to {second_origin}"
+                values = (*configuration, origin, before, after, *_compare_pairs(pairs))
+                comparisons.append("| " + " | ".join(map(_label, values)) + " |")
     if not comparisons:
         return []
     return [
         "", "## Matched variant comparisons", "",
         "Token deltas are second variant minus first, with the number of measured pairs in parentheses. "
-        "A pair requires one completed attempt on each side for the same case and repetition.", "",
+        "A pair requires one completed attempt on each side for the same case and repetition. "
+        "Mixed comparisons identify the origin of each side in order.", "",
         "| Model | Effort | Origin | First | Second | Pairs | Gains | Losses | Same | Cached Δ | Uncached Δ | Output Δ |",
         "| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
         *comparisons,
     ]
+
+
+def _compare_pairs(pairs):
+    counts = Counter()
+    for first, second in pairs:
+        for key in first["verdicts"].keys() & second["verdicts"].keys():
+            counts[first["verdicts"][key], second["verdicts"][key]] += 1
+    gain, loss = counts["fail", "pass"], counts["pass", "fail"]
+    unchanged = counts["pass", "pass"] + counts["fail", "fail"]
+    deltas = []
+    for field in _TOKEN_FIELDS:
+        observed = [b[field] - a[field] for a, b in pairs if a[field] is not None and b[field] is not None]
+        deltas.append(f"{sum(observed):+,} ({len(observed)})" if observed else "unknown")
+    return len(pairs), gain, loss, unchanged, *deltas

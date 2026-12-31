@@ -1136,6 +1136,15 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         result = results.run(results.jobs[0])
         self.assertEqual(result["status"], "missing")
         self.assertIn("Multiple verified attempts", result["gap"])
+        manifest_path = old.run_dir / "environment.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["variants"]["two"]["sha256"] = "changed"
+        manifest_path.write_text(json.dumps(manifest))
+        changed = self.plan(MANUAL, run_dir=self.root / "damaged", variants=current.variants, validate=old.validate)
+        damaged = Results(b.prepare(changed), approved_archive=old.run_dir)
+        result = damaged.run(damaged.jobs[0])
+        self.assertEqual(result["status"], "missing")
+        self.assertIn("damaged attempt", result["gap"])
         self.assertEqual(len(self.inference), 2)
 
     def test_reuse_rejects_changed_capability_executable_with_same_output(self):
@@ -1452,6 +1461,55 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.assertEqual((reused["origin"], reused["output_tokens"]), ("reused", "4"))
         self.assertEqual(json.loads(fresh["verdicts"]), {"overall": "fail"})
         self.assertEqual(json.loads(reused["verdicts"]), {"overall": "pass"})
+
+    def test_matched_comparison_pairs_reused_baseline_with_fresh_candidate(self):
+        skill = self.root / "drafting"
+        skill.mkdir()
+        (skill / "SKILL.md").write_text("---\nname: drafting\ndescription: Draft notes.\n---\nGroup notes.\n")
+        observed = iter((completion(usage={"output_tokens": 4}), completion(usage={"output_tokens": 7})))
+        self.fake_inference(lambda *_: next(observed))
+        old = self.plan(MANUAL, manual=lambda *_: ("fail", "Audience headings absent"))
+        b.prepare(old).run(old.jobs[0])
+        current = self.plan(MANUAL, run_dir=self.root / "current",
+                            variants={"baseline": (), "drafting": (skill,)},
+                            validate=lambda _: {"skills": "pass", "resources": "pass"},
+                            manual=lambda *_: ("pass", "Audience headings present"))
+        benchmark = b.prepare(current)
+        results = Results(benchmark, approved_archive=old.run_dir)
+        baseline, candidate = current.jobs
+        self.assertEqual(results.run(baseline)["status"], "completed")
+        self.assertEqual(results.run(candidate)["status"], "missing")
+        benchmark.run(candidate)
+        results.write_report()
+        report = (current.run_dir / "report.md").read_text()
+        self.assertIn("| reused to current | baseline | drafting | 1 | 1 | 0 | 0 | unknown | unknown | +3 (1) |",
+                      report)
+        self.assertIn("gap, resolved", report)
+        self.assertIn("| mock | low | baseline | reused | 1 | unknown | unknown | 4 (1/1) |", report)
+        self.assertIn("| mock | low | drafting | current | 1 | unknown | unknown | 7 (1/1) |", report)
+
+    def test_fresh_report_rechecks_frozen_inputs_and_published_manifest(self):
+        self.fake_inference(lambda *_: completion())
+        plan = self.plan(MANUAL, manual=lambda *_: ("pass", "Audience headings present"))
+        results = Results(b.prepare(plan))
+        results.run(plan.jobs[0])
+        fixture_path = plan.run_dir / "fixtures" / "sample.json"
+        fixture = fixture_path.read_bytes()
+        manifest_path = plan.run_dir / "environment.json"
+        fixture_path.write_text("{}")
+        results.write_report()
+        with (plan.run_dir / "results.csv").open(newline="") as output:
+            row, = csv.DictReader(output)
+        self.assertEqual(row["status"], "invalid")
+        self.assertIn("Frozen case inputs", row["note"])
+        fixture_path.write_bytes(fixture)
+        manifest_path.unlink()
+        results.write_report()
+        with (plan.run_dir / "results.csv").open(newline="") as output:
+            row, = csv.DictReader(output)
+        self.assertEqual(json.loads(row["verdicts"]), {"overall": "unverified"})
+        self.assertIn("configuration is missing", row["note"])
+        self.assertNotIn("(environment.json)", (plan.run_dir / "report.md").read_text())
 
     def test_token_usage_distinguishes_zero_unknown_and_inconsistent_counts(self):
         self.assertEqual(token_usage({"input_tokens": 19, "cached_input_tokens": 0,

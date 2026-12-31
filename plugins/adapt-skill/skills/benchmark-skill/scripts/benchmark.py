@@ -909,6 +909,7 @@ class _Benchmark:
         result = {
             "attempt_id": uuid4().hex,
             "run_id": self._manifest["run_id"],
+            "manifest_sha256": digest(canonical(self._manifest)),
             "timeout": self._timeout,
             "case": job.case,
             "variant": job.variant,
