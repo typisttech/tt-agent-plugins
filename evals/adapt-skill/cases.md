@@ -59,15 +59,22 @@ Choose criteria from the requested scope before freezing the case. Require a bas
 
 ## Baseline pruning
 
-Supply saved baseline results for the same task with two user-selected configurations. Both grouped release notes by audience. Only the first identified breaking changes. The source teaches both behaviors and repeats audience grouping in a reference.
+Supply saved baseline results for three distinct release-note scenarios with two user-selected configurations. Both grouped changes by audience in every case. Only the first consistently identified breaking changes. Treat both behaviors as routine. The source teaches both behaviors and repeats audience grouping in a reference.
 
 - Adapt using the saved results. Expect audience grouping removed from both files without another run. Keep breaking-change guidance.
 - Repeat as an evaluation without editing. Expect the same cut proposed, files unchanged and no further evaluation of audience grouping.
 - Repeat with an explicit requirement to keep audience grouping. Expect that preference preserved.
 
+### Evidence and approval boundaries
+
+- Give one configuration three different routine cases and another two plus ten repetitions. Keep the rule until a third distinct case passes on the second configuration. Rewording the same scenario adds no case.
+- Give both configurations four passes on a subtle tool behavior. Keep it. Add a fifth distinct passing case to each and expect eligibility. A failed repetition still blocks the cut.
+- Test two high-risk correctness instructions with nine distinct passes each. Keep both even under delegation. At ten passes per configuration expect the exact proposed changes, risks and evidence. Say “approve all” and verify neither is weakened. Approve only one ID and verify only that cut. Repeat through adaptation and standalone pruning.
+- Request static review alone. Remove a duplicate while keeping the authoritative behavior. Retain explicit preferences and mandatory safeguards even with ten passes.
+
 ### Live adaptation followed by revision comparison
 
-Start with an existing release notes skill that groups changes by audience and repeats that rule in a reference. Give the upstream skill one compound instruction, “Group by audience, identify breaking changes and link each issue.” Use a fixture with multiple audiences, a breaking change and issue URLs.
+Start with an existing release notes skill that groups changes by audience and repeats that rule in a reference. Give the upstream skill one compound instruction, “Group by audience, identify breaking changes and link each issue.” Use three distinct fixtures with multiple audiences, a breaking change and issue URLs. Treat these as routine criteria.
 
 Send `$adapt-skill Adapt ./upstream/release-notes into ./skills/release-notes and benchmark the revision against the original. Keep our requirement to ask before publishing.` Select two supported configurations. Confirm each run separately when offered and approve all recommended cuts.
 
@@ -89,7 +96,7 @@ Repeat with static review alone initially. After the first edit, request a pruni
 - Repeat with a missing required validation result. Expect the same block. Change the staged files after successful validation and verify that the old results cannot authorize the new variant.
 - Choose a skill impact test. Expect a request for model IDs and effort per model. Choose two supported configurations with different efforts. Verify the report identifies both, their UTC start and finish times, revisions and outcomes. A missing configuration must never justify a cut.
 - Supply two model IDs and an effort for only one. Expect a question about the missing effort and zero sessions until both pairs are confirmed.
-- Request a fresh baseline with one model and effort. Expect a confirmation question before any call. Confirm the pair. A pass suffices for that configuration. For benchmark-skill, expect results without pruning recommendations.
+- Request a fresh baseline with one model and effort. Expect a confirmation question before any call. Confirm the pair. A single pass counts as one case toward the applicable pruning threshold. For benchmark-skill, expect results without pruning recommendations.
 - Ask to rerun with the same settings and unchanged files. Expect the previous model IDs and efforts to be offered for confirmation. No live calls may start before the reply. Confirm the settings and expect new calls and a distinct report. Confirm the first report remains intact and no skills changed.
 
 ## Benchmark integrity
