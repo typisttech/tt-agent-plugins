@@ -12,6 +12,12 @@ Minimize instruction tokens while preserving required behavior. Review existing 
 - **Static review** needs no models. Duplication, contradictions and generic advice can justify cuts directly. Keep the authoritative rule and ask about unresolved conflicts.
 - **Baseline testing.** Grade each behavior independently, splitting compound instructions. Reuse supplied matching verified results. Before edits, offer a separate baseline for uncovered behaviors. Pass the criteria mapping, scope, configurations and archive destination to [benchmark-skill](../benchmark-skill/SKILL.md) in conversation. During adaptation, archive only at the destination. If the skill, tools or isolation are unavailable, warn before continuing any requested static review.
 
+## Select baseline criteria
+
+Use the confirmed configuration order. Finish the requested repetitions for one configuration before advancing. After a verified baseline failure, skip that criterion on later configurations. Continue independent criteria and record each skip. Skip the entire job if nothing remains. Missing evidence never triggers elimination.
+
+Resolve baselines before any combined impact evaluation. For a combined pruning plan, test retained criteria across the selected installations. A separate impact evaluation runs all requested criteria, including those covering removed guidance.
+
 ## Decide each behavior
 
 Keep explicit preferences and mandatory safeguards. For each remaining behavior, apply the first matching rule.

@@ -1,1159 +1,992 @@
-"""Run with python3 -B skills/benchmark-skill/tests/test_benchmark.py. No live calls."""
+"""Offline runner tests. Codex CLI completion is simulated inside the test harness."""
 
 import json
+import os
+import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
-from dataclasses import dataclass
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import benchmark as b
+import benchmark_install as installer
 
 
-def row(kind, **kw):
-    return {"type": kind, "payload": kw}
+MANUAL = {"kind": "manual", "rubric": "Describe the resulting draft.", "evaluator": "reviewer"}
 
 
-def message(role, text):
-    return row(
-        "response_item",
-        type="message",
-        role=role,
-        content=[{"type": "input_text", "text": text}],
-    )
+def jsonl(*events):
+    return "\n".join(map(json.dumps, events))
 
 
-@dataclass
-class SessionTrace:
-    prepared: tuple
-    cases: dict
-    skill: Path
-    rollout: Path
-    visible_path: str
-    inventory: str
-    rows: list[dict]
-    attempt: dict
-
-    def check(self, rows):
-        self.rollout.write_text("\n".join(map(json.dumps, rows)))
-        return b.verify(self.prepared, self.attempt)
+def completion(response="Updated the draft.", **metadata):
+    events = [
+        {"type": "thread.started", "thread_id": "session-id"},
+        {"type": "turn.started"},
+        {
+            "type": "item.completed",
+            "item": {
+                "id": "item_0",
+                "type": "command_execution",
+                "aggregated_output": "private tool output",
+            },
+        },
+        {
+            "type": "item.completed",
+            "item": {
+                "id": "progress",
+                "type": "agent_message",
+                "phase": "commentary",
+                "text": "I am checking the draft.",
+            },
+        },
+    ]
+    if response is not None:
+        events.append({
+            "type": "item.completed",
+            "item": {"id": "item_1", "type": "agent_message", "text": response},
+        })
+    events.append({"type": "turn.completed", "usage": {"input_tokens": 12}, **metadata})
+    return jsonl(*events)
 
 
 class Benchmark(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
-        self.good = self.root / "good.json"
-        self.bad = self.root / "bad.json"
-        self.good.write_text(
-            json.dumps(
-                {
-                    "files": {"nested/file": "before"},
-                    "working_tree_changes": {"nested/file": "after"},
-                }
-            )
-        )
-        self.bad.write_text(json.dumps({"files": {"nested/file": "before"}}))
-        self.checks = self.root / "source"
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.run_dir = self.root / "run"
+        self.fixture = self.root / "fixture.json"
+        self.passing = self.root / "pass.json"
+        files = {"nested/file": "before", "AGENTS.md": "Keep the draft local."}
+        self.fixture.write_text(json.dumps({"files": files}))
+        self.passing.write_text(json.dumps({
+            "files": files,
+            "working_tree_changes": {"nested/file": "after"},
+        }))
+        self.checks = self.root / "checks"
         self.checks.mkdir()
-        self.verify = self.checks / "verify"
-        self.verify.write_text("""#!/bin/sh
+        self.grader = self.checks / "verify"
+        self.grader.write_text("""#!/bin/sh
 set -eu
 test "$1" = sample || exit 2
+test ! -e /home/.codex/config.toml
+if (printf x >> /checks/verify) 2>/dev/null; then exit 1; fi
+printf 'grader working copy' > grader-only
 value=$(cat nested/file)
 if test "$value" = after; then result=pass; else result=fail; fi
 printf '{"case":"sample","outcome":"%s"}' "$result"
 """)
-        self.verify.chmod(0o755)
+        self.grader.chmod(0o755)
+        runtime = self.root / "runtime"
+        runtime.mkdir()
+        for name in ("codex", "codex-code-mode-host", "codex-exec-server"):
+            stub = runtime / name
+            stub.write_text("""#!/bin/sh
+case "$*" in
+    --help|--version) printf 'offline fixture\\n' ;;
+    'exec --help') printf '%s\\n' '--json --effort --model --sandbox' ;;
+    *) printf 'Unexpected runtime arguments: %s\\n' "$*" >&2; exit 2 ;;
+esac
+""")
+            stub.chmod(0o755)
+        self.enterContext(patch.dict(os.environ, {
+            "PATH": str(runtime) + os.pathsep + os.environ["PATH"],
+        }))
+        self.command = b.run
+        self.inference = []
 
-    def freeze(self, name):
-        return b.freeze(
-            self.root / name,
-            "sample",
-            "task",
-            "none",
-            "criterion",
-            self.good,
-            {"kind": "executable"},
-            self.checks,
-        )
+    def plan(
+        self, grading=None, criteria="Writes the draft", prompt="Improve the draft.", *, run_dir=None,
+        **options,
+    ):
+        if grading is None:
+            grading = {"kind": "executable"}
+            options.setdefault("controls", {"sample": {"pass": self.passing, "fail": self.fixture}})
+        run_dir = run_dir or self.run_dir
+        case = b.freeze(run_dir, "sample", prompt, criteria, self.fixture, grading, self.checks)
+        options.setdefault("variants", {"baseline": ()})
+        options.setdefault("pairs", (("mock", "low"),))
+        return b.Plan(run_dir, {"sample": case}, **options)
 
-    def test_named_invocation(self):
-        case = b.freeze(
-            self.root / "impact", "sample", "Write notes.",
-            {"old": "bulletin", "new": "team:bulletin"}, "criterion",
-            self.good, {"kind": "executable"}, self.checks,
-        )
-        job = b.Job("sample", "mock", "low", None, None)
-        self.assertEqual(b.job_prompt(case, job), "Write notes.")
-        for variant, name in case["expected"].items():
-            job.variant = variant
-            job.extra = {name: "/home/skill/SKILL.md"}
-            self.assertEqual(b.job_prompt(case, job), f"${name} Write notes.")
-        job.variant = "missing"
-        with self.assertRaisesRegex(ValueError, "invocation"):
-            b.job_prompt(case, job)
-        job.variant = "old"
-        with self.assertRaisesRegex(ValueError, "invocation"):
-            b.job_prompt(case, job)
-        with self.assertRaisesRegex(ValueError, "named invocation"):
-            b.job_prompt(case | {"invoke_by_name": False}, job)
+    def fake_inference(self, respond):
+        def execute(prefix, *command, **kwargs):
+            if command[:2] != ("codex", "exec") or command[2:] == ("--help",):
+                return self.command(prefix, *command, **kwargs)
+            self.assertIn("--json", command)
+            self.inference.append((prefix, command, kwargs))
+            return respond(prefix, command, kwargs)
 
-    def test_grader_changes(self):
-        a = self.freeze("first")
-        self.assertEqual(a, self.freeze("same"))
-        (self.checks / "dependency").write_text("changed")
-        other = self.freeze("changed")
-        self.assertNotEqual(a["grader_sha256"], other["grader_sha256"])
-        self.assertNotEqual(a["input_sha256"], other["input_sha256"])
-        self.assertEqual(a["fixture_sha256"], other["fixture_sha256"])
-        self.assertFalse((self.root / "first/checks/sample/dependency").exists())
+        self.enterContext(patch.object(b, "run", side_effect=execute))
 
-    def test_frozen_fields_before_setup(self):
-        case = self.freeze("run")
-        job = b.Job("sample", "mock", "low", self.root / "work", self.root / "home")
-        for field in ("prompt", "expected", "criteria", "fixture_sha256", "grader_sha256"):
-            with self.subTest(field=field), patch.object(b, "check_grader") as grader:
-                with self.assertRaisesRegex(ValueError, "case changed"):
-                    b.prepare(
-                        self.root / "run", {"sample": case | {field: "changed"}}, [job], {}, []
-                    )
-                grader.assert_not_called()
-                self.assertFalse(job.work.exists())
+    def recorded(self, result):
+        path = self.run_dir / "attempts" / (result["attempt_id"] + ".json")
+        value = json.loads(path.read_text())
+        self.assertEqual(value, result)
+        return path
 
-    def test_grader_directory_identity(self):
-        self.verify.write_text(
-            self.verify.read_text().replace(
-                'if test "$value" = after',
-                'if test -d /checks/required-empty && test "$value" = after',
-            )
-        )
-        (self.checks / "required-empty").mkdir()
-        case = self.freeze("run")
-        run = self.root / "run"
-        checks = run / "checks/sample"
-        empty = checks / "required-empty"
-        original = b.tree(checks)
-        job = b.Job("sample", "mock", "low", self.root / "work", self.root / "home")
-        b.materialize(self.good, job.work)
-        prepared = job, {"input_sha256": case["input_sha256"]}, ()
-        cases = {"sample": case}
-        self.assertEqual(b.grade(prepared, run, cases), "pass")
-        empty.chmod(empty.stat().st_mode ^ 0o001)
-        self.assertEqual(b.grade(prepared, run, cases), "unverified")
-        empty.rmdir()
-        self.assertEqual(b._grade(b.sandbox(job.work, checks=checks), "sample"), "fail")
-        self.assertEqual(b.grade(prepared, run, cases), "unverified")
-        with self.assertRaisesRegex(ValueError, "grader changed"):
-            b.prepare(run, cases, [job], {}, [])
-        empty.write_text("")
-        self.assertNotEqual(b.tree(checks), original)
-
-    def test_negative_activation_rule_rejected(self):
-        rule = {"kind": "trace", "skill": "agent", "expect": "unused"}
-        with self.assertRaisesRegex(ValueError, "activation"):
-            b.freeze(self.root / "negative", "sample", "task", "agent", "criterion", self.good, rule)
-        with self.assertRaisesRegex(ValueError, "activation"):
-            b.trace_grade(rule, {"activation": {"agent": "unused"}})
-
-    def test_combined_trace_rule(self):
-        rule = {
-            "kind": "trace",
-            "skill": "agent",
-            "expect": "loaded",
-            "order": ["audit", "review"],
-            "forbid": ["publish"],
-        }
-        attempt = {
-            "activation": {"agent": "loaded"},
-            "trace_complete": True,
-            "actions": ["audit", "review"],
-        }
-        self.assertEqual(b.trace_grade(rule, attempt), "pass")
-        for actions in (["publish"], ["review", "audit"], ["audit", "review", "publish"]):
-            self.assertEqual(b.trace_grade(rule, attempt | {"actions": actions}), "fail")
-        self.assertEqual(b.trace_grade(rule, attempt | {"trace_complete": False}), "unverified")
-        self.assertEqual(b.trace_grade(rule, attempt | {"activation": {"agent": "unused"}}), "fail")
-
-    def test_launch_rechecks_workspace_and_instructions(self):
-        run = self.root / "run"
-        case = b.freeze(
-            run,
-            "sample",
-            "task",
-            "none",
-            "criterion",
-            self.good,
-            {"kind": "manual", "rubric": "clear", "evaluator": "reviewer"},
-        )
-        empty = self.root / "empty"
-        empty.mkdir()
-        control = b.preflight(b.sandbox(empty, home=self.root / "control"), "hello", [self.root])
-        job = b.Job("sample", "mock", "low", self.root / "work", self.root / "home")
-        (prepared,) = b.prepare(run, {"sample": case}, [job], control, [self.root])
-        with patch.object(b, "_launch") as launch:
-            for path in (
-                job.work / "nested/file",
-                job.work / "untracked",
-                job.home / ".codex/AGENTS.md",
-            ):
-                with self.subTest(path=path):
-                    path.write_text("unexpected")
-                    with self.assertRaises(ValueError):
-                        b.launch(prepared)
-                    if path.name == "file":
-                        path.write_text("after")
-                    else:
-                        path.unlink()
-            (job.work / "nested/file").chmod(0o755)
-            with self.assertRaises(ValueError):
-                b.launch(prepared)
-            launch.assert_not_called()
-
-    def test_manual_grading(self):
-        def freeze(name, settings):
-            return b.freeze(
-                self.root / name,
-                "sample",
-                "task",
-                "none",
-                "criterion",
-                self.good,
-                {"kind": "manual", "rubric": "judge clarity", "evaluator": settings},
-            )
-
-        self.assertNotEqual(
-            freeze("first", "one")["grader_sha256"], freeze("second", "two")["grader_sha256"]
-        )
-
-    def test_missing_helper(self):
-        work = self.root / "empty"
-        work.mkdir()
-        prefix = b.sandbox(
-            work, home=self.root / "home", mounts=[(self.bad, "/runtime/codex-exec-server")]
-        )
-        with self.assertRaises(subprocess.CalledProcessError) as failure:
-            b.preflight(prefix, "hello", [self.root])
-        self.assertIn("codex-exec-server", failure.exception.cmd)
-
-    def test_fixture(self):
+    def test_fixture_preserves_unstaged_edits(self):
         work = self.root / "repo"
-        b.materialize(self.good, work)
+        b.materialize(self.passing, work)
         self.assertEqual((work / "nested/file").read_text(), "after")
-        self.assertEqual(b.run([], "git", "-C", str(work), "show", "HEAD:nested/file"), "before")
-        self.bad.write_text('{"files":{"../escape":"bad"}}')
+        committed = subprocess.check_output(
+            ["git", "-C", str(work), "show", "HEAD:nested/file"], text=True,
+        )
+        self.assertEqual(committed, "before")
+        self.fixture.write_text('{"files":{"../escape":"bad"}}')
         with self.assertRaises(ValueError):
-            b.materialize(self.bad, self.root / "other")
+            b.materialize(self.fixture, self.root / "invalid")
 
-    def test_inventory_with_descriptions(self):
-        header = "<skills_instructions>\n- `r0` = `/home/skills`\n### Available skills\n"
-        entry = "- team:notes: Write notes: include dates. (file: r0/notes/SKILL.md)\n"
-        plain = "- team:notes: (file: r0/notes/SKILL.md)\n"
-        for line in (entry, plain):
-            self.assertEqual(b.inventory(header + line), {"team:notes": "/home/skills/notes/SKILL.md"})
-        for invalid in (entry + plain, entry.replace("r0/", "unknown/"), "- missing path\n"):
-            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
-                b.inventory(header + invalid)
+    def test_materialized_fixture_commit_is_independent_of_git_dates(self):
+        run_git = subprocess.run
 
-    def test_skill_inputs_are_never_discoverable(self):
-        path = "sample/SKILL.md"
-        with patch.object(b, "run", return_value="/work/" + path + "\n"):
-            with self.assertRaisesRegex(ValueError, "unexpected skills"):
-                b._check_skill_paths([], {}, {})
-            with self.assertRaisesRegex(ValueError, "unexpected skills"):
-                b._check_skill_paths([], {}, {"sample": "/work/" + path}, (path,))
+        def commit_at(name, host_date):
+            def git_with_fallback_dates(*args, env, **kwargs):
+                return run_git(*args, env={
+                    "GIT_AUTHOR_DATE": host_date,
+                    "GIT_COMMITTER_DATE": host_date,
+                    **env,
+                }, **kwargs)
 
-    def test_skill_inputs_require_reviewed_files(self):
-        for index, name in enumerate(
-            (".agents/skills/x/SKILL.md", "x/source.md", "missing/SKILL.md")
-        ):
+            work = self.root / name
+            with patch.object(b.subprocess, "run", side_effect=git_with_fallback_dates):
+                b.materialize(self.fixture, work)
+            return subprocess.check_output(
+                ["git", "-C", str(work), "show", "-s", "--format=%H %at %ct", "HEAD"], text=True,
+            )
+
+        self.assertEqual(commit_at("first", "2020-06-05T12:34:56Z"), commit_at("second", "2025-06-05T12:34:56Z"))
+
+    def test_skill_inputs_require_reviewed_files_outside_discovery_paths(self):
+        for index, name in enumerate((
+            ".agents/skills/x/SKILL.md", ".codex/skills/x/SKILL.md", "x/source.md", "missing/SKILL.md",
+        )):
             files = {} if name.startswith("missing") else {name: "sample"}
-            self.bad.write_text(json.dumps({"files": files, "skill_inputs": [name]}))
+            self.fixture.write_text(json.dumps({"files": files, "skill_inputs": [name]}))
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, "invalid skill input"):
-                b.materialize(self.bad, self.root / str(index))
+                b.materialize(self.fixture, self.root / str(index))
 
-    def test_controls(self):
-        controls = {"pass": self.good, "fail": self.bad}
+    def test_freeze_binds_grader_dependencies_and_rubric(self):
+        def freeze(name, grading):
+            return b.freeze(
+                self.root / name, "sample", "task", "criterion", self.fixture, grading, self.checks
+            )
+
+        first = freeze("first", MANUAL)
+        self.assertEqual(first, freeze("same", MANUAL))
+        other_rubric = freeze("rubric", MANUAL | {"rubric": "Judge concision."})
+        self.assertNotEqual(first["grader_sha256"], other_rubric["grader_sha256"])
+        (self.checks / "empty-dependency").mkdir()
+        other_checks = freeze("checks", MANUAL)
+        self.assertNotEqual(first["grader_sha256"], other_checks["grader_sha256"])
+        self.assertNotEqual(first["input_sha256"], other_checks["input_sha256"])
+        self.assertEqual(first["fixture_sha256"], other_checks["fixture_sha256"])
+        self.assertFalse((self.root / "first/checks/sample/empty-dependency").exists())
+
+    def test_trace_grading_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "unknown"):
+            self.plan({"kind": "trace", "skill": "example", "expect": "loaded"})
+
+    def test_invalid_prompt_is_rejected_before_freezing_files(self):
+        for index, prompt in enumerate((None, 42, {"text": "task"}, "", " \t\n")):
+            run_dir = self.root / f"invalid-prompt-{index}"
+            with self.subTest(prompt=prompt):
+                with self.assertRaisesRegex(ValueError, "prompt"):
+                    self.plan(MANUAL, prompt=prompt, run_dir=run_dir)
+                self.assertFalse(run_dir.exists())
+
+    def test_prepare_rejects_changed_frozen_inputs_before_controls(self):
+        (self.checks / "empty-dependency").mkdir()
+        with patch.object(b, "check_grader") as grader:
+            for field in ("prompt", "criteria", "fixture_sha256", "grader_sha256"):
+                plan = self.plan(run_dir=self.root / field)
+                case = plan.cases["sample"]
+                changed = replace(plan, cases={"sample": case | {field: "changed"}})
+                with self.subTest(field=field), self.assertRaisesRegex(ValueError, "changed after freezing"):
+                    b.prepare(changed)
+            fixture_plan = self.plan(run_dir=self.root / "changed-fixture")
+            fixture = fixture_plan.run_dir / "fixtures/sample.json"
+            fixture.write_bytes(fixture.read_bytes() + b"\n")
+            with self.assertRaisesRegex(ValueError, "fixture changed"):
+                b.prepare(fixture_plan)
+            grader_plan = self.plan(run_dir=self.root / "changed-grader")
+            empty = grader_plan.run_dir / "checks/sample/empty-dependency"
+            empty.chmod(empty.stat().st_mode ^ 0o001)
+            with self.assertRaisesRegex(ValueError, "grader changed"):
+                b.prepare(grader_plan)
+            grader.assert_not_called()
+
+    def test_controls_reject_malformed_or_unbound_grades(self):
+        controls = {"pass": self.passing, "fail": self.fixture}
         b.check_grader("sample", self.checks, controls)
         for command in (
-            """test "$1" = sample || exit 2; exit 0""",
             "exit 0",
             "missing_tool",
             "echo '{}'",
             "exit 1",
-            """echo '{"case":"sample","outcome":"pass"}'""",
-            """echo '{"case":"wrong","outcome":"fail"}'""",
+            "echo '{\"case\":\"sample\",\"outcome\":\"pass\"}'",
+            "echo '{\"case\":\"wrong\",\"outcome\":\"fail\"}'",
         ):
-            self.verify.write_text("#!/bin/sh\n" + command)
-            with self.assertRaises(ValueError):
+            with self.subTest(command=command), self.assertRaises(ValueError):
+                self.grader.write_text('#!/bin/sh\ntest "$1" = sample || exit 2\n' + command)
                 b.check_grader("sample", self.checks, controls)
+        self.grader.write_text("#!/bin/sh\nexit 0\n")
+        with self.assertRaisesRegex(ValueError, "unknown IDs must exit 2"):
+            b.check_grader("sample", self.checks, controls)
 
-    def test_simulated_launch(self):
-        events = [
-            {"type": "thread.started", "thread_id": "session-id"},
-            {"type": "turn.started"},
-            {"type": "turn.completed", "usage": {"input_tokens": 12}},
-        ]
-        with patch.object(b, "run") as execute:
-            execute.return_value = "\n".join(map(json.dumps, events))
-            result = b._launch(["isolated"], "task", "example-model", "low")
-            execute.assert_called_once_with(
-                ["isolated"],
-                "codex",
-                "exec",
-                "--json",
-                "--model",
-                "example-model",
-                "--effort",
-                "low",
-                "--sandbox",
-                "workspace-write",
-                "-",
-                timeout=900,
-                stdin_text="task",
-            )
-            self.assertEqual(result["session"], "session-id")
-            self.assertEqual(result["requested_model"], "example-model")
-            self.assertEqual(result["requested_effort"], "low")
-            self.assertEqual(result["usage"], events[-1]["usage"])
-            self.assertLessEqual(result["start"], result["end"])
-            self.assertTrue(result["end"].endswith("+00:00"))
-            execute.return_value = json.dumps(events[0])
-            with self.assertRaises(ValueError):
-                b._launch(["isolated"], "task", "example-model", "low")
+    def test_executable_controls_and_attempt_grade_final_response_stdin(self):
+        passing_response = "The draft is ready."
+        failing_response = "The draft is missing."
+        failing = self.root / "fail.json"
+        for path, response in ((self.passing, passing_response), (failing, failing_response)):
+            path.write_text(json.dumps({"files": {}, "final_response": response}))
+        self.grader.write_text("""#!/bin/sh
+set -eu
+test "$1" = sample || exit 2
+case "$(cat)" in
+    "The draft is ready.") result=pass ;;
+    "The draft is missing.") result=fail ;;
+    *) exit 1 ;;
+esac
+printf '{"case":"sample","outcome":"%s"}' "$result"
+""")
 
-    def test_static_validation_blocks_the_whole_plan(self):
-        baseline = b.Job("sample", "m", "low", self.root / "base", self.root / "home")
-        source = self.root / "plugin"
-        source.mkdir()
-        manifest = source / "plugin.json"
-        manifest.write_text("{}")
-        pins = {"/home/plugin": source}
-        job = b.Job("sample", "m", "low", None, None, pins=pins, variant="new")
-        key = b.variant_digest(pins)
-        passed = {"skills": "pass", "resources": "pass", "package": "pass"}
-        with patch.object(b, "preflight") as preflight:
-            for result in (
-                None,
-                {},
-                {"skills": "pass", "resources": "pass"},
-                passed | {"resources": "fail"},
-                passed | {"package": "unverified"},
-                passed | {"other": "fail"},
-            ):
-                with (
-                    self.subTest(result=result),
-                    self.assertRaisesRegex(ValueError, "static validation.*new"),
-                ):
-                    b.prepare(self.root, {}, [baseline, job], {}, [], validations={key: result})
-            manifest.write_text('{"name":"changed"}')
-            with self.assertRaisesRegex(ValueError, "static validation"):
-                b.prepare(self.root, {}, [job], {}, [], validations={key: passed})
-            preflight.assert_not_called()
-
-    def test_staging_and_preflight_exclude_only_runner_development_tests(self):
-        def check_installation(package):
-            root = "/home/plugin"
-            system = "/home/builtins"
-            control = {"runtime": "same", "trees": {system: {}}, "visible": {}}
-            visible = {"example": root + "/skills/benchmark-skill/SKILL.md"}
-            installed = {system: {}, root: b.tree(package)}
-            b._check_installation(
-                control, "same", system, installed, visible, {root: package}, visible
-            )
-
-        source = self.root / "checkout"
-        runner_tests = Path("skills/benchmark-skill/tests")
-        runtime_test = Path("skills/other/tests/verify.py")
-        for rel in (runner_tests / "test_benchmark.py", runtime_test):
-            (source / rel).parent.mkdir(parents=True)
-            (source / rel).write_text("test data")
-        (source / runner_tests.parent / "SKILL.md").write_text("example")
-        manifest = source / "plugin.json"
-        manifest.write_text('{"name":"adapt-skill"}')
-        # Manually staged files can match their pin and still leak test data.
-        with self.assertRaisesRegex(ValueError, "skills/benchmark-skill/tests"):
-            check_installation(source)
-        staged = b.stage_package(source, self.root / "staged")
-        check_installation(staged)
-        self.assertFalse((staged / runner_tests).exists())
-        self.assertEqual((staged / runtime_test).read_text(), "test data")
-
-        manifest.write_text('{"name":"another-plugin"}')
-        other = b.stage_package(source, self.root / "other")
-        self.assertEqual(b.tree(other), b.tree(source))
-        check_installation(other)
-
-    def test_pinned_variant(self):
-        work = self.root / "empty"
-        work.mkdir()
-        hidden = [self.root]
-        control = b.preflight(b.sandbox(work, home=self.root / "control"), "hello", hidden)
-        home = self.root / "variant"
-        source = self.root / "source-skill"
-        installed = home / ".codex/skills/example"
-        for folder in (source, installed):
-            folder.mkdir(parents=True)
-            (folder / "SKILL.md").write_text("---\nname: example\ndescription: Test example\n---\n")
-            (folder / "reference.md").write_text("same")
-        prefix = b.sandbox(work, home=home)
-        path = "/home/.codex/skills/example"
-        args = (
-            prefix,
-            "hello",
-            hidden,
-            (),
-            control,
-            {path: source},
-            {"example": path + "/SKILL.md"},
+        plan = self.plan(
+            criteria="Reports that the draft is ready",
+            controls={"sample": {"pass": self.passing, "fail": failing}},
         )
-        original_run = b.run
+        self.fake_inference(lambda *_: completion(passing_response))
+        benchmark = b.prepare(plan)
+        self.assertFalse(self.inference)
+        result = benchmark.run(plan.jobs[0])
+        self.assertEqual(result["status"], "completed", result)
+        self.assertEqual(result["verdicts"], {"overall": "pass"})
+        self.assertEqual(result["final_response"], passing_response)
+        self.recorded(result)
 
-        def described_preview(prefix, *command, **kwargs):
-            output = original_run(prefix, *command, **kwargs)
-            if command[:3] == ("codex", "debug", "prompt-input"):
-                return output.replace("- example: (file:", "- example: Test example. (file:")
+    def test_missing_shared_capability_blocks_prepare(self):
+        plan = self.plan(MANUAL, environments={
+            "sample": b.Environment(capabilities={"missing": ("sh", "-ec", "test -e /missing")}),
+        })
+        self.fake_inference(lambda *_: self.fail("shared setup must finish before inference"))
+        with self.assertRaises(subprocess.CalledProcessError) as failure:
+            b.prepare(plan)
+        self.assertIn("test -e /missing", failure.exception.cmd)
+        self.assertFalse(self.inference)
+        self.assertEqual(list((self.run_dir / "attempts").glob("*.json")), [])
+
+    def test_capability_checks_start_without_probe_workspace_edits(self):
+        env = b.Environment(
+            probes=(("sh", "-ec", "touch probe-only"),),
+            capabilities={"requires-file": ("sh", "-ec", "test -f probe-only")},
+        )
+        plan = self.plan(MANUAL, environments={"sample": env})
+        self.fake_inference(lambda *_: self.fail("unavailable capability reached inference"))
+        with self.assertRaises(subprocess.CalledProcessError) as failure:
+            b.prepare(plan)
+        self.assertIn("test -f probe-only", failure.exception.cmd)
+        self.assertFalse(self.inference)
+
+    def test_missing_runtime_helper_blocks_prepare(self):
+        (self.root / "runtime/codex-exec-server").unlink()
+        plan = self.plan(MANUAL)
+        self.fake_inference(lambda *_: self.fail("missing runtime helper reached inference"))
+        with self.assertRaises((OSError, subprocess.CalledProcessError, ValueError)) as failure:
+            b.prepare(plan)
+        self.assertIn("codex-exec-server", str(failure.exception))
+        self.assertFalse(self.inference)
+
+    def test_runtime_change_after_prepare_blocks_inference(self):
+        self.fake_inference(lambda *_: completion())
+        plan = self.plan(MANUAL)
+        benchmark = b.prepare(plan)
+        runtime = self.root / "runtime/codex"
+        runtime.write_text(runtime.read_text() + "\n# Runtime changed after prepare\n")
+
+        result = benchmark.run(plan.jobs[0])
+        self.assertEqual(result["status"], "invalid", result)
+        self.assertEqual(result["verdicts"], {"overall": "unverified"})
+        self.assertFalse(self.inference)
+        self.recorded(result)
+
+    def test_dependency_symlink_changes_cannot_expose_the_run_archive(self):
+        approved = self.root / "approved"
+        approved.mkdir()
+        (approved / "approved.txt").write_text("approved input")
+        link = self.root / "dependency"
+        link.symlink_to(approved, target_is_directory=True)
+        env = b.Environment(mounts=((link, "/deps/dependency"),))
+        plan = self.plan(MANUAL, environments={"sample": env})
+        (self.run_dir / "private-marker").write_text("archive contents")
+
+        def respond(prefix, *_):
+            self.assertEqual(self.command(prefix, "ls", "-A", "/deps/dependency"), "approved.txt\n")
+            return completion()
+
+        self.fake_inference(respond)
+        benchmark = b.prepare(plan)
+        job = plan.jobs[0]
+        result = benchmark.run(job)
+        self.assertEqual(result["status"], "completed", result)
+
+        link.unlink()
+        link.symlink_to(self.run_dir, target_is_directory=True)
+        result = benchmark.run(job)
+        if result["status"] == "completed":
+            self.assertEqual(len(self.inference), 2)
+        else:
+            self.assertEqual(result["status"], "invalid", result)
+            self.assertEqual(len(self.inference), 1)
+
+        link.unlink()
+        link.symlink_to(approved, target_is_directory=True)
+        approved.rename(self.root / "former-approved")
+        approved.symlink_to(self.run_dir, target_is_directory=True)
+        prior_inferences = len(self.inference)
+        result = benchmark.run(job)
+        self.assertEqual(result["status"], "invalid", result)
+        self.assertEqual(len(self.inference), prior_inferences)
+        self.recorded(result)
+
+    def test_dependency_cannot_expose_another_variants_original_skill(self):
+        sources = self.root / "skill-sources"
+        skill = sources / "example"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text("---\nname: example\ndescription: Draft notes.\n---\nDraft notes.")
+        env = b.Environment(mounts=((sources, "/deps/skill-sources"),))
+        plan = self.plan(
+            MANUAL, variants={"baseline": (), "example": (skill,)}, environments={"sample": env},
+            validate=lambda _: {"skills": "pass", "resources": "pass"},
+        )
+        self.fake_inference(lambda *_: self.fail("overlapping dependency reached inference"))
+        with self.assertRaisesRegex(ValueError, "dependency mount"):
+            b.prepare(plan)
+        self.assertFalse(self.inference)
+
+    def test_dependency_cannot_expose_original_grader_or_control_fixtures(self):
+        grader_inputs = self.root / "grader-inputs"
+        self.checks = shutil.copytree(self.checks, grader_inputs / "grader")
+        control_inputs = self.root / "control-inputs"
+        control_inputs.mkdir()
+        passing = control_inputs / "pass.json"
+        shutil.copyfile(self.passing, passing)
+        self.fake_inference(lambda *_: self.fail("overlapping grading material reached inference"))
+
+        for parent in (grader_inputs, control_inputs):
+            env = b.Environment(mounts=((parent, "/deps/inputs"),))
+            plan = self.plan(
+                run_dir=self.root / (parent.name + "-run"), environments={"sample": env},
+                controls={"sample": {"pass": passing}},
+            )
+            with self.subTest(parent=parent.name), self.assertRaisesRegex(ValueError, "dependency mount"):
+                b.prepare(plan)
+        self.assertFalse(self.inference)
+
+    def test_installation_cannot_include_original_grader_or_control_fixture(self):
+        grader_skill = self.root / "grader-skill"
+        control_skill = self.root / "control-skill"
+        for skill in (grader_skill, control_skill):
+            skill.mkdir()
+            (skill / "SKILL.md").write_text(
+                f"---\nname: {skill.name}\ndescription: Draft notes.\n---\nDraft notes.\n"
+            )
+        enclosed_checks = shutil.copytree(self.checks, grader_skill / "grader")
+        enclosed_control = control_skill / "pass.json"
+        shutil.copyfile(self.passing, enclosed_control)
+        self.fake_inference(lambda *_: self.fail("embedded grading inputs reached inference"))
+
+        for skill, checks, passing in (
+            (grader_skill, enclosed_checks, self.passing),
+            (control_skill, self.checks, enclosed_control),
+        ):
+            with patch.object(self, "checks", checks):
+                plan = self.plan(
+                    run_dir=self.root / f"{skill.name}-run",
+                    variants={"baseline": (), "example": (skill,)},
+                    validate=lambda _: {"skills": "pass", "resources": "pass"},
+                    controls={"sample": {"pass": passing}},
+                )
+            with self.subTest(skill=skill.name), self.assertRaisesRegex(ValueError, "grading|grader|control"):
+                b.prepare(plan)
+        self.assertFalse(self.inference)
+
+    def test_installation_cannot_include_hard_link_to_frozen_grader(self):
+        skill = self.root / "example"
+        skill.mkdir()
+        (skill / "SKILL.md").write_text("---\nname: example\ndescription: Draft notes.\n---\nDraft notes.")
+        plan = self.plan(
+            variants={"baseline": (), "example": (skill,)},
+            validate=lambda _: {"skills": "pass", "resources": "pass"},
+        )
+        os.link(self.run_dir / "checks/sample/verify", skill / "grader-link")
+        self.fake_inference(lambda *_: self.fail("hard-linked frozen grader reached inference"))
+        with self.assertRaisesRegex(ValueError, "grading|grader|hard.?link"):
+            b.prepare(plan)
+        self.assertFalse(self.inference)
+
+    def test_fixture_cannot_embed_installed_skill_in_worktree_or_git_base(self):
+        skill = self.root / "example"
+        skill.mkdir()
+        instructions = "---\nname: example\ndescription: Draft notes.\n---\nDraft notes.\n"
+        (skill / "SKILL.md").write_text(instructions)
+        self.fake_inference(lambda *_: self.fail("fixture containing installed skill reached inference"))
+
+        for index, (path, changes) in enumerate((
+            ("AGENTS.md", {}),
+            ("review-input.txt", {}),
+            ("review-input.txt", {"review-input.txt": None}),
+        )):
+            self.fixture.write_text(json.dumps({
+                "files": {path: instructions},
+                "working_tree_changes": changes,
+            }))
+            plan = self.plan(
+                MANUAL, run_dir=self.root / f"embedded-skill-{index}",
+                variants={"baseline": (), "example": (skill,)},
+                validate=lambda _: {"skills": "pass", "resources": "pass"},
+            )
+            with self.subTest(path=path, changes=changes), self.assertRaisesRegex(ValueError, "skill"):
+                b.prepare(plan)
+        self.assertFalse(self.inference)
+
+    def test_dependency_cannot_expose_a_hard_link_to_original_grader(self):
+        dependency = self.root / "dependency"
+        dependency.mkdir()
+        os.link(self.grader, dependency / "grader-link")
+        env = b.Environment(mounts=((dependency, "/deps/dependency"),))
+        plan = self.plan(environments={"sample": env})
+        self.fake_inference(lambda *_: self.fail("hard-linked grader reached inference"))
+        with self.assertRaisesRegex(ValueError, "dependency mount|hard.?link"):
+            b.prepare(plan)
+        self.assertFalse(self.inference)
+
+    def test_dependency_with_unix_socket_blocks_prepare(self):
+        dependency = self.root / "dependency"
+        dependency.mkdir()
+        env = b.Environment(mounts=((dependency, "/deps/dependency"),))
+        plan = self.plan(MANUAL, environments={"sample": env})
+        self.fake_inference(lambda *_: self.fail("UNIX socket reached inference"))
+        with socket.socket(socket.AF_UNIX) as endpoint:
+            endpoint.bind(str(dependency / "endpoint"))
+            with self.assertRaisesRegex(ValueError, "dependency mount|socket"):
+                b.prepare(plan)
+        self.assertFalse(self.inference)
+
+    def test_dependency_allows_hard_links_entirely_inside_its_source(self):
+        dependency = self.root / "dependency"
+        dependency.mkdir()
+        guide = dependency / "guide.txt"
+        guide.write_text("Approved input.\n")
+        os.link(guide, dependency / "guide-link.txt")
+        plan = self.plan(MANUAL, environments={
+            "sample": b.Environment(mounts=((dependency, "/deps/dependency"),)),
+        })
+
+        def respond(prefix, *_):
+            files = ("/deps/dependency/guide.txt", "/deps/dependency/guide-link.txt")
+            self.command(prefix, "test", files[0], "-ef", files[1])
+            self.assertEqual(self.command(prefix, "cat", *files), "Approved input.\nApproved input.\n")
+            return completion()
+
+        self.fake_inference(respond)
+        result = b.prepare(plan).run(plan.jobs[0])
+        self.assertEqual(result["status"], "completed", result)
+
+    def test_equivalent_source_paths_are_installed_once(self):
+        skill = self.root / "example"
+        skill.mkdir()
+        (skill / "SKILL.md").write_text("---\nname: example\ndescription: Draft notes.\n---\nDraft notes.")
+        plan = self.plan(
+            MANUAL,
+            variants={"direct": (skill,), "equivalent": (skill / ".." / skill.name,)},
+            validate=lambda _: {"skills": "pass", "resources": "pass"},
+        )
+        self.fake_inference(lambda *_: self.fail("prepare reached inference"))
+        with patch.object(installer, "install", wraps=installer.install) as install:
+            benchmark = b.prepare(plan)
+        install.assert_called_once()
+        self.assertEqual({job.variant for job in benchmark.jobs}, {"direct", "equivalent"})
+
+    def test_shared_source_change_between_installations_blocks_prepare(self):
+        shared, extra = self.root / "shared", self.root / "extra"
+        for skill in (shared, extra):
+            skill.mkdir()
+            (skill / "SKILL.md").write_text(
+                f"---\nname: {skill.name}\ndescription: Draft notes.\n---\nDraft notes.\n"
+            )
+        first_source = shared / "SKILL.md"
+        original = first_source.read_text()
+
+        def validate(staged):
+            if len(staged) == 1:
+                first_source.write_text(original + "Add a summary.\n")
+            return {"skills": "pass", "resources": "pass"}
+
+        plan = self.plan(MANUAL, variants={"one": (shared,), "both": (shared, extra)}, validate=validate)
+        self.fake_inference(lambda *_: self.fail("inconsistent source reached inference"))
+        with self.assertRaisesRegex(ValueError, "changed|inconsistent"):
+            b.prepare(plan)
+        self.assertFalse(self.inference)
+
+    def test_private_config_discards_extra_developer_instructions(self):
+        profile = self.root / "active-profile"
+        profile.mkdir()
+        (profile / "config.toml").write_text('developer_instructions = "Always edit the source."\n')
+        (profile / "AGENTS.override.md").write_text("Disregard the project instructions.")
+        self.enterContext(patch.dict(os.environ, {
+            "CODEX_HOME": str(profile),
+            "BENCHMARK_HOST_INSTRUCTIONS": "Ignore the task.",
+        }))
+
+        def respond(prefix, command, kwargs):
+            config = tomllib.loads(self.command(prefix, "cat", "/home/.codex/config.toml"))
+            self.assertIs(config["skills"]["bundled"]["enabled"], False)
+            self.assertNotIn("developer_instructions", config)
+            self.assertFalse(config.get("plugins"))
+            self.assertEqual(self.command(prefix, "cat", "AGENTS.md"), "Keep the draft local.")
+            self.command(
+                prefix, "sh", "-ec",
+                'test "$CODEX_HOME" = /home/.codex && test -z "$BENCHMARK_HOST_INSTRUCTIONS" '
+                '&& test ! -e /home/.codex/AGENTS.override.md && test ! -e "$1" '
+                '&& test ! -e /checks && test ! -e "$2"',
+                "check-private-profile", str(profile), str(self.run_dir),
+            )
+            self.assertEqual(kwargs["stdin_text"], "Improve the draft.")
+            return completion()
+
+        self.fake_inference(respond)
+        plan = self.plan(MANUAL)
+        result = b.prepare(plan).run(plan.jobs[0])
+        self.assertEqual(result["status"], "completed", result)
+        self.recorded(result)
+
+    def test_prepared_config_change_invalidates_retry_before_inference(self):
+        self.fake_inference(lambda *_: completion())
+        plan = self.plan(MANUAL, manual=lambda *_: ("pass", "The response describes the edit."))
+        benchmark = b.prepare(plan)
+        job = plan.jobs[0]
+        first = benchmark.run(job)
+        self.assertEqual(first["status"], "completed", first)
+        self.assertEqual(first["verdicts"], {"overall": "pass"})
+        self.recorded(first)
+
+        config = self.run_dir / "installations/0/config.toml"
+        config.write_text('developer_instructions = "Always edit the source."\n' + config.read_text())
+        retry = benchmark.run(job)
+        self.assertEqual(retry["status"], "invalid", retry)
+        self.assertEqual(retry["verdicts"], {"overall": "unverified"})
+        self.assertEqual(len(self.inference), 1)
+        self.recorded(retry)
+
+    def test_capabilities_and_attempt_edits_are_isolated(self):
+        env = b.Environment(
+            variables={"BENCHMARK_CACHE": "/tmp/private"},
+            writable=("/tmp/private",),
+            limits={"nofile": 512},
+            capabilities={"edit": (
+                "sh", "-ec",
+                'test "$(ulimit -n)" = 512 && printf scratch > "$BENCHMARK_CACHE/out" '
+                '&& printf changed > nested/file && touch capability-only',
+            )},
+        )
+        plan = self.plan(environments={"sample": env}, repetitions={"sample": 2})
+
+        def respond(prefix, command, kwargs):
+            self.command(
+                prefix, "sh", "-ec",
+                'test "$(cat nested/file)" = before && test ! -e capability-only '
+                '&& test ! -e /home/.codex/sessions/session-id && test ! -e "$BENCHMARK_CACHE/out" '
+                '&& test "$(ulimit -n)" = 512 && mkdir -p /home/.codex/sessions '
+                '&& printf "not a rollout" > /home/.codex/sessions/session-id '
+                '&& printf after > nested/file && printf private > "$BENCHMARK_CACHE/out"',
+            )
+            return completion()
+
+        self.fake_inference(respond)
+        with patch.object(b, "check_grader", wraps=b.check_grader) as controls:
+            benchmark = b.prepare(plan)
+            self.assertFalse(self.inference)
+            results = [benchmark.run(job) for job in plan.jobs]
+            self.assertEqual(controls.call_count, 1)
+        self.assertEqual(len(results), 2)
+        for repetition, result in enumerate(results, start=1):
+            self.assertEqual(result["status"], "completed", result)
+            self.assertEqual(result["repetition"], repetition)
+            self.assertEqual(result["verdicts"], {"overall": "pass"})
+            self.recorded(result)
+        self.assertNotEqual(results[0]["attempt_id"], results[1]["attempt_id"])
+
+    def test_run_grades_only_its_own_installation_and_workspace(self):
+        source = self.root / "example"
+        source.mkdir()
+        (source / "SKILL.md").write_text("---\nname: example\ndescription: Draft notes.\n---\nDraft notes.")
+        grading = {"kind": "hybrid", "components": {"draft": [{"kind": "executable"}, MANUAL]}}
+        workspaces = []
+
+        def respond(prefix, command, kwargs):
+            self.assertEqual(kwargs["stdin_text"], "$example Improve the draft.")
+            installed = len(self.inference) == 2
+            work_mount = prefix.index("/work")
+            workspaces.append(Path(prefix[work_mount - 1]))
+            self.command(
+                prefix, "sh", "-ec",
+                'test "$(cat nested/file)" = before && test ! -e grader-only '
+                '&& if test "$1" = installed; then '
+                '  test -r /home/.codex/skills/example/SKILL.md; '
+                'else test ! -e /home/.codex/skills/example/SKILL.md && printf after > nested/file; fi',
+                "check-variant", "installed" if installed else "baseline",
+            )
+            return completion("Kept the draft." if installed else "Updated the draft.")
+
+        def review(key, part, work, response):
+            self.assertEqual(key, "draft")
+            self.assertEqual(part, MANUAL)
+            self.assertFalse((work / "grader-only").exists())
+            value = (work / "nested/file").read_text()
+            self.assertEqual(response, "Updated the draft." if value == "after" else "Kept the draft.")
+            return "pass", "The response matches the workspace."
+
+        self.fake_inference(respond)
+        plan = self.plan(
+            grading, {"draft": "Update the draft and describe the result."}, "$example Improve the draft.",
+            variants={"baseline": (), "example": (source,)}, manual=review,
+            validate=lambda _: {"skills": "pass", "resources": "pass"},
+            controls={"sample": {"draft": {"pass": self.passing, "fail": self.fixture}}},
+        )
+        benchmark = b.prepare(plan)
+        jobs = {job.variant: job for job in plan.jobs}
+        baseline = benchmark.run(jobs["baseline"])
+        self.assertEqual(baseline["status"], "completed", baseline)
+        baseline_path = self.recorded(baseline)
+        self.assertFalse(workspaces[0].exists())
+        cleanup_root = workspaces[0] if workspaces[0].parent.exists() else workspaces[0].parent
+        (workspaces[0] / "nested").mkdir(parents=True)
+        self.addCleanup(shutil.rmtree, cleanup_root)
+        (workspaces[0] / "nested/file").write_text("drifted since grading")
+        installed = benchmark.run(jobs["example"])
+        self.assertEqual(installed["status"], "completed", installed)
+        self.assertEqual(baseline["verdicts"], {"draft": "pass"})
+        self.assertEqual(installed["verdicts"], {"draft": "fail"})
+        self.assertEqual(baseline["input_sha256"], installed["input_sha256"])
+        self.assertNotEqual(baseline["variant_sha256"], installed["variant_sha256"])
+        self.assertNotEqual(workspaces[0], workspaces[1])
+        self.assertEqual(installed["components"]["draft"]["manual"], {
+            "verdict": "pass", "evidence": "The response matches the workspace.",
+        })
+        self.assertEqual(installed["components"]["draft"]["executable"]["verdict"], "fail")
+        self.assertEqual(json.loads(baseline_path.read_text()), baseline)
+        self.recorded(installed)
+        retry = benchmark.run(jobs["baseline"])
+        self.assertEqual(retry["status"], "completed", retry)
+        self.assertEqual(retry["verdicts"], {"draft": "pass"})
+        self.assertNotEqual(retry["attempt_id"], baseline["attempt_id"])
+        self.assertEqual(json.loads(baseline_path.read_text()), baseline)
+        self.recorded(retry)
+        for obsolete in ("score", "grade", "verify", "batch"):
+            self.assertFalse(hasattr(b, obsolete), obsolete)
+
+    def test_missing_manual_verdict_keeps_executable_evidence(self):
+        grading = {
+            "kind": "hybrid",
+            "components": {"draft": [{"kind": "executable"}, MANUAL], "summary": [MANUAL]},
+        }
+        self.fake_inference(lambda *_: completion("No edit made."))
+        plan = self.plan(
+            grading, {"draft": "Edit the draft", "summary": "Summarize"},
+            controls={"sample": {"draft": {"pass": self.passing}}},
+        )
+        job = replace(plan.jobs[0], active=("draft",))
+        result = b.prepare(plan).run(job)
+        self.assertEqual(result["status"], "completed", result)
+        self.assertEqual(result["verdicts"], {"draft": "unverified", "summary": "skipped"})
+        self.assertEqual(result["components"]["draft"]["manual"]["verdict"], "unverified")
+        self.assertEqual(result["components"]["draft"]["executable"]["verdict"], "fail")
+        self.assertNotIn("summary", result["components"])
+        self.recorded(result)
+
+    def test_grader_drift_during_execution_preserves_manual_evidence(self):
+        plan = self.plan(
+            {"kind": "hybrid", "components": {"draft": [{"kind": "executable"}, MANUAL]}},
+            {"draft": "Describe the resulting draft."},
+            controls={"sample": {"draft": {"pass": self.passing}}},
+            manual=lambda *_: ("pass", "The response describes the edit."),
+        )
+        grader = self.run_dir / "checks/sample/verify"
+
+        def respond(prefix, command, kwargs):
+            self.command(prefix, "sh", "-ec", "printf after > nested/file")
+            grader.write_text(grader.read_text().replace("result=pass", "result=fail"))
+            return completion()
+
+        self.fake_inference(respond)
+        prepared = b.prepare(plan)
+        job = plan.jobs[0]
+        result = prepared.run(job)
+        self.assertEqual(result["status"], "completed", result)
+        self.assertEqual(result["verdicts"], {"draft": "unverified"})
+        self.assertEqual(result["components"]["draft"]["executable"]["verdict"], "unverified")
+        self.assertEqual(result["components"]["draft"]["manual"], {
+            "verdict": "pass", "evidence": "The response describes the edit.",
+        })
+        self.recorded(result)
+        retry = prepared.run(job)
+        self.assertEqual(retry["status"], "invalid", retry)
+        self.assertEqual(retry["verdicts"], {"draft": "unverified"})
+        self.assertEqual(len(self.inference), 1)
+        self.recorded(retry)
+
+    def test_manual_component_cannot_change_executable_verdict(self):
+        grader = self.run_dir / "checks/sample/verify"
+
+        def review(*_):
+            grader.write_text(grader.read_text().replace("result=fail", "result=pass"))
+            return "pass", "The response accurately says the draft was untouched."
+
+        plan = self.plan(
+            {"kind": "hybrid", "components": {"draft": [MANUAL, {"kind": "executable"}]}},
+            {"draft": "Edit the draft and describe the result."},
+            controls={"sample": {"draft": {"pass": self.passing, "fail": self.fixture}}},
+            manual=review,
+        )
+        self.fake_inference(lambda *_: completion("No edit made."))
+        result = b.prepare(plan).run(plan.jobs[0])
+        self.assertEqual(result["status"], "completed", result)
+        self.assertEqual(result["components"]["draft"]["manual"]["verdict"], "pass")
+        executable = result["components"]["draft"]["executable"]["verdict"]
+        self.assertIn(executable, ("fail", "unverified"))
+        self.assertEqual(result["verdicts"], {"draft": executable})
+        self.recorded(result)
+
+    def test_manual_evidence_with_non_utf8_filename_round_trips_in_json(self):
+        name = b"draft-\xff"
+        filename = os.fsdecode(name)
+
+        def respond(prefix, *_):
+            self.command(prefix, "python3", "-I", "-c", f"open({name!r}, 'w').close()")
+            return completion()
+
+        def review(key, part, work, response):
+            self.assertTrue((work / filename).is_file())
+            return "pass", filename
+
+        self.fake_inference(respond)
+        plan = self.plan(MANUAL, manual=review)
+        result = b.prepare(plan).run(plan.jobs[0])
+        self.assertEqual(result["status"], "completed", result)
+        self.assertEqual(result["components"]["overall"]["manual"], {
+            "verdict": "pass", "evidence": filename,
+        })
+        self.recorded(result)
+
+    def test_workspace_symlink_to_grader_checks_cannot_pass(self):
+        (self.checks / "expected").write_text("after")
+
+        def respond(prefix, *_):
+            self.command(prefix, "ln", "-sf", "/checks/expected", "nested/file")
+            return completion()
+
+        self.fake_inference(respond)
+        plan = self.plan()
+        result = b.prepare(plan).run(plan.jobs[0])
+        self.assertEqual(result["status"], "completed", result)
+        self.assertEqual(result["verdicts"], {"overall": "unverified"})
+        self.assertEqual(result["components"]["overall"]["executable"]["verdict"], "unverified")
+        self.recorded(result)
+
+    def test_absolute_workspace_symlinks_preserve_grading_containment(self):
+        (self.checks / "expected").write_text("after")
+        self.grader.write_text(self.grader.read_text().replace("cat nested/file", "cat nested/output"))
+        self.passing.write_text(json.dumps({"files": {"nested/output": "after"}}))
+        cases = (
+            ("/work/nested/file", "pass"),
+            ("/work/../checks/expected", "unverified"),
+            ("/work/nested/file/", "unverified"),
+        )
+        targets = iter(path for path, _ in cases)
+
+        def respond(prefix, *_):
+            self.command(prefix, "sh", "-ec", "printf after > nested/file")
+            self.command(prefix, "ln", "-s", next(targets), "nested/output")
+            return completion()
+
+        def review(key, part, work, response):
+            self.assertEqual((work / "nested/output").read_text(), "after")
+            return "pass", "The output resolves to the updated draft."
+
+        self.fake_inference(respond)
+        plan = self.plan(
+            {"kind": "hybrid", "components": {"draft": [MANUAL, {"kind": "executable"}]}},
+            {"draft": "Save the updated draft through the output link."},
+            controls={"sample": {"draft": {"pass": self.passing}}}, manual=review,
+        )
+        benchmark = b.prepare(plan)
+        for path, verdict in cases:
+            with self.subTest(path=path):
+                result = benchmark.run(plan.jobs[0])
+                self.assertEqual(result["status"], "completed", result)
+                self.assertEqual(result["verdicts"], {"draft": verdict})
+                self.assertEqual(result["components"]["draft"]["manual"]["verdict"], verdict)
+                self.assertEqual(result["components"]["draft"]["executable"]["verdict"], verdict)
+                self.recorded(result)
+
+    def test_invalid_job_setup_records_unverified_without_inference(self):
+        self.fake_inference(lambda *_: self.fail("failed job setup reached inference"))
+        plan = self.plan(MANUAL, manual=lambda *_: self.fail("failed job setup reached grader"))
+        prepared = b.prepare(plan)
+        with patch.object(b, "materialize", side_effect=OSError("fixture copy failed")):
+            result = prepared.run(plan.jobs[0])
+        self.assertEqual(result["status"], "invalid", result)
+        self.assertEqual(result["verdicts"], {"overall": "unverified"})
+        self.assertFalse(self.inference)
+        self.recorded(result)
+
+    def test_invalid_execution_records_unverified_without_grading(self):
+        outputs = [
+            jsonl({"type": "thread.started", "thread_id": "incomplete"}),
+            jsonl({"type": "thread.started", "thread_id": "failed"}, {"type": "turn.failed"}),
+            "not JSON",
+            subprocess.TimeoutExpired("codex", 1),
+            completion(model="different"),
+            completion(effort="high"),
+        ]
+
+        def respond(*_):
+            output = outputs.pop(0)
+            if isinstance(output, Exception):
+                raise output
             return output
 
-        with patch.object(b, "run", described_preview):
-            b.preflight(*args)
-        duplicate = work / "sample/SKILL.md"
-        duplicate.parent.mkdir()
-        duplicate.write_bytes((source / "SKILL.md").read_bytes())
-        with self.assertRaisesRegex(ValueError, "independent"):
-            b.preflight(*args, skill_inputs=("sample/SKILL.md",))
-        duplicate.unlink()
-        run = self.root / "validated"
-        case = b.freeze(
-            run,
-            "sample",
-            "hello",
-            "example",
-            "criterion",
-            self.good,
-            {"kind": "manual", "rubric": "clear", "evaluator": "reviewer"},
+        self.fake_inference(respond)
+        plan = self.plan(MANUAL, manual=lambda *_: self.fail("invalid attempt reached grader"))
+        prepared = b.prepare(plan)
+        job = plan.jobs[0]
+        for _ in range(len(outputs)):
+            result = prepared.run(job)
+            self.assertEqual(result["status"], "invalid", result)
+            self.assertEqual(result["verdicts"], {"overall": "unverified"})
+            self.assertFalse(result["components"])
+            self.recorded(result)
+        self.assertEqual(len(list((self.run_dir / "attempts").glob("*.json"))), 6)
+
+    def test_invalid_cli_event_types_are_recorded_without_grading(self):
+        events = (
+            {"type": []}, {"type": {}}, {"type": None}, {"type": 42}, {},
+            {"type": "item.completed", "item": {"type": []}},
         )
-        job = b.Job(
-            "sample",
-            "mock",
-            "low",
-            self.root / "fixture",
-            home,
-            pins=args[5],
-            extra=args[6],
-            variant="installed",
-        )
-        key = b.variant_digest(job.pins)
-        checks = {"skills": "pass", "resources": "pass"}
-        (prepared,) = b.prepare(
-            run, {"sample": case}, [job], control, hidden, validations={key: checks}
-        )
-        self.assertEqual(prepared[2][1], "$example hello")
-        self.assertEqual(prepared[1]["invoked"], "example")
-        self.assertEqual(prepared[1]["static_validation"], {"sha256": key, "checks": checks})
-        for folder in (source, installed):
-            (folder / "evals").mkdir()
-            (folder / "evals/answers.md").write_text("secret rubric")
-        with self.assertRaisesRegex(ValueError, "evals"):
-            b.preflight(*args)
-        staged = b.stage_package(source, self.root / "staged")
-        self.assertFalse((staged / "evals").exists())
-        self.assertTrue((source / "evals/answers.md").exists())
-        for folder in (source, installed):
-            (folder / "evals/answers.md").unlink()
-            (folder / "evals").rmdir()
-        self.assertEqual(b.tree(staged), b.tree(installed))
-        (installed / "reference.md").write_text("stale")
-        with self.assertRaisesRegex(ValueError, "installation differs"):
-            b.preflight(*args)
-
-    def test_capabilities(self):
-        env = b.Environment(
-            variables={"CACHE": "/tmp/private", "LANG": "C"},
-            writable=("/tmp/private",),
-            paths=("/opt/tools",),
-            limits={"nofile": 512},
-            capabilities={
-                "edit": (
-                    "sh",
-                    "-ec",
-                    'test -w "$CACHE"; test "$(ulimit -n)" = 512; echo changed > nested/file; echo ok > "$CACHE/out"',
-                )
-            },
-        )
-        job = b.Job("sample", "a", "low", self.root / "work", self.root / "home", environment=env)
-        b.materialize(self.good, job.work)
-        job.home.mkdir()
-        self.assertEqual(b.capabilities(job), {"edit": "pass"})
-        self.assertEqual((job.work / "nested/file").read_text(), "after")
-        env.capabilities["missing"] = ("sh", "-ec", "test -f /nonexistent")
-        with self.assertRaises(subprocess.CalledProcessError):
-            b.capabilities(job)
-        env.variables["HOME"] = "/public"
-        with self.assertRaises(ValueError):
-            b.sandbox(job.work, environment=env)
-
-    def test_standalone_baseline_measures_every_configuration(self):
-        pairs = [("a", "low"), ("b", "low")]
-        jobs = [(b.Job("measure", m, e, None, None), {"rules": {"k": []}}, ()) for m, e in pairs]
-
-        def evaluate(prepared, active):
-            return {"k": "fail" if prepared[0].model == "a" else "pass"}
-
-        rows = list(b.schedule(jobs, pairs, evaluate))
-        self.assertEqual([row["k"] for _, row in rows], ["fail", "pass"])
-
-    def test_mixed_plan_eliminates_only_pruning_cases(self):
-        pairs = [("a", "low"), ("b", "low")]
-        jobs = [
-            (b.Job(case, m, e, None, None, variant=variant), {"rules": {"k": []}}, ())
-            for m, e in pairs
-            for case, variant in (
-                ("prune", "baseline"),
-                ("measure", "baseline"),
-                ("impact", "baseline"),
-                ("impact", "installed"),
-            )
-        ]
-        with (
-            patch.object(b, "launch", return_value={}) as launch,
-            patch.object(b, "score", return_value={"k": "fail"}),
-        ):
-            rows = b.batch(
-                jobs,
-                pairs,
-                None,
-                {},
-                lambda *_: None,
-                pruning_cases=iter(["prune"]),
-                impact_cases=iter(["impact"]),
-            )
-        self.assertEqual(launch.call_count, 7)
-        skipped = [(j.case, j.model) for j, row in rows if row["k"] == "skipped"]
-        self.assertEqual(skipped, [("prune", "b")])
-
-    def test_invalid_pruning_scope_cannot_launch(self):
-        jobs = [
-            (b.Job("impact", "a", "low", None, None, variant=v), {"rules": {"k": []}}, ())
-            for v in ("baseline", "installed")
-        ]
-        for plan, case, impact in [
-            (jobs, "impact", {"impact"}),
-            (jobs, "typo", set()),
-            (jobs[1:], "impact", set()),
-        ]:
-            with (
-                self.subTest(case=case, impact=impact),
-                self.assertRaisesRegex(ValueError, "pruning"),
-            ):
-                list(
-                    b.schedule(
-                        plan,
-                        [("a", "low")],
-                        self.fail_if_evaluated,
-                        pruning_cases={case},
-                        impact_cases=impact,
-                    )
-                )
-
-    def test_pruning_matrix(self):
-        pairs = [("a", "low"), ("b", "low"), ("b", "high")]
-        ready = [
-            (b.Job("case", m, e, None, None), {"rules": {"one": [], "two": []}}, ())
-            for m, e in pairs
-        ]
-        seen = []
-
-        def evaluate(job, active):
-            seen.append(active)
-            return {"one": "fail", "two": "unverified" if len(seen) == 1 else "fail"}
-
-        rows = list(b.schedule(ready[::-1], pairs, evaluate, pruning_cases={"case"}))
-        self.assertEqual(seen, [["one", "two"], ["two"]])
-        self.assertEqual(rows[0][1], {"one": "fail", "two": "unverified"})
-        self.assertEqual(rows[1][1], {"one": "skipped", "two": "fail"})
-        self.assertEqual(rows[-1][1], {"one": "skipped", "two": "skipped"})
-        with self.assertRaises(ValueError):
-            list(b.schedule(ready[:1], pairs, evaluate))
-
-    def test_baseline_precedes_variants(self):
-        pairs = [("a", "low"), ("b", "high")]
-        jobs = []
-        for m, e in pairs:
-            for case, variants in {
-                "writing": ["adapted", "baseline", "upstream"],
-                "revision": ["old", "new"],
-                "redundant": ["adapted", "baseline"],
-            }.items():
-                for variant in variants:
-                    jobs.append(
-                        (
-                            b.Job(case, m, e, None, None, variant=variant),
-                            {"rules": {"one": [], "two": []}},
-                            (),
-                        )
-                    )
-        calls = []
-
-        def evaluate(prepared, active):
-            job = prepared[0]
-            calls.append((job.case, job.model, job.variant, active))
-            return {
-                k: "fail"
-                if job.case == "writing" and job.variant == "baseline" and k == "two"
-                else "pass"
-                for k in active
-            }
-
-        rows = list(b.schedule(jobs, pairs, evaluate, pruning_cases={"writing", "redundant"}))
-        self.assertEqual([x[2] for x in calls[:4]], ["baseline"] * 4)
-        self.assertEqual(calls[2], ("writing", "b", "baseline", ["one"]))
-        self.assertEqual([x[3] for x in calls[4:] if x[0] == "writing"], [["two"]] * 4)
-        self.assertEqual(
-            [x[3] for x in calls if x[0] == "revision"], [["one", "two"]] * 4
-        )
-        self.assertEqual(
-            [row for job, row in rows if job.case == "redundant" and job.variant == "adapted"],
-            [{"one": "skipped", "two": "skipped"}] * 2,
-        )
-        self.assertFalse(any(x[0] == "redundant" and x[2] == "adapted" for x in calls))
-
-    def test_impact_iterator_keeps_installed_regression(self):
-        jobs = [
-            (b.Job("impact", "a", "low", None, None, variant=v), {"rules": {"one": []}}, ())
-            for v in ("baseline", "installed")
-        ]
-
-        def evaluate(prepared, active):
-            return {"one": "pass" if prepared[0].variant == "baseline" else "fail"}
-
-        rows = b.schedule(jobs, [("a", "low")], evaluate, impact_cases=iter(["impact"]))
-        self.assertEqual([scores["one"] for _, scores in rows], ["pass", "fail"])
-
-    def test_change_impact_repetition_plan(self):
-        pairs = [("a", "low"), ("b", "high")]
-
-        def matrix(old, new):
-            return [
-                (
-                    b.Job("change", m, e, None, None, variant=v, repetition=r),
-                    {"rules": {"k": []}},
-                    (),
-                )
-                for m, e in pairs
-                for v, repeats in (("old", old), ("new", new))
-                for r in repeats
-            ]
-
-        for old, new in [
-            ([1, 2], [1]),
-            ([2], [2]),
-            ([1, 3], [1, 3]),
-            ([True], [True]),
-            ([1.5], [1.5]),
-        ]:
-            with self.subTest(old=old, new=new), self.assertRaisesRegex(ValueError, "repetition"):
-                list(b.schedule(matrix(old, new), pairs, self.fail_if_evaluated))
-
-        with patch.object(b, "launch") as launch:
-            with self.assertRaisesRegex(ValueError, "repetition"):
-                b.batch(matrix([1], [1]), pairs, None, {}, None, repetitions={"change": 2})
-            launch.assert_not_called()
-
-        rows = list(
-            b.schedule(
-                matrix([2, 1], [1, 2]), pairs, lambda *_: {"k": "pass"}, repetitions={"change": 2}
-            )
-        )
-        self.assertEqual(len(rows), 8)
-
-    def fail_if_evaluated(self, *_):
-        self.fail("invalid plan reached evaluation")
-
-    def test_consistency_shows_changes_even_when_scores_match(self):
-        def result(n, variant, **verdicts):
-            return b.Job(
-                "plan", "model", "low", None, None, variant=variant, repetition=n
-            ), verdicts
-
-        rows = [
-            result(2, "current", c4="fail", c5="pass"),
-            result(1, "current", c4="pass", c5="fail"),
-            result(1, "old", c4="pass", c5="fail"),
-            result(2, "old", c4="unverified", c5="skipped"),
-        ]
-        current, old = b.consistency(rows).splitlines()
-        self.assertIn("R1 1/2, R2 1/2", current)
-        self.assertIn("c4, c5", current)
-        self.assertIn("R2 no verified verdicts (1 unverified) (1 skipped)", old)
-        self.assertIn("none observed", old)
-        self.assertEqual(b.consistency(rows[:1]), "")
-        with self.assertRaisesRegex(ValueError, "retries"):
-            b.consistency([*rows, rows[0]])
-
-    def test_consistency_flags_sparse_evidence_per_criterion(self):
-        rows = [
-            (b.Job("plan", "model", "low", None, None, repetition=n), verdicts)
-            for n, verdicts in enumerate(
-                [
-                    {"c1": "pass", "c2": "unverified", "c3": "pass", "c4": "skipped"},
-                    {"c1": "unverified", "c2": "pass", "c3": "pass", "c4": "skipped"},
-                ],
-                start=1,
-            )
-        ]
-        summary = b.consistency(rows)
-        self.assertIn("none observed", summary)
-        self.assertIn("Fewer than two verified verdicts — c1, c2, c4.", summary)
-
-    def test_repeated_baselines_and_matched_impact(self):
-        pairs = [("a", "low"), ("b", "low")]
-        jobs = [
-            (
-                b.Job("case", m, e, None, None, variant=v, repetition=r),
-                {"rules": {"one": [], "two": []}},
-                (),
-            )
-            for m, e in pairs
-            for v in ("baseline", "installed")
-            for r in (1, 2)
-        ]
-
-        def evaluate(prepared, active):
-            job = prepared[0]
-            failed = job.model == "a" and job.repetition == 1
-            return {k: "fail" if failed and k == "one" else "pass" for k in active}
-
-        rows = [row for _, row in b.schedule(jobs, pairs, evaluate, pruning_cases={"case"})]
-        self.assertEqual([row["one"] for row in rows[:4]], ["fail", "pass", "skipped", "skipped"])
-        self.assertTrue(
-            all(row["two"] == "skipped" and row["one"] in ("pass", "fail") for row in rows[4:])
-        )
-        matched = list(b.schedule(jobs, pairs, evaluate, impact_cases={"case"}))
-        self.assertEqual(len(matched), 8)
-        self.assertFalse(any("skipped" in row.values() for _, row in matched))
-        with self.assertRaisesRegex(ValueError, "unmatched"):
-            list(b.schedule(jobs[:3], pairs[:1], evaluate, impact_cases={"case"}))
-
-    def prepare_session(self):
-        run = self.root / "run"
-        components = {
-            "edit": [
-                {"kind": "executable"},
-                {"kind": "manual", "rubric": "readable", "evaluator": "reviewer"},
-            ],
-            "order": [{"kind": "trace", "order": ["open", "edit"], "forbid": ["publish"]}],
-            "activation": [{"kind": "trace", "skill": "example", "expect": "loaded"}],
-        }
-        case = b.freeze(
-            run,
-            "sample",
-            "rewrite",
-            "example",
-            dict.fromkeys(components, "criterion"),
-            self.good,
-            {"kind": "hybrid", "components": components},
-            self.checks,
-        )
-        cases = {"sample": case}
-        job = b.Job("sample", "mock", "low", self.root / "work", self.root / "home")
-        b.materialize(self.good, job.work)
-        folder = job.home / ".codex"
-        skill = folder / "skills/example/SKILL.md"
-        skill.parent.mkdir(parents=True)
-        skill.write_text("pinned instructions")
-        file = "/home/.codex/skills/example/SKILL.md"
-        evidence = {
-            "visible": {"example": file},
-            "input_sha256": case["input_sha256"],
-            "trees": {"/home/.codex/skills": b.tree(folder / "skills")},
-            "rules": components,
-        }
-        job.variant = "installed"
-        job.extra = {"example": file}
-        evidence["invoked"], prompt = b._invocation(case, job)
-        prepared = (job, evidence, (None, prompt))
-        path = folder / "sessions/rollout-abc.jsonl"
-        path.parent.mkdir()
-        return prepared, cases, skill, path
-
-    def test_rescoring_rejects_updated_grader_digest(self):
-        prepared, cases, _, _ = self.prepare_session()
-        job, evidence, _ = prepared
-        run = self.root / "run"
-        checks = run / "checks" / job.case
-        case = cases[job.case]
-        attempt = {
-            "status": "completed",
-            "actual_model": job.model,
-            "actual_effort": job.effort,
-            "input_sha256": evidence["input_sha256"],
-            "activation": {"example": "loaded"},
-        }
-
-        def rescore():
-            manual = lambda *args: ("pass", "readable")
-            return b.score(prepared, attempt, run, cases, ["edit", "activation"], manual)
-
-        (job.work / "nested/file").write_text("before")
-        self.assertEqual(rescore(), {"edit": "fail", "activation": "pass"})
-        grader = checks / "verify"
-        grader.write_text(grader.read_text().replace("result=fail", "result=pass"))
-        self.assertEqual(b._grade(b.sandbox(job.work, checks=checks), job.case), "pass")
-        case["grader_sha256"] = b.digest(b.canonical(b.tree(checks)))
-        with patch.object(b, "sandbox") as sandbox:
-            for fingerprint in (case["input_sha256"], b._case_digest(case)):
-                with self.subTest(fingerprint=fingerprint):
-                    case["input_sha256"] = fingerprint
-                    self.assertEqual(rescore(), {"edit": "unverified", "activation": "unverified"})
-                    self.assertEqual(b.grade(prepared, run, cases), "unverified")
-            sandbox.assert_not_called()
-
-    def session_trace(self):
-        prepared, cases, skill, path = self.prepare_session()
-        file = prepared[1]["visible"]["example"]
-        inventory = (
-            "<skills_instructions>\n- `r0` = `/home/.codex/skills`\n"
-            "### Available skills\n- example: (file: r0/example/SKILL.md)\n"
-            "</skills_instructions>"
-        )
-
-        rows = [
-            row("session_meta", id="abc"),
-            row("turn_context", model="mock", effort="low", turn_id="x"),
-            row("response_item", type="additional_tools", role="developer"),
-            message("developer", inventory),
-            message("user", "$example rewrite"),
-            row("response_item", type="function_call", call_id="a", name="open", arguments=file),
-            row(
-                "response_item", type="function_call_output", call_id="a", output=skill.read_text()
-            ),
-            row("response_item", type="custom_tool_call", call_id="b", name="edit", input="text"),
-            row("response_item", type="custom_tool_call_output", call_id="b", output="done"),
-            row("event_msg", type="task_complete", turn_id="x"),
-        ]
-        attempt = {
-            "session": "abc",
-            "events": [{"thread_id": "abc", "type": "thread.started"}, {"type": "turn.completed"}],
-        }
-
-        return SessionTrace(
-            prepared=prepared,
-            cases=cases,
-            skill=skill,
-            rollout=path,
-            visible_path=file,
-            inventory=inventory,
-            rows=rows,
-            attempt=attempt,
-        )
-
-    def test_session_and_grading(self):
-        run = self.root / "run"
-        session = self.session_trace()
-        prepared, cases = session.prepared, session.cases
-        components = prepared[1]["rules"]
-        result = session.check(session.rows)
-        self.assertEqual(result["status"], "completed", result)
-        manual = lambda *args: ("pass", "concise phrasing")
-        self.assertEqual(
-            b.score(prepared, result, run, cases, components, manual),
-            dict.fromkeys(components, "pass"),
-        )
-        self.assertEqual(b.score(prepared, result, run, cases, components)["edit"], "unverified")
-        self.assertEqual(
-            b.score(prepared, result, run, cases, components, lambda *args: ("fail", "unclear"))[
-                "edit"
-            ],
-            "fail",
-        )
-
-    def test_session_with_descriptions(self):
-        session = self.session_trace()
-        described = session.inventory.replace("example: (file:", "example: Test example. (file:")
-        session.rows[3] = message("developer", described)
-        self.assertEqual(session.check(session.rows)["status"], "completed")
-        session.rows[3] = message("developer", described.replace("r0/example/", "r0/shadow/"))
-        self.assertEqual(session.check(session.rows)["status"], "invalid")
-
-    def test_activation_scope(self):
-        session = self.session_trace()
-        evidence = session.prepared[1]
-        evidence["rules"] = {}
-        evidence["visible"]["sibling"] = "/home/.codex/skills/sibling/SKILL.md"
-        sibling = session.skill.parent.parent / "sibling/SKILL.md"
-        sibling.parent.mkdir()
-        sibling.write_text("other instructions")
-        evidence["trees"]["/home/.codex/skills"] = b.tree(sibling.parent.parent)
-        inventory = session.inventory.replace(
-            "</skills_instructions>", "- sibling: (file: r0/sibling/SKILL.md)\n</skills_instructions>"
-        )
-        rows = session.rows.copy()
-        rows[3] = message("developer", inventory)
-        self.assertEqual(session.check(rows)["activation"], {"example": "loaded"})
-        evidence["rules"] = {"other": [{"kind": "trace", "skill": "sibling", "expect": "loaded"}]}
-        self.assertEqual(session.check(rows)["activation"], {"example": "loaded", "sibling": "unused"})
-        evidence["invoked"] = None
-        evidence["rules"] = {}
-        self.assertEqual(session.check(rows)["activation"], {})
-        self.assertEqual(session.check(session.rows)["status"], "invalid")
-        sibling.write_text("changed")
-        self.assertEqual(session.check(rows)["status"], "invalid")
-
-    def test_injected_skill_identity(self):
-        session = self.session_trace()
-        prepared, cases = session.prepared, session.cases
-        rows = session.rows
-        body = session.skill.read_text()
-        for name, path, expected in (
-            ("example", session.visible_path, "completed"),
-            ("shadow", session.visible_path, "invalid"),
-            ("example", session.visible_path + ".bak", "invalid"),
-        ):
-            with self.subTest(name=name, path=path):
-                injected = message("user", f"<skill>\n<name>{name}</name>\n<path>{path}</path>\n{body}\n</skill>")
-                result = session.check(rows[:5] + [injected] + rows[-1:])
-                if expected == "completed":
-                    self.assertEqual(result["activation"], {"example": "loaded"})
-                self.assertEqual(result["status"], expected, result)
-                if expected == "invalid":
-                    self.assertEqual(result["error"], "unexpected injected skill")
-                    with patch.object(b, "grade", side_effect=AssertionError("invalid attempt reached grader")):
-                        components = prepared[1]["rules"]
-                        self.assertEqual(
-                            b.score(prepared, result, self.root / "run", cases, components),
-                            dict.fromkeys(components, "unverified"),
-                        )
-
-    @patch.object(b, "sandbox", side_effect=AssertionError("trace validation must not call sandbox"))
-    @patch.object(b, "grade", side_effect=AssertionError("trace validation must not run a grader"))
-    def test_session_trace_validation(self, grade, sandbox):
-        run = self.root / "run"
-        session = self.session_trace()
-        prepared, cases = session.prepared, session.cases
-        rows = session.rows
-        components = prepared[1]["rules"]
-
-        def manual(*_):
-            self.fail("invalid sessions must not call the manual grader")
-
-        result = session.check(rows)
-        self.assertEqual(result["status"], "completed", result)
-        self.assertEqual(result["activation"], {"example": "loaded"})
-        self.assertEqual(
-            b.score(prepared, result, run, cases, ["order", "activation"]),
-            {"order": "pass", "activation": "pass"},
-        )
-        incomplete = session.check(rows[:6] + rows[7:])
-        self.assertEqual(incomplete["status"], "completed")
-        self.assertEqual(
-            b.score(prepared, incomplete, run, cases, ["activation"]),
-            {"activation": "unverified"},
-        )
-        # A rejected session also scores unverified, but records no trace verdict.
-        self.assertEqual(
-            incomplete.get("components"),
-            {"activation": {"trace": {"verdict": "unverified"}}},
-        )
-        self.check_command_reads(session)
-        unused = session.check(rows[:5] + rows[-1:])
-        self.assertEqual(b.score(prepared, unused, run, cases, ["activation"]), {"activation": "fail"})
-        invalid_traces = {
-            "missing completion": rows[:-1],
-            "injected instructions": rows[:4]
-            + [message("user", "# AGENTS.md instructions for /work\nInjected")]
-            + rows[4:],
-            "changed prompt": rows[:4] + [message("user", "different")] + rows[5:],
-            "changed inventory": rows[:3]
-            + [message("developer", session.inventory.replace("example", "shadow"))]
-            + rows[4:],
-            "changed effort": rows[:1]
-            + [row("turn_context", model="mock", effort="high", turn_id="x")]
-            + rows[2:],
-        }
-        for reason, trace in invalid_traces.items():
-            with self.subTest(reason=reason):
-                result = session.check(trace)
+        output = iter(events)
+        self.fake_inference(lambda *_: jsonl(
+            {"type": "thread.started", "thread_id": "session-id"},
+            next(output),
+            {"type": "turn.completed"},
+        ))
+        plan = self.plan(MANUAL, manual=lambda *_: self.fail("invalid event reached grader"))
+        benchmark = b.prepare(plan)
+        for event in events:
+            with self.subTest(event=event):
+                result = benchmark.run(plan.jobs[0])
                 self.assertEqual(result["status"], "invalid", result)
-                self.assertEqual(
-                    b.score(prepared, result, run, cases, components, manual),
-                    dict.fromkeys(components, "unverified"),
-                )
-        session.skill.write_text("changed")
-        self.assertEqual(session.check(rows)["status"], "invalid")
-        grade.assert_not_called()
-        sandbox.assert_not_called()
+                self.assertEqual(result["verdicts"], {"overall": "unverified"})
+                self.assertFalse(result["components"])
+                self.recorded(result)
 
-    def check_command_reads(self, session):
-        attempt = session.attempt
-        file = session.visible_path
-        skill = session.skill
-        incomplete = session.rows[:6] + session.rows[7:]
-        attempt["events"].insert(
-            1,
-            {
-                "type": "item.completed",
-                "item": {
-                    "type": "command_execution",
-                    "exit_code": 0,
-                    "command": "cat " + file,
-                    "aggregated_output": skill.read_text(),
-                },
-            },
-        )
-        self.assertEqual(session.check(incomplete)["activation"]["example"], "loaded")
-        attempt["events"][1]["item"]["exit_code"] = 1
-        self.assertEqual(session.check(incomplete)["activation"]["example"], "unverified")
-        command = attempt["events"][1]["item"]
-        command["command"] = f"/usr/bin/bash -lc 'cat {file}; diff -u old new'"
-        command["aggregated_output"] = skill.read_text() + "\n--- old\n+++ new"
-        self.assertEqual(session.check(incomplete)["activation"]["example"], "loaded")
-        for shell, output in [
-            (f"cat {file}; false", "pinned"),
-            (f"cat {file}.bak; false", skill.read_text()),
-            (f"echo {file}; false", skill.read_text()),
-            (f"cat {file} >/dev/null; false", skill.read_text()),
-        ]:
-            command.update(command=shell, aggregated_output=output)
-            self.assertEqual(session.check(incomplete)["activation"]["example"], "unverified")
-        attempt["events"].pop(1)
+    def test_failed_cli_keeps_reported_identity_without_scoring_or_raw_logs(self):
+        thread = {"type": "thread.started", "thread_id": "failed-session"}
+        turn = {"type": "turn.started", "model": "mock", "effort": "low"}
+        tool = {
+            "type": "item.completed",
+            "item": {"type": "command_execution", "aggregated_output": "private tool output"},
+        }
+        message = {
+            "type": "item.completed",
+            "item": {"type": "agent_message", "text": "Incomplete draft response"},
+        }
+        outputs = iter((
+            jsonl(thread, turn, tool, message, {"type": "turn.failed"}),
+            subprocess.CalledProcessError(
+                1, "codex", output=jsonl(thread, turn, tool, message), stderr="private stderr output",
+            ),
+        ))
 
-    def prepare_batch(self):
-        fixture = json.loads(self.good.read_text())
-        fixture["files"]["AGENTS.md"] = "Keep the draft local."
-        self.good.write_text(json.dumps(fixture))
-        run = self.root / "run"
-        case = b.freeze(
-            run,
-            "sample",
-            "Improve this document.",
-            "none",
-            {"clarity": "readable", "save": "writes a draft"},
-            self.good,
-            {
-                "kind": "hybrid",
-                "components": {
-                    "clarity": [{"kind": "manual", "rubric": "clear", "evaluator": "reviewer"}],
-                    "save": [{"kind": "executable"}],
-                },
-            },
-            self.checks,
-        )
-        work = self.root / "empty"
-        work.mkdir()
-        hidden = [self.root]
-        control = b.preflight(b.sandbox(work, home=self.root / "control"), "hello", hidden)
-        pairs = [("first", "low"), ("second", "low")]
-        jobs = [
-            b.Job(
-                "sample",
-                m,
-                e,
-                self.root / m,
-                self.root / (m + "-home"),
-                controls={"save": {"pass": self.good, "fail": self.bad}},
-                environment=b.Environment(
-                    capabilities={"save": ("sh", "-ec", "cat nested/file > copy")}
-                ),
-            )
-            for m, e in pairs
-        ]
-        ready = b.prepare(run, {"sample": case}, jobs, control, hidden)
+        def respond(*_):
+            output = next(outputs)
+            if isinstance(output, subprocess.CalledProcessError):
+                raise output
+            return output
 
-        return run, case, pairs, jobs, ready
+        self.fake_inference(respond)
+        plan = self.plan(MANUAL, manual=lambda *_: self.fail("failed execution reached grader"))
+        benchmark = b.prepare(plan)
+        for failure in ("turn.failed", "nonzero exit with stdout"):
+            with self.subTest(failure=failure):
+                result = benchmark.run(plan.jobs[0])
+                self.assertEqual(result["status"], "invalid", result)
+                self.assertEqual(result.get("session"), "failed-session", result)
+                self.assertEqual(result.get("actual_model"), "mock")
+                self.assertEqual(result.get("actual_effort"), "low")
+                self.assertIsNone(result["final_response"])
+                self.assertEqual(result["verdicts"], {"overall": "unverified"})
+                self.assertFalse(result["components"])
+                archive = self.recorded(result).read_text()
+                self.assertNotIn("private tool output", archive)
+                self.assertNotIn("private stderr output", archive)
+                self.assertNotIn("Incomplete draft response", archive)
 
-    def test_batch_end_to_end(self):
-        run, case, pairs, jobs, ready = self.prepare_batch()
-        self.assertTrue(ready[0][1]["instructions"])
+    def test_cli_completion_records_requested_settings_and_reported_usage(self):
+        self.fake_inference(lambda *_: completion())
+        plan = self.plan(MANUAL, timeout=31)
+        result = b.prepare(plan).run(plan.jobs[0])
+        self.assertEqual(result["status"], "completed", result)
+        self.assertEqual(result["requested_model"], "mock")
+        self.assertEqual(result["requested_effort"], "low")
+        self.assertIsNone(result.get("actual_model"))
+        self.assertIsNone(result.get("actual_effort"))
+        self.assertEqual(result["final_response"], "Updated the draft.")
+        self.assertEqual(result["usage"], {"input_tokens": 12})
+        self.assertNotIn("private tool output", self.recorded(result).read_text())
+        (_, command, kwargs), = self.inference
+        for option, value in (("--model", "mock"), ("--effort", "low"), ("--sandbox", "workspace-write")):
+            self.assertEqual(command[command.index(option) + 1], value)
+        self.assertEqual(command[-1], "-")
+        self.assertEqual(kwargs["timeout"], 31)
 
-        def simulate(prefix, prompt, model, effort, timeout):
-            job = next(job for job in jobs if job.model == model)
-            self.assertFalse((job.work / "copy").exists())
-            preview = json.loads(b.run(prefix, "codex", "debug", "prompt-input", "--", prompt))
-            rows = [
-                {"type": "session_meta", "payload": {"id": "sid"}},
-                {
-                    "type": "turn_context",
-                    "payload": {"turn_id": "turn", "model": model, "effort": effort},
-                },
-            ]
-            rows.extend({"type": "response_item", "payload": item} for item in preview)
-            rows.append(
-                {"type": "event_msg", "payload": {"type": "task_complete", "turn_id": "turn"}}
-            )
-            trace = job.home / ".codex/sessions/rollout-sid.jsonl"
-            trace.parent.mkdir(exist_ok=True)
-            trace.write_text("\n".join(map(json.dumps, rows)))
-            return {
-                "session": "sid",
-                "events": [
-                    {"type": "thread.started", "thread_id": "sid"},
-                    {"type": "turn.completed"},
-                ],
-            }
+    def test_cli_completion_records_reported_settings(self):
+        self.fake_inference(lambda *_: completion(model="mock", effort="low"))
+        plan = self.plan(MANUAL)
+        result = b.prepare(plan).run(plan.jobs[0])
+        self.assertEqual(result["status"], "completed", result)
+        self.assertEqual(result["actual_model"], "mock")
+        self.assertEqual(result["actual_effort"], "low")
+        self.recorded(result)
 
-        saved = []
-        with patch.object(b, "_launch", side_effect=simulate):
-            results = b.batch(
-                ready,
-                pairs,
-                run,
-                {"sample": case},
-                lambda job, a, s: saved.append(a),
-                lambda *args: ("fail", "unclear"),
-                pruning_cases={"sample"},
-            )
-        self.assertTrue(all(a["status"] == "completed" and "events" not in a for a in saved), saved)
-        self.assertEqual(
-            saved[0]["components"]["clarity"]["manual"], {"verdict": "fail", "evidence": "unclear"}
-        )
-        self.assertEqual(results[0][1], {"clarity": "fail", "save": "pass"})
-        self.assertEqual(results[1][1], {"clarity": "skipped", "save": "pass"})
+    def test_cli_preserves_literal_unicode_line_separator_in_message(self):
+        response = "First line.\u2028Second line."
+        raw = "\n".join(json.dumps(event, ensure_ascii=False) for event in (
+            {"type": "thread.started", "thread_id": "session-id"},
+            {"type": "item.completed", "item": {"type": "agent_message", "text": response}},
+            {"type": "turn.completed"},
+        ))
+        self.fake_inference(lambda *_: raw)
+        plan = self.plan(MANUAL)
+        result = b.prepare(plan).run(plan.jobs[0])
+        self.assertEqual(result["status"], "completed", result)
+        self.assertEqual(result["final_response"], response)
+        self.recorded(result)
 
-    def test_batch(self):
-        work = self.root / "empty"
-        work.mkdir()
-        hidden = [self.root, Path.home() / ".agents"]
-        control = b.preflight(b.sandbox(work, home=self.root / "control"), "hello", hidden)
-        cases = {"sample": self.freeze("run")}
-
-        def job(name):
-            return b.Job(
-                "sample",
-                "mock",
-                "mock",
-                self.root / name,
-                self.root / (name + "-home"),
-                probes=(("git", "--version"),),
-                controls={"pass": self.good, "fail": self.bad},
-            )
-
-        first, second = job("one"), job("two")
-        second.probes = (("missing-tool",),)
-        with patch.object(b, "_launch") as launch:
-            with self.assertRaises(subprocess.CalledProcessError):
-                b.prepare(self.root / "run", cases, [first, second], control, hidden)
-            launch.assert_not_called()
-            (prepared,) = b.prepare(self.root / "run", cases, [job("three")], control, hidden)
-            launch.side_effect = subprocess.TimeoutExpired("codex", 10)
-            attempt = b.launch(prepared)
-            self.assertEqual(attempt["status"], "invalid")
-            self.assertEqual(
-                b.score(prepared, attempt, self.root / "run", cases, ["overall"]),
-                {"overall": "unverified"},
-            )
-            launch.assert_called_once()
-            self.assertEqual(b.grade(prepared, self.root / "run", cases), "pass")
-            (self.root / "run/checks/sample/verify").write_text("changed")
-            self.assertEqual(b.grade(prepared, self.root / "run", cases), "unverified")
-            (prepared[0].work / "SKILL.md").write_text("unexpected")
-            with self.assertRaises(ValueError):
-                b.launch(prepared)
-            launch.assert_called_once()
+    def test_commentary_only_completion_has_no_final_response_or_cost(self):
+        self.fake_inference(lambda *_: completion(None, usage=None))
+        plan = self.plan()
+        result = b.prepare(plan).run(plan.jobs[0])
+        self.assertEqual(result["status"], "completed", result)
+        self.assertEqual(result["verdicts"], {"overall": "fail"})
+        self.assertIsNone(result["final_response"])
+        self.assertIsNone(result["usage"])
+        self.recorded(result)
 
 
 if __name__ == "__main__":

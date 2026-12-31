@@ -22,9 +22,7 @@ Pass source instructions, preferences, scope and model configurations through th
 
 ## Verify the split
 
-Use only a change impact test for this comparison. Explicitly invoke the corresponding skill in each revision and keep the task, fixture and grading criteria identical. Compare adaptation, pruning and benchmark behavior.
-
-Record each revision's exact invocation and expected activation. When the skill name changes, disclose the resulting fingerprint difference and report outcomes side by side. Reserve direct score comparisons for matching inputs and grading.
+Compare adaptation, pruning and benchmark outcomes between revisions using the same cases and grading rules. The [outcome grading decision](0004-grade-benchmark-outcomes.md) supersedes the earlier requirement to invoke each revision by name and record expected activation.
 
 ## What to test
 

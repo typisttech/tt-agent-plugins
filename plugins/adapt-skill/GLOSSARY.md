@@ -39,11 +39,11 @@ A model ID paired with a reasoning effort. Changing either creates a different c
 _Avoid_: Target, model alone
 
 **Skill variant**:
-The intended set of skills and exact revisions available to a model. The **Baseline**, upstream skills and an **Adapted skill** are examples.
+The set of skills and plugins installed for a benchmark, including their exact revisions. The empty set is the **Baseline**.
 _Avoid_: Version, environment
 
 **Baseline**:
-The **Skill variant** in which only verified Codex built-in skills are available. It shows what the model can do on the tested cases without the skill under evaluation or any other added skills.
+The **Skill variant** with no installed skills or plugins and all bundled skills disabled.
 _Avoid_: Previous run, previous revision
 
 **Benchmark case**:
@@ -58,16 +58,16 @@ One independently assessable expectation within a **Benchmark case**. A response
 ### Execution
 
 **Benchmark plan**:
-The selection of **Benchmark cases**, **Model configurations**, **Skill variants**, grading rules and configuration order for an evaluation.
+The selection of **Benchmark cases**, **Model configurations**, **Skill variants**, grading rules, repetition counts and configuration order for an evaluation.
 
 **Benchmark run**:
 One execution of a **Benchmark plan**. Repeating the same plan creates a new run.
 
 **Benchmark job**:
-One planned combination of **Benchmark case**, **Model configuration** and **Skill variant** within a **Benchmark run**. A skipped job has no **Attempt**.
+One planned combination of **Benchmark case**, **Model configuration**, **Skill variant** and repetition number within a **Benchmark run**. A skipped job has no **Attempt**.
 
 **Attempt**:
-One execution of a **Benchmark job**. Retrying the same job creates a separate attempt, including when the first launch failed.
+One execution of a **Benchmark job**. Retrying the same job creates a separate attempt, even if setup failed before launch. A planned repetition is a separate job.
 
 **Capability**:
 An operation the benchmark environment must support, such as resolving a review's base revision.
@@ -80,29 +80,14 @@ A **Pruning** strategy that stops testing a **Criterion** on later model configu
 
 ### Skill evaluation
 
-**Baseline test**:
-A check of what a **Model configuration** can do on a **Benchmark case** with only the **Baseline** available.
+**Baseline-only evaluation**:
+A **Benchmark run** that measures task outcomes using only the **Baseline**.
 
-**Skill impact test**:
-A comparison of task outcomes between a named **Skill invocation** and the **Baseline** under matching conditions.
+**Impact evaluation**:
+A comparison of task outcomes across two or more **Skill variants** using the same prompt, **Fixture**, **Model configuration** and grading rules. It can compare an installation with the **Baseline** or compare installations directly.
 
-**Change impact test**:
-A comparison of two revisions of the same skill or plugin using the same **Benchmark cases** and grading rules.
-
-**Skill exposure**:
-The skills an **Attempt** can discover or read, including copies absent from the prompt.
-
-**Skill invocation**:
-An explicit request to use a skill by name. **Skill activation** requires separate evidence.
-
-**Skill activation**:
-Delivery of an exposed skill’s instructions to the model through a verified read or direct injection.
-
-**Skill adherence**:
-The extent to which the model follows an activated skill’s applicable instructions.
-
-**Skill effectiveness**:
-The difference in task outcomes between a **Skill variant** and the **Baseline** under matching conditions. The difference can show improvement, no observed change or regression.
+**Task outcome**:
+The observable result of an **Attempt**, such as the final answer, files produced or resulting workspace state.
 
 ### Grading
 
@@ -110,7 +95,7 @@ The difference in task outcomes between a **Skill variant** and the **Baseline**
 The recorded outcomes of a **Benchmark run**, including **Verdicts** and supporting **Evidence**.
 
 **Evidence**:
-An observation relevant to a **Criterion**, such as an answer excerpt, a test result or a recorded action.
+An observation about a **Task outcome** relevant to a **Criterion**, such as an answer excerpt, a file difference or a test result.
 
 **Grader**:
 A check or judgment rule that assesses **Evidence** against a **Criterion**.

@@ -34,7 +34,7 @@ Adaptation starts with an upstream URL or local path. Choose the target models a
 Both adaptation and standalone pruning use two methods by default. You can choose either alone.
 
 - **Static review** inspects instructions for duplication, contradictions and generic advice without running benchmarks.
-- **Baseline testing** checks what each selected model configuration does with only verified Codex built-in skills available.
+- **Baseline testing** checks what each selected model configuration does with no skills or plugins installed and bundled skills disabled.
 
 Codex shows the proposed coverage and job count before a run. You can inspect the cases and adjust them. Confirm the model and effort pairs in order before each live run. If benchmarking is unavailable, Codex warns you, identifies untested instructions and continues with static review where requested.
 
@@ -60,21 +60,19 @@ Without compatible helpers, Codex follows the destination's conventions directly
 
 ## Run benchmarks
 
-The [runner](skills/benchmark-skill/references/runner.md) requires an isolated environment and a Codex CLI that exposes the [skill inventory](docs/adr/0002-names-only-skill-discovery.md) with or without descriptions. The bundled backend uses Linux, bubblewrap, Git, Python 3.11+ and standalone Codex with its command helpers. If isolation or required capabilities cannot be verified, the run stops before inference. Static checks remain available.
+The [runner](skills/benchmark-skill/references/runner.md) prepares each installation once per run. Each attempt gets a fresh Bubblewrap sandbox with a private home, writable workspace and read-only installation. See the [benchmark design](docs/benchmark-design.md) for how jobs and grading fit together.
 
 Before any inference, Codex runs [static validation](references/static-validation.md) once per distinct non-baseline variant. A failed check or incomplete required validation stops the entire run, including baseline jobs. If validation fails here or after edits, Codex explains the finding and what it blocks, recommends a next step and waits for your decision. It leaves existing edits in place. Any corrected variant must pass validation before the run can proceed. A baseline-only run still requires runtime preflight.
 
-Choose one or more tests.
+Choose which installations to compare. The runner disables bundled skills for every job.
 
-| Test | Question |
+| Evaluation | Question |
 | --- | --- |
-| Baseline test | What can the model already do? |
-| Skill impact test | What changes when you invoke a skill? |
-| Change impact test | What changes between revisions? |
+| Baseline only | What can the model do with no skills or plugins? |
+| Skill impact | How do results change when we install a skill, a plugin or a combination of them? |
+| Change impact | How do results differ between revisions? |
 
-Codex CLI lists skills by name and path. For both impact tests, the runner invokes the skill by name in each skill variant. The baseline receives the same task without the invocation. The session trace shows whether the model received the instructions.
-
-The [report](docs/benchmark-design.md#what-does-each-observation-establish) distinguishes exposure, activation, adherence and effectiveness. It compares compatible historical results and identifies missing evidence. Runtime usage and estimated instruction savings are separate measurements.
+Every installation receives the same prompt. After a successful installation, grade the final response and resulting workspace even if Codex never discovers the skill. See [how to interpret the results](docs/benchmark-design.md#what-does-each-observation-establish) for an example.
 
 ## Repeat a benchmark
 
@@ -91,7 +89,7 @@ See the [glossary](GLOSSARY.md), [benchmark procedure](skills/benchmark-skill/re
 From the repository root, run the Python tests without making model calls.
 
 ```sh
-python3 -B plugins/adapt-skill/skills/benchmark-skill/tests/test_benchmark.py
+python3 -B -m unittest discover -s plugins/adapt-skill/skills/benchmark-skill/tests
 python3 -B evals/adapt-skill/test_planning.py
 ```
 
