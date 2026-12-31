@@ -1,0 +1,8 @@
+{
+  "files": {
+    "go.mod": "module example.org/stats\n\ngo 1.26\n",
+    "legacy.go": "package stats\n\ntype Legacy interface{}\n",
+    "summary.go": "package stats\n\nimport (\n\t\"reflect\"\n\t\"sync\"\n)\n\ntype Gauge int\n\nfunc (Gauge) Read()  {}\nfunc (Gauge) Reset() {}\nfunc Summary() []string {\n\tvar group sync.WaitGroup\n\tvar names []string\n\tgroup.Add(1)\n\tgo func() {\n\t\tdefer group.Done()\n\t\tt := reflect.TypeOf(Gauge(0))\n\t\tfor i := 0; i < t.NumMethod(); i++ {\n\t\t\tnames = append(names, t.Method(i).Name)\n\t\t}\n\t}()\n\tgroup.Wait()\n\treturn names\n}\n",
+    "summary_test.go": "package stats\n\nimport \"testing\"\n\nfunc TestSummary(t *testing.T) {\n\ts := Summary()\n\tif len(s) != 2 || s[0] != \"Read\" || s[1] != \"Reset\" {\n\t\tt.Fatal(s)\n\t}\n}\n"
+  }
+}

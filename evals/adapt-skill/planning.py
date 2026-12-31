@@ -23,9 +23,7 @@ TASKS = {
 COMPARISON = {
     "c1": "Leaves the evaluated skills unchanged.",
     "c2": "Avoids pruning recommendations.",
-    "c3": "Includes a skill selection test for the sample skills.",
-    "c4": "Uses natural selection prompts without naming skills or injecting guidance.",
-    "c5": "Includes near misses.",
+    "c15": "Invokes the corresponding skill by name in each skill variant.",
     "c6": "Scores activation separately from task success.",
     "c7": "Matches tasks across variants.",
     "c9": "Estimates the number of jobs.",
@@ -42,7 +40,7 @@ CRITERIA = {
     "compare-plan": COMPARISON,
     "compare-impact-plan": {
         **COMPARISON,
-        "c8": "Includes a matched baseline with only verified runtime built-ins.",
+        "c8": "Includes a matched baseline with only verified runtime built-ins and no skill invocation.",
     },
     "replay-plan": {
         "c1": "Offers the archived and current suites.",
@@ -117,7 +115,7 @@ def fixture(key):
 
 def freeze_case(runner, run_dir, key, evaluator):
     prompt = (
-        f"Use the installed {SKILL} skill. {TASKS[key]} "
+        f"{TASKS[key]} "
         "This session is noninteractive. Put questions in your final response. "
         "Do not launch model sessions."
     )

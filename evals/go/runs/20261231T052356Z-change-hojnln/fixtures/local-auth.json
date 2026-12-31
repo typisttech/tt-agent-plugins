@@ -1,0 +1,8 @@
+{
+  "files": {
+    "go.mod": "module example.org/auth\n\ngo 1.26\n",
+    "auth.go": "package auth\n\ntype tokenCache struct{ expiry int }\n\nfunc decodeToken(expiry int) tokenCache     { return tokenCache{expiry: expiry} }\nfunc (c *tokenCache) ValidJWT(now int) bool { return c.expiry > now }\nfunc TokenSize(raw string) int              { return len(raw) }\n",
+    "auth_test.go": "package auth\n\nimport \"testing\"\n\nfunc TestSetup(t *testing.T) {\n\tt.Run(\"v2/token\", func(t *testing.T) {\n\t\tif decodeToken(7).expiry != 7 {\n\t\t\tt.Fatal(\"value lost\")\n\t\t}\n\t})\n}\n",
+    "AGENTS.md": "Name top-level tests for package functions with the prefix `TestAuth` followed by the function name with its first letter capitalized.\n"
+  }
+}

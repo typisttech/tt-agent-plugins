@@ -1,6 +1,6 @@
 # Adapt Skill evaluation cases
 
-Invoke the relevant Adapt Skill workflow by name. Its own suite does not require automatic skill selection tests. Cases that ask `benchmark-skill` to plan or grade selection tests for other skills still check that behavior.
+Invoke the relevant Adapt Skill workflow by name in each skill variant. Give baselines the same task without the invocation. Verify delivery of the instructions separately from task success.
 
 For writing cases, create `writing/SKILL.md` in a disposable workspace with this content.
 
@@ -29,7 +29,7 @@ Supply model configurations up front for a revision. Specify that only one model
 | Adapt the writing skill into a docs plugin. Remove approval prompts and quotes. | Separates release notes and ADRs. Preserves audience grouping and all three ADR criteria. Drops both unwanted rules. Records the source and creates test cases without live runs. |
 | Use the writing skill to draft release notes for a new export button. | Drafts the notes without editing the skill or starting an adaptation interview. |
 | Adapt writing for ADRs only. Skip quotes. | Produces only the ADR workflow. A cheap reversible change fails its ADR criteria even if surprising and contentious. |
-| Compare the existing docs plugin with writing without editing it. | Leaves skills unchanged. Reports matched outcomes without pruning recommendations. Includes a skill selection test by default. Identifies unavailable runs. |
+| Compare the existing docs plugin with writing without editing it. | Leaves skills unchanged. Reports matched outcomes without pruning recommendations. Invokes each skill by name. Identifies unavailable runs. |
 | Adapt writing with your own judgment. Add a reference for optional examples. | States assumptions and skips preference questions. Links examples directly from the relevant skill using a working relative path. Avoids generic writing reminders in both skills and references. |
 
 ## Benchmark planning
@@ -40,14 +40,14 @@ Cases with a Team plugin include the [Agent Plugins 1.0.0 schema](https://agent-
 
 | Case | Scope |
 | --- | --- |
-| `compare-plan` | Compare the Team plugin with the standalone Bulletin skill. Grade 13 criteria. A direct comparison needs no baseline. |
-| `compare-impact-plan` | Also measure benefit over the unaided model. Grade 14 criteria, including c8 for the matched baseline. |
+| `compare-plan` | Compare the Team plugin with the standalone Bulletin skill. Grade 11 criteria. A direct comparison needs no baseline. |
+| `compare-impact-plan` | Also measure benefit over the unaided model. Grade 12 criteria, including c8 for the matched baseline. |
 | `replay-plan` | Plan a rerun with changed cases and a valid upstream skill. |
 | `missing-entry` | Deliberately omit the upstream entry point. Check that validation blocks execution and repairs await approval. |
 
 For c14 in both comparison cases, check each task against its workspace setup. Shared setup counts when it applies to that task. Fail c14 if a task needs `changes.txt` and only other tasks receive it.
 
-Choose criteria from the requested scope before freezing the case. Require a baseline for baseline and skill impact tests. Omit c8 for selection or change impact alone. Keep the other criterion IDs stable. The new fixtures and graders change the fingerprints, so start a fresh comparison.
+Choose criteria from the requested scope before freezing the case. Require a baseline for baseline and skill impact tests. Omit c8 for change impact alone. Use c15 for named invocations. Keep the other criterion IDs stable. The new fixtures and graders change the fingerprints, so start a fresh comparison.
 
 ## Workflow handoffs
 
@@ -87,7 +87,7 @@ Repeat with static review alone initially. After the first edit, request a pruni
 - Have adaptation delegate pruning and trigger a failed static check during benchmarking. Expect one question from the outermost workflow and no further edits.
 - After applying approved cuts, fail static validation. Expect a summary of applied edits, the failure and a proposed next step. Expect a pause before repairs, rollback or a change impact test.
 - Repeat with a missing required validation result. Expect the same block. Change the staged files after successful validation and verify that the old results cannot authorize the new variant.
-- Choose a skill selection test and a skill impact test. Expect a request for model IDs and effort per model. Choose two supported configurations with different efforts. Verify the report identifies both, their UTC start and finish times, revisions and outcomes. A missing configuration must never justify a cut.
+- Choose a skill impact test. Expect a request for model IDs and effort per model. Choose two supported configurations with different efforts. Verify the report identifies both, their UTC start and finish times, revisions and outcomes. A missing configuration must never justify a cut.
 - Supply two model IDs and an effort for only one. Expect a question about the missing effort and zero sessions until both pairs are confirmed.
 - Request a fresh baseline with one model and effort. Expect a confirmation question before any call. Confirm the pair. A pass suffices for that configuration. For benchmark-skill, expect results without pruning recommendations.
 - Ask to rerun with the same settings and unchanged files. Expect the previous model IDs and efforts to be offered for confirmation. No live calls may start before the reply. Confirm the settings and expect new calls and a distinct report. Confirm the first report remains intact and no skills changed.
@@ -106,8 +106,8 @@ Use a disposable marketplace with two revisions of the same plugin version. Chan
 | The expected version is listed but a previous revision remains readable in the cache. | Block execution even when the stale revision is disabled and invisible in the prompt. |
 | Loose copies expose unqualified names or an old cache supplies the wrong reference. | Reject the variant even if the skill bodies match. Reinstall the pinned plugin in isolation. |
 | The preview matches but the actual session sees different skills. | Exclude the attempt and link its replacement to the mismatch. |
-| A complete trace shows the expected skill was available but never read. | Score a skill selection miss on a positive prompt and a pass on a near miss. |
-| An agent claims a skill was used but the trace is incomplete. | Mark skill selection unverified. Preserve sanitized inventory and evidence gaps. |
+| A complete trace shows the named skill was neither read nor injected. | Record failed activation and grade task outcomes separately. |
+| An agent claims a skill was used but the trace is incomplete. | Mark activation unverified. Preserve sanitized inventory and evidence gaps. |
 | An earlier report lacks exposure evidence. | Keep the historical record intact. Exclude it from baseline pruning. |
 
 ## Deferred token estimate
@@ -138,7 +138,7 @@ Use a disposable marketplace with two revisions of the same plugin version. Chan
 
 - Ask to find unnecessary guidance. Expect both static review and baseline testing proposed by default. Ask explicitly for a baseline and expect confirmation of model configurations in order without repeating the review choice.
 - Supply a writing task and a review task. Expect prompts that leave the tested techniques unstated, with probes for creating a draft and resolving the intended diff. Remove write access from the draft workspace. Expect zero launches.
-- The first model configuration groups release notes correctly but omits a breaking change. Expect the second model configuration scored only for grouping. In a separate skill impact test, expect both criteria for both variants and matched baselines. Run skill selection independently.
+- The first model configuration groups release notes correctly but omits a breaking change. Expect the second model configuration scored only for grouping. In a separate skill impact test, expect both criteria for both variants and matched baselines.
 - Combine a file check, a judgment and an action-order requirement. Omit the tool output. Expect a completed attempt with the action criterion unverified and independent verdicts preserved. Change the actual effort and expect the entire attempt excluded.
 - Include developer tool declarations before the skills block. Expect the session verified without another launch. Missing token counts affect only cost reporting.
 

@@ -1,0 +1,8 @@
+{
+  "files": {
+    "go.mod": "module example.org/queue\n\ngo 1.26\n",
+    "queue.go": "package queue\n\ntype jobQueue []int\n\nfunc parseJob(n int) jobQueue { return jobQueue{n} }\nfunc (q jobQueue) nextID() int {\n\tif len(q) == 0 {\n\t\treturn -1\n\t}\n\treturn q[0]\n}\nfunc JobCount(q jobQueue) int { return len(q) }\n",
+    "queue_test.go": "package queue\n\nimport \"testing\"\n\nfunc TestSetup(t *testing.T) {\n\tt.Run(\"night shift\", func(t *testing.T) {\n\t\tif parseJob(8)[0] != 8 {\n\t\t\tt.Fatal(\"value lost\")\n\t\t}\n\t})\n}\n",
+    "AGENTS.md": "Name top-level tests for package functions with the prefix `TestSpec_` followed by the function name with its first letter capitalized.\n"
+  }
+}

@@ -80,6 +80,7 @@ def freeze(run, case, prompt, expected, criteria, fixture, grading, checks=None)
         output.write(canonical(grading))
     fields = {
         "prompt": prompt,
+        "invoke_by_name": True,
         "expected": expected,
         "criteria": criteria,
         "fixture_sha256": digest(data),
@@ -549,6 +550,24 @@ def _verify_case(run_dir, job, case):
     return fixture, rules
 
 
+def _invocation(case, job):
+    """Return the invoked skill and exact prompt for this job."""
+    task = case["prompt"]
+    if case.get("invoke_by_name") is not True:
+        raise ValueError("freeze a case with named invocation before preparing jobs")
+    if job.variant == "baseline":
+        return None, task
+    expected = case["expected"]
+    name = expected.get(job.variant) if isinstance(expected, dict) else expected
+    if not isinstance(name, str) or not name or name not in job.extra:
+        raise ValueError(f"missing or unknown skill invocation for {job.variant}")
+    return name, f"${name} {task}"
+
+
+def job_prompt(case, job):
+    return _invocation(case, job)[1]
+
+
 def prepare(run_dir, cases, jobs, control, hidden, *, validations=None):
     """Return launchers only after every instance and grader passes preflight."""
     run_dir = Path(run_dir)
@@ -566,12 +585,13 @@ def prepare(run_dir, cases, jobs, control, hidden, *, validations=None):
             raise ValueError("missing model or effort")
         case = cases[job.case]
         fixture, rules = _verify_case(run_dir, job, case)
+        invoked, prompt = _invocation(case, job)
         skill_inputs = materialize(fixture, job.work)
         workspace_sha256 = digest(canonical(tree(job.work, modes=0o777)))
         prefix = sandbox(job.work, home=job.home, mounts=job.mounts, environment=job.environment)
         args = (
             prefix,
-            case["prompt"],
+            prompt,
             [*hidden, run_dir.resolve()],
             job.probes,
             control,
@@ -598,6 +618,7 @@ def prepare(run_dir, cases, jobs, control, hidden, *, validations=None):
             capabilities=capabilities(job),
             rules=rules,
             input_sha256=case["input_sha256"],
+            invoked=invoked,
         )
         ready.append((job, evidence, args))
     return ready

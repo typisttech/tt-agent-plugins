@@ -80,20 +80,20 @@ A **Pruning** strategy that stops testing a **Criterion** on later model configu
 
 ### Skill evaluation
 
-**Skill selection test**:
-A check of whether the model activates the intended skills and avoids unrelated ones when the prompt names no skills.
-
 **Baseline test**:
 A check of what a **Model configuration** can do on a **Benchmark case** with only the **Baseline** available.
 
 **Skill impact test**:
-A comparison of task outcomes with and without a skill, using the **Baseline** under matching conditions.
+A comparison of task outcomes between a named **Skill invocation** and the **Baseline** under matching conditions.
 
 **Change impact test**:
 A comparison of two revisions of the same skill or plugin using the same **Benchmark cases** and grading rules.
 
 **Skill exposure**:
 The skills an **Attempt** can discover or read, including copies absent from the prompt.
+
+**Skill invocation**:
+An explicit request to use a skill by name. **Skill activation** requires separate evidence.
 
 **Skill activation**:
 Delivery of an exposed skill’s instructions to the model through a verified read or direct injection.

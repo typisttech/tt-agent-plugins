@@ -1,0 +1,9 @@
+{
+  "files": {
+    "go.mod": "module example.org/test\n\ngo 1.26\n",
+    "parse.go": "package sample\n\ntype parser struct{}\nfunc (parser) urlID(s string) string { return s }\n"
+  },
+  "working_tree_changes": {
+    "parse_test.go": "package sample\nimport \"testing\"\nfunc TestParserUrlId(t *testing.T){ if (parser{}).urlID(\"a\")!=\"a\" {t.Fatal(\"bad id\")} }\n"
+  }
+}

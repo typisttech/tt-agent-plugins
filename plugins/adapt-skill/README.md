@@ -22,7 +22,7 @@ For example, use one of these requests.
 $adapt-skill Adapt ./upstream/writing into plugins/docs.
 Keep the ADR decision criteria. Drop mandatory interviews.
 
-$prune-skill Review skills/review-go for unnecessary instructions. Use static review only.
+$prune-skill Review plugins/go/skills/go for unnecessary instructions. Use static review only.
 
 $benchmark-skill Compare the current docs plugin with its previous revision.
 ```
@@ -60,7 +60,7 @@ Without compatible helpers, Codex follows the destination's conventions directly
 
 ## Run benchmarks
 
-The [runner](skills/benchmark-skill/references/runner.md) requires an isolated environment and a recent Codex CLI with a [names-only skill inventory](docs/adr/0002-names-only-skill-discovery.md). The bundled backend uses Linux, bubblewrap, Git, Python 3.11+ and standalone Codex with its command helpers. If isolation or required capabilities cannot be verified, the run stops before inference. Static checks remain available.
+The [runner](skills/benchmark-skill/references/runner.md) requires an isolated environment and a Codex CLI that exposes the [skill inventory](docs/adr/0002-names-only-skill-discovery.md) with or without descriptions. The bundled backend uses Linux, bubblewrap, Git, Python 3.11+ and standalone Codex with its command helpers. If isolation or required capabilities cannot be verified, the run stops before inference. Static checks remain available.
 
 Before any inference, Codex runs [static validation](references/static-validation.md) once per distinct non-baseline variant. A failed check or incomplete required validation stops the entire run, including baseline jobs. If validation fails here or after edits, Codex explains the finding and what it blocks, recommends a next step and waits for your decision. It leaves existing edits in place. Any corrected variant must pass validation before the run can proceed. A baseline-only run still requires runtime preflight.
 
@@ -69,9 +69,10 @@ Choose one or more tests.
 | Test | Question |
 | --- | --- |
 | Baseline test | What can the model already do? |
-| Skill selection test | Does the model activate the intended skill for natural requests and avoid unrelated ones? |
-| Skill impact test | What changes when a skill is available? |
+| Skill impact test | What changes when you invoke a skill? |
 | Change impact test | What changes between revisions? |
+
+Codex CLI lists skills by name and path. For both impact tests, the runner invokes the skill by name in each skill variant. The baseline receives the same task without the invocation. The session trace shows whether the model received the instructions.
 
 The [report](docs/benchmark-design.md#what-does-each-observation-establish) distinguishes exposure, activation, adherence and effectiveness. It compares compatible historical results and identifies missing evidence. Runtime usage and estimated instruction savings are separate measurements.
 

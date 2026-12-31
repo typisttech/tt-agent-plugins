@@ -4,7 +4,6 @@ import hashlib
 import json
 import re
 import shlex
-from dataclasses import dataclass
 from pathlib import Path
 
 
@@ -30,8 +29,8 @@ def inventory(block):
     for line in section.splitlines():
         if not line.strip():
             continue
-        match = re.fullmatch(r"- (.+): \(file: ([^/]+)/(.+)\)", line)
-        if not match or match[1] in entries:
+        match = re.fullmatch(r"- (\S+): (?:.+ )?\(file: ([^/\s]+)/(.+)\)", line)
+        if not match or match[1] in entries or match[2] not in roots:
             raise ValueError("unknown or duplicate skill")
         entries[match[1]] = roots[match[2]] + "/" + match[3]
     return entries
@@ -212,20 +211,17 @@ def _verify_messages(items, evidence, prompt):
     ]
     if prompts != [prompt]:
         raise ValueError("prompt")
-    injected = [
-        t
-        for role, t in messages
-        if role in ("user", "developer") and t.startswith("<skill>") and t != prompt
-    ]
-    validated = []
-    for text in injected:
+    injected = {}
+    for role, text in messages:
+        if role not in ("user", "developer") or text == prompt or not text.startswith("<skill>"):
+            continue
         # Codex injects the selected skill's name and absolute path before
         # its body. Read only that identity header, not examples in the body.
         identity = re.match(r"<skill>\s*<name>([^<]+)</name>\s*<path>([^<]+)</path>", text)
         if not identity or evidence["visible"].get(identity[1]) != identity[2]:
             raise ValueError("unexpected injected skill")
-        validated.append((identity[2], text[identity.end():]))
-    return validated
+        injected.setdefault(identity[1], []).append(text[identity.end():])
+    return injected
 
 
 def _verify_completion(rows, events, sid, context):
@@ -264,7 +260,15 @@ def _tool_activity(rows, items, result):
         and calls.keys() == outputs.keys()
         and not any("truncated" in output.lower() for output in outputs.values())
     )
-    return calls, outputs
+    reads = []
+    for cid, call in calls.items():
+        request = str(call.get("arguments", call.get("input", "")))
+        output = outputs.get(cid, "")
+        failed = call.get("status") == "failed" or re.search(
+            r"(?:exit code|exited with code) [1-9]", output, re.IGNORECASE
+        )
+        reads.append((request, output, failed))
+    return reads
 
 
 def _pinned_content(home, trees, path):
@@ -278,52 +282,46 @@ def _pinned_content(home, trees, path):
     return data.decode()
 
 
-@dataclass
-class _Trace:
-    injected: list
-    commands: list
-    calls: dict
-    outputs: dict
-    complete: bool
-    paths: tuple
+def _activation(path, content, injections, commands, reads, complete, paths):
+    body = content.strip()
+    if body and any(body in text for text in injections):
+        return "loaded"
+    uncertain = not complete or bool(injections)
 
-    def _ambiguous(self, request, args, output, path, body):
+    def ambiguous(request, args, output):
         return (
             path in request
             or _has_path(args, path)
             or (body and body in output)
-            or ("SKILL.md" in request and not any(_has_path(args, p) for p in self.paths))
+            or ("SKILL.md" in request and not any(_has_path(args, p) for p in paths))
         )
 
-    def activation(self, path, content):
-        body = content.strip()
-        loaded = any(
-            source == path and body and body in text for source, text in self.injected
-        )
-        # A custom tool can omit the command output in the rollout while
-        # the CLI retains the complete, successful read.
-        uncertain = not self.complete or any(body in text for _, text in self.injected)
-        for item in self.commands:
-            if _command_read(item, path, content):
-                loaded = True
-            else:
-                # A complete rollout can still omit the corresponding tool call.
-                command = item.get("command", "")
-                uncertain = uncertain or self._ambiguous(
-                    str(command), _command_files(command), item.get("aggregated_output") or "", path, body
-                )
-        for cid, call in self.calls.items():
-            request = str(call.get("arguments", call.get("input", "")))
-            args = _request_args(request)
-            output = self.outputs.get(cid, "")
-            failed = call.get("status") == "failed" or re.search(
-                r"(?:exit code|exited with code) [1-9]", output, re.IGNORECASE
-            )
-            if _has_path(args, path) and body and body in output and not failed:
-                loaded = True
-            elif self._ambiguous(request, args, output, path, body):
-                uncertain = True
-        return "loaded" if loaded else ("unverified" if uncertain else "unused")
+    for item in commands:
+        if _command_read(item, path, content):
+            return "loaded"
+        # A complete rollout can still omit the corresponding tool call.
+        command = item.get("command", "")
+        if ambiguous(str(command), _command_files(command), item.get("aggregated_output") or ""):
+            uncertain = True
+    for request, output, failed in reads:
+        args = _request_args(request)
+        if _has_path(args, path) and body and body in output and not failed:
+            return "loaded"
+        if ambiguous(request, args, output):
+            uncertain = True
+    return "unverified" if uncertain else "unused"
+
+
+def _activation_targets(evidence):
+    targets = {
+        part["skill"]
+        for parts in evidence["rules"].values()
+        for part in parts
+        if part["kind"] == "trace" and "skill" in part
+    }
+    if evidence["invoked"]:
+        targets.add(evidence["invoked"])
+    return targets
 
 
 def verify(prepared, attempt):
@@ -347,27 +345,26 @@ def verify(prepared, attempt):
         injected = _verify_messages(items, evidence, args[1])
         events = attempt["events"]
         _verify_completion(rows, events, sid, context)
-        calls, outputs = _tool_activity(rows, items, result)
+        reads = _tool_activity(rows, items, result)
         commands = [
             e["item"]
             for e in events
             if e["type"] == "item.completed"
             and e.get("item", {}).get("type") == "command_execution"
         ]
-        trace = _Trace(
-            injected,
-            commands,
-            calls,
-            outputs,
-            result["trace_complete"],
-            tuple(evidence["visible"].values()),
-        )
+        targets = _activation_targets(evidence)
         for name, path in evidence["visible"].items():
-            if not path.startswith("/home/"):
+            # Check every installed entry point even when its activation is irrelevant.
+            content = _pinned_content(job.home, evidence["trees"], path) if path.startswith("/home/") else None
+            if name not in targets:
+                continue
+            if content is None:
                 result["activation"][name] = "unverified"
                 continue
-            content = _pinned_content(job.home, evidence["trees"], path)
-            result["activation"][name] = trace.activation(path, content)
+            result["activation"][name] = _activation(
+                path, content, injected.get(name, []), commands, reads,
+                result["trace_complete"], evidence["visible"].values(),
+            )
         result["status"] = "completed"
     except (ValueError, KeyError, IndexError, AttributeError, TypeError, OSError) as exc:
         result["error"] = str(exc) if type(exc) is ValueError else type(exc).__name__
