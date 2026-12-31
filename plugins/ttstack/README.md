@@ -44,6 +44,26 @@ selected files. For local work, "staged" means only the index. "Pending"
 includes unstaged edits and relevant untracked files too. The reviewer
 can run checks but leaves edits, commits and external comments to the parent.
 
+## Coordinate dependent pull requests
+
+Invoke `$ttstack:coordinate` explicitly. Name the repositories, dependencies
+and publication limits. For example, "Prepare the API and client changes
+in separate worktrees. Verify both and stop before committing."
+
+The parent uses the local Codex CLI for implementation and fresh Astra
+Medium subagents for independent review. Coordination needs Git, Python 3
+and access to those agents. Use an authenticated `gh` for GitHub checks.
+Standalone verification and review keep their usual model and scope rules.
+
+To resume, give the parent the coordinating checkout and effort name.
+The [coordination procedure](skills/coordinate/SKILL.md) keeps one
+`coordinate/<effort>/state.json` under the Git common directory.
+All linked checkouts share that record. Keep the worktrees and local logs
+for recovery. Each repository still has its own branches and PR bases.
+
+Run `python3 -B -m unittest discover -s evals/ttstack` from the repository
+root to test snapshots and publication checks offline.
+
 ## Follow a finding across rounds
 
 Suppose you stage a parser change that leaves trailing spaces in place,
@@ -74,7 +94,8 @@ It resumes the existing thread and reports any remaining block. A launch
 failure before a thread exists leaves nothing to resume. Partial output
 cannot establish a clean review.
 
-The parent records thread links, targets and dispositions in the conversation.
+For standalone reviews the parent records thread links, targets and
+dispositions in the conversation.
 Keep those details when handing off a task. The plugin leaves worktrees and
 investigation artifacts in place.
 
@@ -84,3 +105,4 @@ investigation artifacts in place.
 - [Keep verification separate from judgment](docs/adr/0001-separate-verification-and-review.md)
 - [Keep finding history with the parent](docs/adr/0002-parent-owns-review-history.md)
 - [Test the requested snapshot](docs/adr/0003-review-the-requested-snapshot.md)
+- [Keep coordination local](docs/adr/0004-local-coordination.md)
