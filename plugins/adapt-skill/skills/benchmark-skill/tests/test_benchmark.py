@@ -1283,6 +1283,58 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.assertEqual(json.loads(row["verdicts"]), {"overall": "unverified"})
         self.assertIn("inputs are missing or changed", row["note"])
 
+    def test_new_archive_attempt_makes_a_reused_verdict_ambiguous(self):
+        self.fake_inference(lambda *_: completion())
+        verdicts = iter(("pass", "fail"))
+        old = self.plan(MANUAL, manual=lambda *_: (next(verdicts), "Audience headings checked"))
+        benchmark = b.prepare(old)
+        benchmark.run(old.jobs[0])
+        current = self.plan(MANUAL, run_dir=self.root / "current")
+        results = Results(b.prepare(current), approved_archive=old.run_dir)
+        self.assertEqual(results.run(results.jobs[0])["status"], "completed")
+        benchmark.run(old.jobs[0])
+        results.write_report()
+        with (current.run_dir / "results.csv").open(newline="") as output:
+            row, = csv.DictReader(output)
+        self.assertEqual(row["status"], "missing")
+        self.assertIn("Multiple verified attempts", row["note"])
+        self.assertEqual(results.run(results.jobs[0])["status"], "missing")
+
+    def test_dependency_fifo_is_rejected_without_opening_it(self):
+        dependency = self.root / "pipe"
+        os.mkfifo(dependency)
+        env = b.Environment(mounts=((dependency, "/deps/pipe"),))
+        read_bytes = Path.read_bytes
+
+        def guarded_read(path):
+            self.assertNotEqual(path, dependency)
+            return read_bytes(path)
+
+        plan = self.plan(MANUAL, environments={"sample": env})
+        with patch.object(Path, "read_bytes", guarded_read), self.assertRaisesRegex(ValueError, "special file"):
+            b.prepare(plan)
+
+    def test_changing_archived_timeout_cannot_make_an_attempt_compatible(self):
+        self.fake_inference(lambda *_: completion())
+        old = self.plan(MANUAL, timeout=30, manual=lambda *_: ("pass", "Audience headings present"))
+        b.prepare(old).run(old.jobs[0])
+        current = self.plan(MANUAL, timeout=900, run_dir=self.root / "current")
+        results = Results(b.prepare(current), approved_archive=old.run_dir)
+        self.assertEqual(results.run(results.jobs[0])["status"], "missing")
+        path = old.run_dir / "environment.json"
+        manifest = json.loads(path.read_text())
+        path.write_text(json.dumps({**manifest, "timeout": 900}))
+        self.assertEqual(results.run(results.jobs[0])["status"], "missing")
+
+    def test_probe_fingerprints_ignore_fixture_python_modules(self):
+        self.fixture.write_text(json.dumps({"files": {"hashlib.py": ""}}))
+        env = b.Environment(probes=(("true",),))
+        plan = self.plan(MANUAL, environments={"sample": env})
+        benchmark = b.prepare(plan)
+        runtime = benchmark.manifest["environments"]["sample"]
+        self.assertIsNotNone(runtime["reuse_sha256"])
+        self.assertTrue(runtime["probe_binaries"])
+
     def test_token_usage_distinguishes_zero_unknown_and_inconsistent_counts(self):
         self.assertEqual(token_usage({"input_tokens": 19, "cached_input_tokens": 0,
                                       "output_tokens": False}), {

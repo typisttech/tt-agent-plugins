@@ -103,6 +103,7 @@ def _belongs_to_run(record, job, manifest):
         variant = manifest["variants"][job.variant]
         return (
             record["run_id"] == manifest["run_id"]
+            and record["timeout"] == manifest["timeout"]
             and record["input_sha256"] == manifest["cases"][job.case]["input_sha256"]
             and record["variant_sha256"] == variant["sha256"]
             and record["mount_sha256"] == variant["mount_sha256"]
@@ -135,9 +136,20 @@ class _Archive:
             raise ValueError("select a prior benchmark archive")
         self.current_dir = benchmark.run_dir
         self.current = benchmark.manifest
+        self.refresh()
+
+    def refresh(self):
+        self.inventory_stamp = self._inventory_stamp()
         self.attempts = defaultdict(list)
         for job, source, record in _attempts(self.path):
             self.attempts[job.case, job.model, job.effort, job.repetition].append((job, source, record))
+
+    def _inventory_stamp(self):
+        try:
+            info = (self.path / "attempts").lstat()
+            return info.st_ino, info.st_mtime_ns, info.st_ctime_ns
+        except OSError:
+            return None
 
     def matching_attempts(self, job):
         case = self.current["cases"][job.case]
@@ -171,6 +183,16 @@ class _Archive:
         except (AttributeError, KeyError, OSError, TypeError, ValueError):
             return []
 
+    def verified_attempts(self, job, rules, active):
+        if self._inventory_stamp() != self.inventory_stamp:
+            self.refresh()
+        verified = []
+        for path, record in self.matching_attempts(job):
+            verdicts = {key: _recorded_verdict(record, job, key, rules[key]) for key in active}
+            if set(verdicts.values()) & _VERIFIED:
+                verified.append((path, record, verdicts))
+        return verified
+
 
 class Results:
     """A benchmark driver with an opt-in, reuse-only path and one report writer."""
@@ -196,13 +218,7 @@ class Results:
             raise ValueError("specify unique, eligible active criteria")
         planned = dict.fromkeys(rules, "skipped") | dict.fromkeys(active, "unverified")
 
-        matches = self._archive.matching_attempts(job)
-        candidates = [
-            (path, record, {key: _recorded_verdict(record, job, key, rules[key]) for key in active})
-            for path, record in matches
-        ]
-        verified = [(path, record, verdicts) for path, record, verdicts in candidates
-                    if set(verdicts.values()) & _VERIFIED]
+        verified = self._archive.verified_attempts(job, rules, active)
         if len(verified) != 1:
             gap = "Multiple verified attempts for the same repetition" if verified else "No compatible verdict"
             result = {"status": "missing", "verdicts": planned, "gap": gap}
@@ -224,6 +240,8 @@ class Results:
         root = self._benchmark.run_dir
         manifest = self._benchmark.manifest
         outcomes = dict(rows)
+        if self._archive:
+            self._archive.refresh()
         fresh = defaultdict(list)
         for job, path, record in _attempts(root):
             fresh[job].append((path, record))
@@ -231,13 +249,14 @@ class Results:
         for job in self.jobs:
             if self._archive and job in self._reused:
                 source, result, checksum = self._reused[job]
-                if source and not any(
-                    path == source and record["attempt_sha256"] == checksum
-                    for path, record in self._archive.matching_attempts(job)
-                ):
-                    source = None
-                    result = {**result, "status": "missing", "usage": None,
-                              "gap": "Original attempt or its inputs are missing or changed"}
+                if source:
+                    active = tuple(key for key, verdict in result["verdicts"].items() if verdict != "skipped")
+                    verified = self._archive.verified_attempts(job, self.rules[job.case], active)
+                    if len(verified) != 1 or (verified[0][0], verified[0][1]["attempt_sha256"]) != (source, checksum):
+                        gap = ("Multiple verified attempts for the same repetition" if len(verified) > 1
+                               else "Original attempt or its inputs are missing or changed")
+                        source = None
+                        result = {**result, "status": "missing", "usage": None, "gap": gap}
                 records.append(_row(root, job, source, result, "reused" if source else "gap"))
             elif fresh[job] and not self._archive:
                 for source, result in fresh[job]:

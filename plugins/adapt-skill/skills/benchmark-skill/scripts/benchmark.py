@@ -484,7 +484,7 @@ def _command_identities(prefix, commands):
     if not names:
         return []
     try:
-        return run(prefix, "python3", "-c", """
+        return run(prefix, "python3", "-I", "-c", """
 import hashlib
 import shutil
 import sys
@@ -613,11 +613,12 @@ def _environment_evidence(env):
 
 def _dependency_digest(env):
     try:
-        mounts = {
-            dest: [source.stat().st_mode & 0o777,
-                   tree(source, modes=0o777) if source.is_dir() else digest(source.read_bytes())]
-            for source, dest in env.mounts
-        }
+        mounts = {}
+        for source, dest in env.mounts:
+            source = _mount_source(source)
+            _check_dependency_files(source, dest)
+            mounts[dest] = [source.stat().st_mode & 0o777,
+                            tree(source, modes=0o777) if source.is_dir() else digest(source.read_bytes())]
     except (OSError, ValueError):
         return None
     return digest(canonical(mounts))
@@ -897,6 +898,7 @@ class _Benchmark:
         result = {
             "attempt_id": uuid4().hex,
             "run_id": self._manifest["run_id"],
+            "timeout": self._timeout,
             "case": job.case,
             "variant": job.variant,
             "repetition": job.repetition,
