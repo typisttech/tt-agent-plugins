@@ -100,8 +100,8 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         job.variant = "old"
         with self.assertRaisesRegex(ValueError, "invocation"):
             b.job_prompt(case, job)
-        # Archived cases already contain the exact user prompt.
-        self.assertEqual(b.job_prompt({"prompt": "Original task"}, job), "Original task")
+        with self.assertRaisesRegex(ValueError, "named invocation"):
+            b.job_prompt(case | {"invoke_by_name": False}, job)
 
     def test_grader_changes(self):
         a = self.freeze("first")
@@ -152,6 +152,13 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             b.prepare(run, cases, [job], {}, [])
         empty.write_text("")
         self.assertNotEqual(b.tree(checks), original)
+
+    def test_negative_activation_rule_rejected(self):
+        rule = {"kind": "trace", "skill": "agent", "expect": "unused"}
+        with self.assertRaisesRegex(ValueError, "activation"):
+            b.freeze(self.root / "negative", "sample", "task", "agent", "criterion", self.good, rule)
+        with self.assertRaisesRegex(ValueError, "activation"):
+            b.trace_grade(rule, {"activation": {"agent": "unused"}})
 
     def test_combined_trace_rule(self):
         rule = {
@@ -241,6 +248,16 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.bad.write_text('{"files":{"../escape":"bad"}}')
         with self.assertRaises(ValueError):
             b.materialize(self.bad, self.root / "other")
+
+    def test_inventory_with_descriptions(self):
+        header = "<skills_instructions>\n- `r0` = `/home/skills`\n### Available skills\n"
+        entry = "- team:notes: Write notes: include dates. (file: r0/notes/SKILL.md)\n"
+        plain = "- team:notes: (file: r0/notes/SKILL.md)\n"
+        for line in (entry, plain):
+            self.assertEqual(b.inventory(header + line), {"team:notes": "/home/skills/notes/SKILL.md"})
+        for invalid in (entry + plain, entry.replace("r0/", "unknown/"), "- missing path\n"):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                b.inventory(header + invalid)
 
     def test_skill_inputs_are_never_discoverable(self):
         path = "sample/SKILL.md"
@@ -394,7 +411,16 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             {path: source},
             {"example": path + "/SKILL.md"},
         )
-        b.preflight(*args)
+        original_run = b.run
+
+        def described_preview(prefix, *command, **kwargs):
+            output = original_run(prefix, *command, **kwargs)
+            if command[:3] == ("codex", "debug", "prompt-input"):
+                return output.replace("- example: (file:", "- example: Test example. (file:")
+            return output
+
+        with patch.object(b, "run", described_preview):
+            b.preflight(*args)
         duplicate = work / "sample/SKILL.md"
         duplicate.parent.mkdir()
         duplicate.write_bytes((source / "SKILL.md").read_bytes())
@@ -427,6 +453,7 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             run, {"sample": case}, [job], control, hidden, validations={key: checks}
         )
         self.assertEqual(prepared[2][1], "$example hello")
+        self.assertEqual(prepared[1]["invoked"], "example")
         self.assertEqual(prepared[1]["static_validation"], {"sha256": key, "checks": checks})
         for folder in (source, installed):
             (folder / "evals").mkdir()
@@ -746,7 +773,10 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             "trees": {"/home/.codex/skills": b.tree(folder / "skills")},
             "rules": components,
         }
-        prepared = (job, evidence, (None, "rewrite"))
+        job.variant = "installed"
+        job.extra = {"example": file}
+        evidence["invoked"], prompt = b._invocation(case, job)
+        prepared = (job, evidence, (None, prompt))
         path = folder / "sessions/rollout-abc.jsonl"
         path.parent.mkdir()
         return prepared, cases, skill, path
@@ -797,7 +827,7 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             row("turn_context", model="mock", effort="low", turn_id="x"),
             row("response_item", type="additional_tools", role="developer"),
             message("developer", inventory),
-            message("user", "rewrite"),
+            message("user", "$example rewrite"),
             row("response_item", type="function_call", call_id="a", name="open", arguments=file),
             row(
                 "response_item", type="function_call_output", call_id="a", output=skill.read_text()
@@ -842,6 +872,38 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
             "fail",
         )
 
+    def test_session_with_descriptions(self):
+        session = self.session_trace()
+        described = session.inventory.replace("example: (file:", "example: Test example. (file:")
+        session.rows[3] = message("developer", described)
+        self.assertEqual(session.check(session.rows)["status"], "completed")
+        session.rows[3] = message("developer", described.replace("r0/example/", "r0/shadow/"))
+        self.assertEqual(session.check(session.rows)["status"], "invalid")
+
+    def test_activation_scope(self):
+        session = self.session_trace()
+        evidence = session.prepared[1]
+        evidence["rules"] = {}
+        evidence["visible"]["sibling"] = "/home/.codex/skills/sibling/SKILL.md"
+        sibling = session.skill.parent.parent / "sibling/SKILL.md"
+        sibling.parent.mkdir()
+        sibling.write_text("other instructions")
+        evidence["trees"]["/home/.codex/skills"] = b.tree(sibling.parent.parent)
+        inventory = session.inventory.replace(
+            "</skills_instructions>", "- sibling: (file: r0/sibling/SKILL.md)\n</skills_instructions>"
+        )
+        rows = session.rows.copy()
+        rows[3] = message("developer", inventory)
+        self.assertEqual(session.check(rows)["activation"], {"example": "loaded"})
+        evidence["rules"] = {"other": [{"kind": "trace", "skill": "sibling", "expect": "loaded"}]}
+        self.assertEqual(session.check(rows)["activation"], {"example": "loaded", "sibling": "unused"})
+        evidence["invoked"] = None
+        evidence["rules"] = {}
+        self.assertEqual(session.check(rows)["activation"], {})
+        self.assertEqual(session.check(session.rows)["status"], "invalid")
+        sibling.write_text("changed")
+        self.assertEqual(session.check(rows)["status"], "invalid")
+
     def test_injected_skill_identity(self):
         session = self.session_trace()
         prepared, cases = session.prepared, session.cases
@@ -854,7 +916,9 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         ):
             with self.subTest(name=name, path=path):
                 injected = message("user", f"<skill>\n<name>{name}</name>\n<path>{path}</path>\n{body}\n</skill>")
-                result = session.check(rows[:5] + [injected] + rows[5:])
+                result = session.check(rows[:5] + [injected] + rows[-1:])
+                if expected == "completed":
+                    self.assertEqual(result["activation"], {"example": "loaded"})
                 self.assertEqual(result["status"], expected, result)
                 if expected == "invalid":
                     self.assertEqual(result["error"], "unexpected injected skill")

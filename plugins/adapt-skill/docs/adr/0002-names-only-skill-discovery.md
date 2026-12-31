@@ -1,3 +1,5 @@
-# Require names-only skill discovery in Codex benchmarks
+# Accept Codex skill inventories with or without descriptions
 
-Adapt Skill benchmarks require Codex to list skills by name and file path without descriptions. Descriptions give the model extra clues about which skill to select, so accepting both formats would make discovery results harder to compare. We exclude the older format reported in [issue #4](https://github.com/typisttech/tt-agent-plugins/issues/4) because stripping descriptions during verification cannot undo what the model saw.
+Benchmarks now [invoke each skill by name](0003-separate-skill-workflows.md). The runner accepts both names-only entries and the description-bearing entries reported in [issue #4](https://github.com/typisttech/tt-agent-plugins/issues/4). It checks each qualified name and resolved file path against the allowlist and verifies the pinned files. Descriptions remain visible to the model when Codex supplies them.
+
+This replaces the names-only requirement used for skill discovery tests. Those tests depended on which clues the model saw when choosing a skill. Keep the Codex build fixed across matched jobs.
