@@ -1720,7 +1720,9 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.assertEqual(review.run(current.jobs[0])["status"], "missing")
         state = json.loads((current.run_dir / "reuse.json").read_text())
         self.assertEqual(state["selections"][0]["observed"],
-                         {record["attempt_id"]: record["attempt_sha256"] for record in original})
+                         {record["attempt_id"]: {"checksum": record["attempt_sha256"], "criteria": ["overall"],
+                                                "failures": ["overall"] if record["verdicts"]["overall"] == "fail" else []}
+                          for record in original})
         (old.run_dir / "fixtures" / "sample.json").unlink()
         resumed = Results(benchmark, fill_gaps=True)
         held = resumed.run(current.jobs[0])
@@ -1729,6 +1731,40 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         resumed.write_report()
         self.assertNotIn("gap, resolved", (current.run_dir / "report.md").read_text())
         self.assertEqual(len(self.inference), 2)
+
+    def test_narrowed_archive_review_keeps_evidence_for_later_overlapping_criteria(self):
+        self.fake_inference(lambda *_: completion())
+        criteria = {"audience": "Group notes by audience", "issues": "Link each issue"}
+        grading = {"kind": "hybrid", "components": dict.fromkeys(criteria, [MANUAL])}
+
+        def review(key, *_):
+            return ("fail", "Audience headings absent") if key == "audience" else ("unverified", "")
+
+        old = self.plan(grading, criteria, manual=review)
+        archived = b.prepare(old).run(old.jobs[0])
+        current = self.plan(grading, criteria, run_dir=self.root / "current",
+                            manual=lambda *_: ("pass", "Fresh result meets the criterion"))
+        benchmark = b.prepare(current)
+        preview = Results(benchmark, approved_archive=old.run_dir)
+        job = current.jobs[0]
+        self.assertEqual(preview.run(job)["verdicts"], {"audience": "fail", "issues": "unverified"})
+        fixture_path = old.run_dir / "fixtures" / "sample.json"
+        fixture = fixture_path.read_bytes()
+        fixture_path.unlink()
+        narrower = Results(benchmark, approved_archive=old.run_dir)
+        issues_only = replace(job, active=("issues",))
+        self.assertEqual(narrower.run(issues_only)["status"], "missing")
+        observed = json.loads((current.run_dir / "reuse.json").read_text())["selections"][0]["observed"]
+        self.assertEqual(observed[archived["attempt_id"]]["criteria"], ["audience"])
+        held = Results(benchmark, fill_gaps=True).run(job)
+        self.assertEqual(held["verdicts"], dict.fromkeys(criteria, "unverified"))
+        self.assertIn("missing or changed", held["gap"])
+        fixture_path.write_bytes(fixture)
+        Results(benchmark).write_report()
+        with (current.run_dir / "results.csv").open(newline="") as output:
+            row, = [row for row in csv.DictReader(output) if row["origin"] == "archive"]
+        self.assertEqual(json.loads(row["verdicts"])["audience"], "fail")
+        self.assertEqual(len(self.inference), 1)
 
     def test_report_lists_a_single_historical_failure_discovered_during_gap_filling(self):
         self.fake_inference(lambda *_: completion())

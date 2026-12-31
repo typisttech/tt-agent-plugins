@@ -311,7 +311,10 @@ class Results:
             reused[job] = (source, result, checksum)
             self._eligible_gaps[job] = gaps
             observed = entry["observed"]
-            if not all(self._attempt_key_valid(key, sha) for key, sha in observed.items()):
+            if not all(self._attempt_key_valid(key, record["checksum"])
+                       and set(record["criteria"]) <= self.rules[job.case].keys()
+                       and set(record["failures"]) <= set(record["criteria"])
+                       for key, record in observed.items()):
                 raise ValueError("invalid reviewed attempt identity in reuse selection")
             self._observed[job] = observed
         self._reused = reused
@@ -323,13 +326,34 @@ class Results:
 
     @staticmethod
     def _attempt_keys(verified):
-        return {path.stem: record["attempt_sha256"] for path, record, _ in verified}
+        return {
+            path.stem: {"checksum": record["attempt_sha256"],
+                        "criteria": sorted(key for key, verdict in verdicts.items() if verdict in _VERIFIED),
+                        "failures": sorted(key for key, verdict in verdicts.items() if verdict == "fail")}
+            for path, record, verdicts in verified
+        }
+
+    def _history_available(self, job, active, observed):
+        for key, previous in self._observed.get(job, {}).items():
+            required = set(previous["criteria"]).intersection(active)
+            if required:
+                current = observed.get(key)
+                if current is None or current["checksum"] != previous["checksum"] or not required <= set(current["criteria"]):
+                    return False
+        return True
+
+    def _merge_history(self, job, observed):
+        history = deepcopy(self._observed.get(job, {}))
+        for key, current in observed.items():
+            previous = history.setdefault(key, current)
+            if previous["checksum"] == current["checksum"]:
+                for field in ("criteria", "failures"):
+                    previous[field] = sorted(set(previous[field]) | set(current[field]))
+        return history
 
     def _remember(self, job, source, result, gaps, verified, checksum=None):
         self._load_reuse()
-        observed = self._attempt_keys(verified)
-        if job in self._reused and self._active(self._reused[job][1]["verdicts"]) == self._active(result["verdicts"]):
-            observed.update(self._observed[job])
+        observed = self._merge_history(job, self._attempt_keys(verified))
         self._reused[job] = (source, result, checksum)
         self._eligible_gaps[job] = tuple(gaps)
         self._observed[job] = observed
@@ -373,6 +397,7 @@ class Results:
             if self._reused:
                 raise ValueError("use explicit gap filling after confirming live jobs for a reviewed run")
             return self._benchmark.run(job)
+        self._load_reuse()
         identity = Job(job.case, job.model, job.effort, job.variant, job.repetition)
         if identity not in self.jobs:
             raise ValueError("job is outside the prepared plan")
@@ -383,6 +408,10 @@ class Results:
             return self._run_gaps(identity, planned)
 
         verified, issue = self._archive.verified_attempts(job, rules, active)
+        if not self._history_available(identity, active, self._attempt_keys(verified)):
+            planned["gap"] = issue or "Reviewed archive attempts or their inputs are missing or changed"
+            self._remember(identity, None, planned, active, verified)
+            return deepcopy(planned)
         if len(verified) != 1:
             planned["gap"] = issue or ("Multiple verified attempts for the same repetition"
                                        if verified else "No compatible verdict")
@@ -399,23 +428,27 @@ class Results:
                        verified, record["attempt_sha256"])
         return deepcopy(result)
 
-    def _checked_reuse(self, job):
+    def _checked_reuse(self, job, requested=()):
         source, result, checksum = self._reused[job]
         active = self._active(result["verdicts"])
-        verified, issue = self._archive.verified_attempts(job, self.rules[job.case], active)
+        inspect = tuple(dict.fromkeys((*active, *requested)))
+        verified, issue = self._archive.verified_attempts(job, self.rules[job.case], inspect)
         observed = self._attempt_keys(verified)
-        previous = self._observed[job]
-        if any(observed.get(key) != sha for key, sha in previous.items()):
+        if not self._history_available(job, inspect, observed):
             gap = issue or "Reviewed archive attempts or their inputs are missing or changed"
             return None, {**result, "gap": gap}, verified, False
-        if observed != previous:
-            self._observed[job] = observed
+        history = self._merge_history(job, observed)
+        if history != self._observed[job]:
+            self._observed[job] = history
             self._save_reuse()
-        if source and len(verified) == 1:
-            path, attempt, verdicts = verified[0]
+        selected = [(path, attempt, verdicts) for path, attempt, verdicts in verified
+                    if any(verdicts.get(key) in _VERIFIED for key in active)]
+        if source and len(selected) == 1:
+            path, attempt, verdicts = selected[0]
             if (path, attempt["attempt_sha256"]) == (source, checksum):
-                return source, {**attempt, "verdicts": result["verdicts"] | verdicts}, verified, True
-        if len(verified) > 1:
+                current = {key: verdicts[key] for key in active}
+                return source, {**attempt, "verdicts": result["verdicts"] | current}, verified, True
+        if len(selected) > 1:
             issue = "Multiple verified attempts for the same repetition"
         elif source and not issue:
             issue = "Original attempt or its inputs are missing or changed"
@@ -426,7 +459,7 @@ class Results:
             return {**planned, "gap": "Job was outside the archive review"}
         active = self._active(planned["verdicts"])
         approved = set(self._eligible_gaps[job])
-        _, selected, historical, complete = self._checked_reuse(job)
+        _, selected, historical, complete = self._checked_reuse(job, active)
         verdicts = planned["verdicts"]
         self._combine_gap_verdicts(verdicts, selected["verdicts"], active)
         history_failures = {
@@ -533,9 +566,12 @@ class Results:
                 fresh_rows.append(_row(root, job, source, result, "current"))
             records.extend(fresh_rows)
             if self._archive and job in self._reused:
-                source, result, verified, complete = self._checked_reuse(job)
-                if not source:
-                    for path, attempt, verdicts in verified:
+                prior_failures = sorted({key for record in self._observed[job].values() for key in record["failures"]})
+                source, result, verified, complete = self._checked_reuse(job, prior_failures)
+                for path, attempt, verdicts in verified:
+                    if path == source:
+                        verdicts = {key: value for key, value in verdicts.items() if result["verdicts"][key] == "skipped"}
+                    if set(verdicts.values()) & _VERIFIED:
                         historic = {**attempt, "verdicts": verdicts}
                         records.append(_row(root, job, path, historic, "archive"))
                 verdicts = {
