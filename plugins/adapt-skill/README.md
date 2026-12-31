@@ -36,7 +36,7 @@ Both adaptation and standalone pruning use two methods by default. You can choos
 - **Static review** inspects instructions for duplication, contradictions and generic advice without running benchmarks.
 - **Baseline testing** checks what each selected model configuration does with no skills or plugins installed and bundled skills disabled.
 
-Codex shows the proposed coverage and job count before a run. You can inspect the cases and adjust them. Confirm the model and effort pairs in order before each live run. If benchmarking is unavailable, Codex warns you, identifies untested instructions and continues with static review where requested.
+Codex shows the proposed coverage, job count and estimated time before a run. If you set limits, Codex reserves capacity for investigation and any requested final comparison. During refinement, it proposes fresh checks of affected cases. Each launch counts against the job limit even if execution fails. You can inspect the cases and adjust them. Confirm the model and effort pairs in order before each live run. If benchmarking is unavailable, Codex warns you, identifies untested instructions and continues with static review where requested.
 
 For each behavioral cut, [prune-skill](skills/prune-skill/SKILL.md#decide-each-behavior) requires distinct passing cases per criterion on each model and effort pair. The minimum is 3 for routine practices, 5 for subtle behavior and 10 for high-risk correctness requirements. Vary scenarios or fixtures. Repetitions must pass but add no distinct cases. After a verified failure, later configurations skip that criterion during pruning. Other criteria remain eligible. Explicit preferences and mandatory safeguards stay in place.
 

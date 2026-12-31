@@ -1,3 +1,18 @@
+## Plan within the approved limits
+
+Confirm the scope of any job and time limits. Track launches and elapsed time across the workflow, including retries. Before freezing cases, show the remaining limits, estimated duration, reserves and requested coverage. State the basis for time estimates. Include setup, grading and reporting. A budget never authorizes inference.
+
+1. Reserve the entire requested final comparison across cases, variants, configurations and repetitions. Set aside a separate allowance for investigating failures or unclear results. Show both in jobs and seconds. Reserve zero for an omitted phase or the phase now being scheduled. Spend reserves only on their intended work.
+2. Rank uncertain outcomes by the consequences of a wrong decision. Prefer evidence that could change the decision. Group cases that must stay together, including all scenarios needed for a pruning decision. Count shared cases once. Assume no skips.
+3. If time permits preparation and history lookup, check the full agreed plan for reuse even with zero launches left. Otherwise stop and ask. Apply the [offline planner](runner.md#select-whole-case-groups) only to fresh work after that check. If reserves or required coverage cannot fit, offer revised limits or narrower scope. Identify untested outcomes. Obtain separate confirmation before freezing a fresh subset.
+4. Before each fresh run, check the complete frozen schedule against the remaining allowance. Recheck elapsed time after preparation. Estimates guide selection. For a hard deadline, launch only if a conservative upper bound for the whole run fits. A per-job timeout alone cannot guarantee this. If unsure, stop and ask before launch.
+
+After each fresh run, subtract [actual launches](runner.md#select-whole-case-groups), including failed executions. Skips, setup failures and historical results use no launches. Deduct actual elapsed time even when no jobs launch. If interrupted, account for launches before replanning. If the count is uncertain, keep the outstanding allocation reserved. Never publish a partial archive or resume an interrupted run.
+
+## Refine a candidate
+
+For iterative work, propose a fresh run for affected cases and closely related behaviors after each material change. Use the same matching rules within that subset. Record which question the run answers. Keep each run separate. Use the full matched suite only for the final candidate. Include all requested behaviors, even removed guidance. Never assemble the final comparison from refinement results.
+
 ## Confirm the benchmark plan
 
 Summarize coverage, untestable instructions, model configurations in order and estimated job count before launch. Offer case inspection and edits without requiring detailed review. List available model IDs and supported efforts for unresolved choices. Offer the selected model configurations and dated previous settings as options. Agree on the requested plan before checking history.

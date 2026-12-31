@@ -20,6 +20,8 @@ Classify criteria before testing. Apply [baseline_passes](../benchmark-skill/scr
 - Subtle domain or tool behavior — 5 minimum
 - High-risk correctness requirements — 10 minimum plus explicit user approval per cut
 
+Check full-plan reuse before [budgeting](../benchmark-skill/references/benchmark.md) fresh cases. Keep guidance with incomplete coverage.
+
 Vary scenarios or fixtures. Rewordings and repetitions add no cases. Keep guidance unless every planned case and repetition passes.
 
 Finish configurations in order. Any verified failure blocks the cut despite later passes. Only then skip that criterion on later configurations. Log skips and continue independent criteria.
