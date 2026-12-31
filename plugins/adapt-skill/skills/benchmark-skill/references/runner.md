@@ -1,102 +1,65 @@
 # Benchmark runner
 
-Use [benchmark.py](../scripts/benchmark.py) from a temporary host-side Python driver. Keep the driver, answers and run directory outside each job’s environment. The user chooses checks and confirms model/effort pairs conversationally. Only call `batch` or `launch` after confirmation and preflight of all jobs.
+Import [benchmark.py](../scripts/benchmark.py) from a host-side Python driver. Keep the driver and run archive outside the sandbox. The Linux backend needs Bubblewrap, Git, Python 3.11+ and standalone Codex with its command helpers. Follow the [benchmark procedure](benchmark.md) for confirmation, static validation and archiving.
 
-The bundled backend targets Linux with bubblewrap, Git, Python 3.11+, a merged `/usr` and standalone Codex with sibling command helpers. For other platforms, use an equivalent isolated backend and preserve the [same checks](benchmark.md). Report blockers if isolation or readiness cannot be established.
+## Prepare the run
 
-## Freeze the measurement
-
-Reserve a fresh run directory. Use a JSON fixture with UTF-8 `files`, optional `working_tree_changes` (null deletes a file) and optional integer `modes`, all keyed by relative path. Put setup inputs and seeds in the fixture. Materialize unsupported formats separately without dropping data.
-
-When the task reviews a sample skill, list its exact `SKILL.md` path in the fixture's `skill_inputs` array. Keep samples outside discovery directories and separate from the evaluated skills. Preflight records their hashes and rejects undeclared entry points or samples in the prompt inventory.
-
-Import the module with the skill's scripts directory on Python's import path. Substitute reviewed inputs in these examples.
+Use a fresh run directory and put the skill's `scripts/` directory on the Python import path. Supply the confirmed model and effort pairs in order. This example uses manual review.
 
 ```python
 import benchmark as b
 
-cases = {}
-cases[key] = b.freeze(run_dir, key, prompt, expected, criteria, fixture,
-                      {"kind": "executable", "tools": tool_versions}, checks)
+case = b.freeze(run_dir, "notes", "Draft release notes.", "Group by audience",
+                fixture, {"kind": "manual", "rubric": rubric, "evaluator": "human"})
+plan = b.Plan(run_dir, {"notes": case}, {"baseline": (), "docs": (plugin_dir,)},
+              pairs, validate=review_sources, manual=review_answer)
+benchmark = b.prepare(plan)
+for job in benchmark.jobs:
+    result = benchmark.run(job)
 ```
 
-Freeze the shared task as `prompt` without an invocation. Set `expected` to the qualified skill name from the Codex inventory or a map from variant to name when names differ, e.g. `{"upstream": "bulletin", "adapted": "team:bulletin"}`. For baseline-only cases use `"none"`. The runner prefixes each skill variant’s task with `$<name> ` and leaves the baseline unchanged. Save the exact prompt from `prepared[2][1]` for each job. Only cases frozen with `invoke_by_name` set to true can run.
+In the fixture JSON file, `files` maps relative paths to UTF-8 text. Optional `modes` set permissions. Apply `working_tree_changes` after the base commit, using null for deletions. Declare sample `SKILL.md` files as `skill_inputs` outside discovery directories. Keep them independent of the installations under test. The runner rejects exact copies of an installed skill’s instructions anywhere in the fixture, including its Git base.
 
-Supply a dedicated directory containing executable `verify` and all files it uses, including tests and configuration. Reserve `grading.json` for the runner. For manual scoring pass `{"kind": "manual", "evaluator": settings, "rubric": rubric}` instead and omit the checks directory unless supporting files are needed. Include evaluator identity, prompt and model/effort when applicable. Obtain confirmation for any model calls.
+For baseline-only runs use `{"baseline": ()}` and omit the validation callback. Otherwise `review_sources(staged_sources)` performs [static validation](../../../references/static-validation.md) and returns a verdict for each applicable group. Require passing `skills` and `resources` checks, plus `package` for plugins. Include all failures and keep the findings with the run. Never substitute unconditional passes.
 
-For independently scored criteria, pass a dictionary of stable criterion IDs and descriptions. Use a hybrid grading rule with the same keys, even when a criterion uses just one component.
+Use the ordered jobs captured at preparation. To change the schedule, prepare a new run. If several variants share one source directory, its staged contents must match in all of them. The driver checks that every selected configuration has matching cases, variants and numbered repetitions. Reject duplicate jobs, missing repetitions and variant labels that refer to different sources. A retry keeps the job identity and gets a new attempt ID. Set `repetitions={"notes": 3}` on the plan to run a case three times per configuration and variant.
+
+For conditional pruning, replace the ordinary loop with the [driver](../scripts/benchmark_driver.py) call below. Include a baseline in the plan. Save the returned rows for the report, including skipped criteria and whole jobs that produced no attempt. Cases outside `pruning_cases` run in full.
 
 ```python
-criteria = {"facts": "Retains the effective date", "workflow": "Reviews before editing"}
+from benchmark_driver import prune
+
+rows = prune(plan, benchmark, pruning_cases={"notes"})
+```
+
+| Input to preparation | Work shared within one run |
+| --- | --- |
+| Cases | Freeze the exact prompt, criteria, fixture, project instructions and grader inputs |
+| Runtime environments | Check each distinct runtime, required commands and representative capabilities on disposable fixtures |
+| Graders | Run controls once per distinct grader and environment |
+| Variants | Stage and validate each distinct nonempty set of pinned sources once, then install it once |
+
+Use an empty source list for the baseline. For other variants, supply pinned standalone skills, plugins or both. Keep graders and control fixtures outside installed content. Staging excludes `evals/` subtrees and the benchmark runner’s own development tests. Install through a private marketplace, enable only the selected plugins and keep the marketplace outside the inference sandbox. Check installation success and record the frozen source identities. Do not query prompt inventories or inspect activation.
+
+## Configure checks and grading
+
+Use `environments={case_id: b.Environment(...)}` for required tools. Supply named `capabilities` as command argument lists. Each runs on a fresh fixture, independent of runtime probes and other capabilities. Put required files in the fixture. Use probes only for diagnostics.
+
+Mount reviewed toolchains read-only with `mounts=((source, "/deps/tools"),)` and add binary directories to `paths`. Keep dependencies separate from host profiles, the archive, selected sources, graders and control fixtures. Keep sockets, devices and other special files out of dependency mounts. All hard links to a dependency file must stay inside its mount. The runner pins resolved dependency paths during preparation. Keep their contents fixed throughout the run. The sandbox clears inherited settings. Use proxy-managed authentication and keep credentials out of fixtures, diagnostics and archives.
+
+For an executable grader, supply `{"kind": "executable", "tools": tool_versions}` and pass a dedicated checks directory as the last argument to `freeze`. Reserve `grading.json` for the runner. The default executable `verify` receives the case ID as its argument and the final response on standard input when available. Emit only `{"case":"notes","outcome":"pass"}` or the corresponding `fail` with exit zero. Exit 2 for unknown IDs and use a different nonzero code for infrastructure errors. Set `controls={case_id: {"pass": good_fixture, "fail": broken_fixture}}` on the plan. Include the failing control when available. For a grader that reads standard input, add a `final_response` string to each control fixture. Keep sample answers out of the task fixture.
+
+For independent criteria, give `freeze` a mapping of IDs to expectations and a grading rule with the same IDs. Use one or both component kinds per criterion. Key the controls within each case by executable criterion ID.
+
+```python
 grading = {"kind": "hybrid", "components": {
-    "facts": [{"kind": "executable", "script": "check-date"},
-              {"kind": "manual", "rubric": "Preserves the exception", "evaluator": settings}],
-    "workflow": [{"kind": "trace", "order": ["inspect", "edit"], "forbid": ["publish"]}],
+    "facts": [{"kind": "executable", "script": "check-facts"}],
+    "style": [{"kind": "manual", "rubric": rubric, "evaluator": "human"}],
 }}
-cases[key] = b.freeze(run_dir, key, prompt, expected, criteria, fixture, grading, checks)
 ```
 
-The runner checks every qualified name and resolved path for isolation. Codex may list skills with or without descriptions. It reports activation only for the invoked skill and visible skills named in trace rules. A baseline with no activation rules has an empty activation record.
+The callback `review_answer(criterion_id, component, work, final_response)` returns a verdict and supporting evidence as a pair. Review the response and files before returning. Links inside `/work` remain usable in the grading copy. A link that escapes it leaves the component unverified. A single top-level grader uses the criterion ID `overall`. A hybrid criterion requires all its components to pass. Missing evidence leaves the criterion unverified.
 
-Use actual tool names from the runtime. Order means an ordered subsequence of calls. To require activation, use `{"kind":"trace","skill":"docs:review","expect":"loaded"}`. A complete trace showing no delivery records `unused` and fails this check. The runner rejects `expect: unused`. A trace rule with activation, order and forbidden actions must satisfy all three. Use separate criteria for independent rules. A single top-level manual, executable or trace grader assesses one joint criterion called `overall`.
+## Record results
 
-Save returned case records in `environment.json`. The fixture hash covers exact bytes. The grader hash covers every relative path, including empty directories and the generated configuration. Each entry records a file SHA-256 or null for a directory, plus executable or directory search bits. Older hashes omit directories. Treat a mismatch as a different measurement. The combined hash covers prompt, invocation mode, expected activation, criteria and both hashes as compact sorted UTF-8 JSON with literal Unicode.
-
-## Prepare every job
-
-Use a fresh temporary root. In the example, `control` is the clean runtime reference. The separate `controls` argument holds fixtures for testing the grader. Supply absolute forbidden paths for host skill stores, caches, project roots, grading sources and other sensitive locations. Review mounts and the contents of `/usr`. Mount only required toolchains and dependency mirrors read-only. The inference sandbox shares networking for Codex. Use an approved restricted connection and a minimal private profile for runtime authentication. Never copy the active home.
-
-```python
-empty = root / "empty"
-empty.mkdir()
-control = b.preflight(b.sandbox(empty, home=root / "control"), "Hello", hidden)
-env = b.Environment(
-    variables={"XDG_CACHE_HOME": "/tmp/cache"}, writable=("/tmp/cache",),
-    capabilities={"draft": ("sh", "-ec", "cat source.md > draft.md; test -s draft.md")})
-job = b.Job(key, model, effort, root / "work-1", root / "home-1",
-            environment=env, controls={"facts": {"pass": good_fixture, "fail": broken_fixture}})
-jobs = [job]  # Include every selected case and confirmed pair with distinct paths.
-validations = {}  # Empty only for a baseline-only plan.
-for job in jobs:
-    if job.pins:
-        key = b.variant_digest(job.pins)
-        if key not in validations:
-            validations[key] = review_variant(job.pins)
-ready = b.prepare(run_dir, cases, jobs, control, hidden, validations=validations)
-```
-
-Supply the host-side `review_variant` in the example using [static validation](../../../references/static-validation.md). Return a mapping of check groups to verdicts (`pass`, `fail` or `unverified`). Include `skills` and `resources` for every variant and `package` for plugins. Include any additional failed checks. Archive findings even on failure. The runner verifies the recorded passes against the installed file inventory. It does not perform the review itself.
-
-Use a new work path and private home for each job. Configure each profile for its confirmed model and effort before preview. For a plugin, stage a reviewed copy with `staged = b.stage_package(source, marketplace / "plugins" / name)`. It omits every `evals/` directory and Adapt Skill’s own `skills/benchmark-skill/tests/`. Other test directories remain available for runtime use. Inspect the remaining files for answers stored elsewhere. Install from that marketplace following the [isolation steps](benchmark.md). Use `staged` as the pin source and hide the marketplace during inference. Choose a distinct `job.variant` for each non-baseline revision. Set `job.pins` to a mapping from absolute in-sandbox installation roots to frozen host source directories and `job.extra` from qualified names to absolute in-sandbox SKILL.md paths. Review readable roots for aliases, staging copies and stale revisions. Ensure the package itself exposes no grading material for the selected cases. Supply optional `job.mounts` as host path and sandbox destination pairs.
-
-Set `Environment.paths` to extra absolute binary directories and `limits` to positive per-process limits (`cpu` in seconds, `as` and `fsize` in bytes, `nofile` in descriptors). Use private directories under `/tmp`. Keep secrets out of configuration. Use `capabilities` for representative operations on disposable copies. Reserve `job.probes` for read-only commands in the job’s environment. Record nonsecret settings and results.
-
-Supply grader controls for each executable component as shown above. For a single executable grader, pass the inner pass/fail map directly. Include a failing control where available. Omit grader controls for manual and trace grading. Each control uses a fresh offline sandbox. Review the preview evidence in each prepared tuple and save it before launch. Rebuild failed setups with fresh paths.
-
-## Launch and grade
-
-Pass the confirmed ordered list of (model, effort) tuples as `pairs`. Prepare every potential job for each pair. Use the same case ID across baseline and skill variants. Standalone baseline tests measure every configuration. Pass only the case IDs intended for sequential elimination as `pruning_cases` to `batch`. Each must have a baseline job. Use separate IDs when a task serves both pruning and skill impact.
-
-For skill impact tests, pass their case IDs as `impact_cases` to `batch` to retain both sides of each comparison. Use distinct IDs for change impact tests and omit their baseline jobs.
-
-Pass the confirmed counts by case ID to `batch`, for example `repetitions={"change": 3}`. Use the plan as the source of counts. Without a count the scheduler can detect gaps and unequal variants but cannot detect a final repetition omitted everywhere. Prepare a fresh job per repetition with a private home and workspace. Set `job.repetition` starting at 1, matching numbers across configurations and variants. Record repetition numbers separately from retries. A verified failure stops that criterion on later configurations for pruning only.
-
-```python
-def record(job, attempt, verdicts):
-    # Append to the run's results. Include job.case, job.variant and the pair.
-    save_attempt(job, attempt, verdicts)
-
-rows = b.batch(ready, pairs, run_dir, cases, record, manual=review)
-```
-
-Include `b.consistency(rows)` in the report for repeated cases. Pass the final batch rows, replacing invalid rows with their verified retries while retaining every attempt in the archive. The summary groups by case, variant, model and effort. It counts skips and unverified verdicts separately. It lists criteria with fewer than two verified verdicts separately because their consistency is unknown.
-
-Provide a host-side `review(criterion_id, component, prepared, attempt)` callback for rubric grading. Inspect private `attempt["events"]` and `prepared[0].work`, then return `("pass", evidence)` or `("fail", evidence)`. For human or agent review, pause the driver for the verdict. Keep raw events private.
-
-Read `attempt["status"]` for `completed` or `invalid`. This replaces the former `verified` boolean. The record callback receives the attempt without raw events and a verdict for each active criterion. Component details use `verdict` and manual judgments include `evidence`. The returned rows also include `skipped` for criteria omitted by the scheduler. A fully skipped job has no record callback. See the [glossary](../../../GLOSSARY.md#grading) for verdict meanings.
-
-The runner compares the materialized fixture with the sandbox workspace during preparation and again before inference. Keep probes read-only, including Git metadata. Put approved project instructions in the fixture. Home-level AGENTS files and installed evals directories block launch. The runner compares instruction hashes from the preview with the actual session.
-
-The runner reads the private session rollout, checks the actual model configuration, prompt, initial inventory and completion, and identifies skill reads or injections. For a parser repair, keep the private attempt locally, call `attempt.update(b.verify(prepared, attempt))` and rescore with `b.score(prepared, attempt, run_dir, cases, active_ids, review)`. Never substitute preview evidence for missing session data.
-
-Executable grading uses a disposable copy of the completed workspace offline. The runner executes `/checks/verify CASE_ID` or the configured script from `/work`. Dispatch only recognized IDs. Emit exactly one JSON object such as `{"case":"example","outcome":"pass"}` or the corresponding `fail` with exit zero. Send diagnostics to stderr. Exit 2 for unknown IDs and another nonzero code for infrastructure errors. Reserve `fail` for demonstrated criterion violations.
+Inspect `environment.json` before launch. The host driver must keep prepared files unchanged. The runner checks the prepared Codex executables and installation metadata before launch and mounts the files read-only inside the sandbox. Concurrent host edits during execution can still affect the result. The runner saves each attempt under `attempts/` and returns its record. Use `status`, `verdicts`, `components` and the recorded job identity for the report. Failed executions retain available session and model metadata and contribute no scores. A retry creates a fresh attempt. Compare history using the archived inputs and results. Never pair an old response with a new workspace.

@@ -1,0 +1,102 @@
+"""Plan matched benchmark jobs and select criteria for pruning."""
+
+import re
+from dataclasses import dataclass, replace
+from itertools import groupby
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class Job:
+    case: str
+    model: str
+    effort: str
+    variant: str = "baseline"
+    repetition: int = 1
+    active: tuple[str, ...] | None = None
+
+
+def jobs(plan) -> tuple[Job, ...]:
+    """Validate and expand in configuration, case, variant, repetition order."""
+    pairs = tuple(plan.pairs)
+    if not pairs or not plan.cases or not plan.variants:
+        raise ValueError("specify configurations, cases and variants")
+    for pair in pairs:
+        if (
+            not isinstance(pair, (tuple, list))
+            or len(pair) != 2
+            or not all(isinstance(value, str) and value for value in pair)
+        ):
+            raise ValueError("specify (model, effort) pairs")
+    if len({tuple(pair) for pair in pairs}) != len(pairs):
+        raise ValueError("duplicate model and effort pair")
+
+    for kind, labels in (("case", plan.cases), ("variant", plan.variants)):
+        for label in labels:
+            if not isinstance(label, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", label):
+                raise ValueError(f"invalid {kind} label {label!r}")
+    if plan.repetitions.keys() - plan.cases.keys():
+        raise ValueError("repetition count for unknown case")
+    for case, count in plan.repetitions.items():
+        if type(count) is not int or count < 1:
+            raise ValueError(f"invalid repetition count for {case}")
+
+    for variant, sources in plan.variants.items():
+        if not isinstance(sources, tuple):
+            raise ValueError(f"expected a tuple of source paths for {variant}")
+        if (variant == "baseline") != (sources == ()):
+            raise ValueError("baseline must be empty and other variants must have pinned sources")
+        if not all(isinstance(source, (str, Path)) and str(source) for source in sources):
+            raise ValueError(f"invalid source path for {variant}")
+        if len({Path(source) for source in sources}) != len(sources):
+            raise ValueError(f"duplicate source paths for {variant}")
+
+    return tuple(
+        Job(case, model, effort, variant, repetition)
+        for model, effort in pairs
+        for case in plan.cases
+        for variant in plan.variants
+        for repetition in range(1, plan.repetitions.get(case, 1) + 1)
+    )
+
+
+def prune(plan, benchmark, *, pruning_cases=()) -> tuple[tuple[Job, dict], ...]:
+    """Use prepared rules and return one verdict row per job, baselines first."""
+    schedule = benchmark.jobs
+    if plan.jobs != schedule:
+        raise ValueError("plan jobs differ from the prepared schedule")
+
+    pruning_cases = frozenset(pruning_cases)
+    baseline_cases = {job.case for job in schedule if job.variant == "baseline"}
+    if pruning_cases - baseline_cases:
+        raise ValueError("pruning requires planned cases with a baseline")
+
+    ordered = sorted(schedule, key=lambda job: job.variant != "baseline")
+    rules = benchmark.rules
+
+    rows = []
+    failed = set()
+    retained = set()
+    for (baseline, _, _), group in groupby(
+        ordered, key=lambda job: (job.variant == "baseline", job.model, job.effort)
+    ):
+        failures = set()
+        for job in group:
+            keys = tuple(rules[job.case])
+            active = keys
+            if job.case in pruning_cases:
+                if baseline:
+                    active = tuple(key for key in keys if (job.case, key) not in failed)
+                else:
+                    active = tuple(key for key in keys if (job.case, key) in retained)
+            row = dict.fromkeys(keys, "skipped")
+            if active:
+                result = benchmark.run(replace(job, active=active))
+                verdicts = result.get("verdicts", {}) if result["status"] == "completed" else {}
+                row.update((key, verdicts.get(key, "unverified")) for key in active)
+            rows.append((job, row))
+            if baseline and job.case in pruning_cases:
+                failures.update((job.case, key) for key in active if row[key] == "fail")
+                retained.update((job.case, key) for key in active if row[key] != "pass")
+        failed.update(failures)
+    return tuple(rows)

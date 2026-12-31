@@ -1,8 +1,6 @@
 """Use the same inventory format on the host and inside the isolated runtime."""
 
 import hashlib
-import json
-import sys
 from pathlib import Path
 
 
@@ -26,11 +24,3 @@ def tree(root, *, modes=0o111):
                 raise ValueError(path)
             entries[str(path.relative_to(root))] = [content, path.stat().st_mode & modes]
     return entries
-
-
-if __name__ == "__main__":
-    print(
-        json.dumps(
-            {root: tree(root, modes=0o777 if root == "/work" else 0o111) for root in sys.argv[1:]}
-        )
-    )

@@ -1,19 +1,16 @@
 ---
 name: benchmark-skill
-description: Design, run or repeat skill and plugin benchmarks for baseline behavior, skill impact or revision changes.
+description: Use when designing, running or repeating benchmarks to measure baseline outcomes or compare skill and plugin installations.
 ---
 
 Write only cases, grading material, reports and evidence. Leave evaluated skills unchanged. Report findings and limitations without recommending cuts.
 
 Reuse the caller's scope and configurations. If scope is open, offer any combination and wait.
 
-| Test | Measurement |
-| --- | --- |
-| Baseline test | Check behavior with only verified runtime built-ins. For pruning, report verdicts by instruction and criterion. |
-| Skill impact test | Compare matched tasks across the baseline and each requested variant. |
-| Change impact test | Compare two revisions on changed cases or the full suite. Report improvements, regressions and unchanged outcomes. |
+- For a baseline-only evaluation, disable bundled skills and install no skills or plugins. For pruning, report verdicts by instruction and criterion.
+- For an impact evaluation, compare two or more installations with bundled skills disabled throughout. Include the baseline to measure skill impact or compare pinned revisions to measure change impact.
 
-For both impact tests, invoke the corresponding skill by name in each skill variant. Give the baseline the same task without the invocation. Verify activation separately from task success.
+Use the same prompt, fixture, model configuration and graders across variants. Keep any explicit invocation in the shared case prompt. Check that installation succeeds. Leave discovery to Codex and grade only the final response and resulting workspace.
 
 ## Plan and run
 
@@ -21,4 +18,4 @@ Follow the [benchmark procedure](references/benchmark.md) for planning, isolatio
 
 Run [static validation](../../references/static-validation.md) once per distinct frozen non-baseline variant before preflight. On failed or incomplete checks, stop all jobs including baselines and ask how to proceed. Wait for the user's decision before any repair.
 
-Check each job's dependencies. Name missing or incompatible tools and warn which capabilities they affect. Use verified equivalents where possible. Block the run and report gaps if readiness or isolation remains unverified.
+Check shared dependencies once per environment. Name missing or incompatible tools and warn which capabilities they affect. Use verified equivalents where possible. Block the run and report gaps if shared readiness or isolation remains unverified. Mark individual job setup failures invalid.

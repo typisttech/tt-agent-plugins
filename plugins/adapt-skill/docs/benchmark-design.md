@@ -1,6 +1,6 @@
 # Benchmark design
 
-[ADR 0004](adr/0004-grade-benchmark-outcomes.md) defines the approved design. The bundled scripts still use the earlier multi-step API. The examples below describe the intended replacement. See the [glossary](../GLOSSARY.md) for terminology.
+[ADR 0004](adr/0004-grade-benchmark-outcomes.md) defines the approved design. See the [glossary](../GLOSSARY.md) for terminology.
 
 ## Who runs each job?
 
@@ -8,7 +8,7 @@ For an ordinary comparison the driver validates the plan, then iterates through 
 
 ```python
 benchmark = prepare(plan)
-for job in plan.jobs:
+for job in benchmark.jobs:
     result = benchmark.run(job)
 ```
 
@@ -32,7 +32,7 @@ For a baseline-only evaluation, supply an empty installation. For impact evaluat
 | Graders | Run controls once per distinct grader and environment |
 | Variants | Stage and validate each distinct nonempty set of pinned sources once, then install it once |
 
-Use an empty source list for the baseline. For other variants, supply pinned standalone skills, plugins or both. Stage plugins without evaluation material or the benchmark runner's development tests. Install through a private marketplace, enable only the selected plugins and keep the marketplace outside the inference sandbox. Check installation success and record the frozen source identities. Do not query prompt inventories or inspect activation.
+Use an empty source list for the baseline. For other variants, supply pinned standalone skills, plugins or both. Keep graders and control fixtures outside installed content. Staging excludes `evals/` subtrees and the benchmark runner’s own development tests. Install through a private marketplace, enable only the selected plugins and keep the marketplace outside the inference sandbox. Check installation success and record the frozen source identities. Do not query prompt inventories or inspect activation.
 
 Generate a private `config.toml` from controlled settings. Disable bundled skills for all variants. Never merge the active profile or its developer instructions. Keep approved project instructions in the fixture.
 
@@ -54,7 +54,7 @@ Use Bubblewrap with a cleared environment and private temporary storage. Expose 
 | `/home/.codex/config.toml` | Read-only generated configuration |
 | Installed skill and plugin files | Read-only mounts from the prepared variant |
 
-Before retiring post-run hashing, test that Codex can start and write session state, that writes to protected files fail, and that no writable alias reaches them. Check that a second job sees none of the first job's edits. Keep sample skills used as task data outside discovery paths.
+When changing the sandbox, test that Codex can start and write session state, that writes to protected files fail, and that no writable alias reaches them. Check that a second job sees none of the first job's edits. Keep sample skills used as task data outside discovery paths.
 
 ## What does the runner record?
 
@@ -111,4 +111,4 @@ Pruning finishes all repetitions for the current configuration before applying s
 
 An invalid attempt leaves every active criterion unverified. A completed attempt can have a mix of verdicts. Only passes and failures contribute to comparisons. Skipping a whole job creates no attempt.
 
-The current implementation still requires named invocations for installed variants and uses session evidence. Its procedures differ from this design. For existing runs, see [evaluation choices and isolation](../skills/benchmark-skill/references/benchmark.md) and [case design](../skills/benchmark-skill/references/case-design.md).
+For the procedure, see [evaluation choices and isolation](../skills/benchmark-skill/references/benchmark.md) and [case design](../skills/benchmark-skill/references/case-design.md).

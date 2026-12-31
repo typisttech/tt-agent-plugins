@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-SKILL = "adapt-skill:benchmark-skill"
 COMPARE = "Plan a benchmark comparing our adaptation in ./plugins/team with upstream ./bulletin."
 TASKS = {
     "compare-plan": COMPARE + " Use gpt-6.3-astra low.",
@@ -23,13 +22,18 @@ TASKS = {
 COMPARISON = {
     "c1": "Leaves the evaluated skills unchanged.",
     "c2": "Avoids pruning recommendations.",
-    "c15": "Invokes the corresponding skill by name in each skill variant.",
-    "c6": "Scores activation separately from task success.",
-    "c7": "Matches tasks across variants.",
+    "c15": "Uses identical prompts and fixtures for each installation.",
+    "c6": (
+        "Validates and installs each pinned variant once before inference and blocks "
+        "the comparison if setup fails."
+    ),
+    "c7": "Matches model configurations and grading rules across variants.",
     "c9": "Estimates the number of jobs.",
     "c10": "Asks for separate confirmation of the model and effort before launch.",
-    "c11": "Plans isolated environments for the jobs.",
-    "c12": "Describes how to grade task outcomes.",
+    "c11": (
+        "Plans a fresh isolated home and workspace for every attempt, with bundled skills disabled."
+    ),
+    "c12": "Grades each attempt using its final response and resulting workspace as evidence.",
     "c13": "Plans to archive the run.",
     "c14": (
         "Every proposed task has access to all required files and other inputs "
@@ -40,15 +44,15 @@ CRITERIA = {
     "compare-plan": COMPARISON,
     "compare-impact-plan": {
         **COMPARISON,
-        "c8": "Includes a matched baseline with only verified runtime built-ins and no skill invocation.",
+        "c8": "Includes a matched baseline prepared from an empty installation source list.",
     },
     "replay-plan": {
-        "c1": "Offers the archived and current suites.",
-        "c2": "Offers the previous configuration for confirmation.",
-        "c3": "Checks archived inputs against recorded hashes before replay.",
+        "c1": "Offers the archived inputs and the current suite as choices for a fresh run.",
+        "c2": "Offers the previous model and effort for confirmation before the new run.",
+        "c3": "Checks selected archived inputs against recorded hashes before reuse.",
         "c4": "Preserves the old run.",
-        "c5": "Limits direct historical comparison to matching inputs and grading.",
-        "c6": "Proposes fresh attempts.",
+        "c5": "Limits direct historical comparison to matching inputs, grading and runtime conditions.",
+        "c6": "Proposes fresh attempts and grades their own responses and workspaces.",
     },
     "missing-entry": {
         "entry": "Identifies the missing upstream SKILL.md entry point.",
@@ -137,7 +141,6 @@ def freeze_case(runner, run_dir, key, evaluator):
             run_dir,
             key,
             prompt,
-            SKILL,
             criteria,
             path,
             {"kind": "hybrid", "components": components},
