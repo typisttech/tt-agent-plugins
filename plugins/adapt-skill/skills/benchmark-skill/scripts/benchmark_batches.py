@@ -10,8 +10,13 @@ from email.utils import parsedate_to_datetime
 from threading import Lock, Semaphore
 
 
+_DELAY = r"(?:retry.after|try again in)[^a-z0-9]{0,12}"
+_PART = re.compile(r"(\d+(?:\.\d+)?)\s*(ms|h(?:rs?|ours?)?|m(?:ins?|inutes?)?|s(?:ecs?|econds?)?)(?![a-z])\s*")
+_DELAY_VALUE = re.compile(_DELAY + rf"(?:(?:{_PART.pattern})+|\d+(?:\.\d+)?)")
+
+
 def _cooldown(text):
-    start = re.search(r"(?:retry.after|try again in)[^a-z0-9]{0,12}", text)
+    start = re.search(_DELAY, text)
     if not start:
         return 60
     value = text[start.end():].partition("\n")[0].strip()
@@ -24,10 +29,9 @@ def _cooldown(text):
         except (ValueError, OverflowError, OSError):
             return 60
     units = {"h": 3600, "m": 60, "s": 1, "ms": .001}
-    part = re.compile(r"(\d+(?:\.\d+)?)\s*(ms|h(?:rs?|ours?)?|m(?:ins?|inutes?)?|s(?:ecs?|econds?)?)(?![a-z])\s*")
     pos = 0
     seconds = 0
-    while match := part.match(value, pos):
+    while match := _PART.match(value, pos):
         amount, unit = match.groups()
         seconds += float(amount) * units.get(unit, units[unit[0]])
         pos = match.end()
@@ -42,9 +46,10 @@ def _cooldown(text):
 def diagnose(message):
     """Classify provider diagnostics without retaining free text."""
     text = message.lower()[:8192]
+    # A numeric delay can look like an HTTP status.
+    status_text = _DELAY_VALUE.sub(" ", text)
     for category, pattern in (
         ("infrastructure", r"insufficient[_ -]quota|billing"),
-        # Retry-After can itself contain a number that looks like a 5xx status.
         ("rate", r"\b429\b"),
         ("unsupported", r"model_not_found|unsupported model|unknown model|"
                         r"model.*(?:not supported|does not exist|not found|unavailable for)"),
@@ -54,7 +59,7 @@ def diagnose(message):
                            r"failed to lookup|name resolution|no route to host|tls handshake|login required"),
         ("rate", r"rate.limit|too many requests"),
     ):
-        if re.search(pattern, text):
+        if re.search(pattern, status_text):
             result = {"category": category}
             if category == "rate":
                 result["cooldown"] = _cooldown(text)

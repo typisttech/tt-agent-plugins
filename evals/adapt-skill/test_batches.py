@@ -117,6 +117,8 @@ class Batches(unittest.TestCase):
             ("429 Try again in 1h2m", 3720),
             ("429 Try again in 1h2m3s250ms", 3723.25),
             ("429 Retry-After: 500", 500),
+            ("Rate limit exceeded, Retry-After: 500", 500),
+            ("Rate limit exceeded, try again in 1 s 500 ms", 1.5),
             ("429 Try again in 2 mins", 120),
             ("429 Try again in 1.5 mins", 90),
             ("429 Try again in 1 hr 2 mins 3 secs", 3723),
@@ -126,6 +128,8 @@ class Batches(unittest.TestCase):
         ):
             with self.subTest(message=message):
                 self.assertEqual(diagnose(message), {"category": "rate", "cooldown": seconds})
+        self.assertEqual(diagnose("HTTP 503 Retry-After: 429")["category"], "infrastructure")
+        self.assertEqual(diagnose("HTTP 503 try again in 1 s 429 ms")["category"], "infrastructure")
         self.assertEqual(diagnose("HTTP 500")["category"], "infrastructure")
 
     def test_retry_after_date(self):
