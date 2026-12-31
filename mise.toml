@@ -1,9 +1,2 @@
 [tools]
 node = "lts" # For plugin-eval
-"npm:skills" = "latest"
-
-[hooks]
-postinstall = "skills install --frozen-lockfile"
-
-[tasks."update"]
-run = "skills update --project --prune"
