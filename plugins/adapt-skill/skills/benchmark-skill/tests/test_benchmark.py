@@ -1849,6 +1849,64 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.assertNotIn("| mock | medium | reused | baseline | drafting |", report)
         self.assertEqual(len(self.inference), 5)
 
+    def test_fresh_pruning_retry_retains_group_and_unique_comparisons(self):
+        skill = self.root / "drafting"
+        skill.mkdir()
+        (skill / "SKILL.md").write_text("---\nname: drafting\ndescription: Draft notes.\n---\nGroup notes.\n")
+        self.fake_inference(lambda *_: completion(usage={"output_tokens": 4}))
+        grades = iter(("fail", "pass", "unverified", "pass", "pass", "pass",
+                       "pass", "pass", "pass", "pass", "pass", "unverified"))
+        plan = self.plan(MANUAL, variants={"baseline": (), "drafting": (skill,)},
+                         validate=lambda _: {"skills": "pass", "resources": "pass"},
+                         manual=lambda *_: (next(grades), "Audience headings checked"))
+        for case in ("release", "hotfix"):
+            plan.cases[case] = b.freeze(plan.run_dir, case, f"Draft {case} notes.", "Group notes.",
+                                        self.fixture, MANUAL)
+        members = {case: ("overall", case) for case in plan.cases}
+        benchmark = b.prepare(plan)
+        for _ in range(2):
+            results = Results(benchmark)
+            rows = prune(plan, results, pruning_cases=members, groups=[("routine", members)])
+            results.write_report(rows)
+            self.assertEqual(dict(rows)[plan.jobs[0]], {"overall": "fail"})
+        Results(benchmark).write_report()
+        with (plan.run_dir / "results.csv").open(newline="") as output:
+            candidates = [json.loads(row["verdicts"])["overall"] for row in csv.DictReader(output)
+                          if row["variant"] == "drafting"]
+        self.assertCountEqual(candidates, ["pass"] * 5 + ["unverified"])
+        report = (plan.run_dir / "report.md").read_text()
+        self.assertIn("Mixed verdicts for mock / low / baseline / sample / overall", report)
+        self.assertIn("| mock | low | current | baseline | drafting | 1 | 0 | 0 | 1 | unknown | unknown | unknown |", report)
+        self.assertEqual(len(self.inference), 12)
+
+    def test_fresh_pruning_retry_uses_verified_failures_before_any_report(self):
+        self.fake_inference(lambda *_: completion())
+        grades = iter(("fail", "pass", "pass"))
+        plan = self.plan(MANUAL, pairs=(("mock", "low"), ("mock", "medium")),
+                         manual=lambda *_: (next(grades), "Audience headings checked"))
+        benchmark = b.prepare(plan)
+        low, medium = benchmark.jobs
+        benchmark.run(low)
+        rows = dict(prune(plan, benchmark, pruning_cases=("sample",)))
+        self.assertEqual(rows[low], {"overall": "fail"})
+        self.assertEqual(rows[medium], {"overall": "skipped"})
+        self.assertEqual(len(self.inference), 2)
+
+    def test_fresh_pruning_retry_stops_if_an_attempt_is_damaged_or_missing(self):
+        self.fake_inference(lambda *_: completion())
+        plan = self.plan(MANUAL, manual=lambda *_: ("fail", "Audience headings absent"))
+        benchmark = b.prepare(plan)
+        path = self.recorded(benchmark.run(benchmark.jobs[0]))
+        attempt = json.loads(path.read_text())
+        attempt["verdicts"]["overall"] = "pass"
+        path.write_text(json.dumps(attempt))
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            prune(plan, Results(benchmark), pruning_cases=("sample",))
+        path.unlink()
+        with self.assertRaisesRegex(ValueError, "history is incomplete"):
+            prune(plan, Results(benchmark), pruning_cases=("sample",))
+        self.assertEqual(len(self.inference), 1)
+
     def test_retry_prunes_fresh_medium_outcome_but_keeps_spend(self):
         skill = self.root / "drafting"
         skill.mkdir()

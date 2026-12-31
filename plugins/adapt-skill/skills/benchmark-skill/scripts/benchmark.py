@@ -892,6 +892,11 @@ class _Benchmark:
             raise ValueError("Codex runtime changed since preparation")
         return binaries
 
+    def pruning_failures(self):
+        from benchmark_results import fresh_pruning_failures
+
+        return fresh_pruning_failures(self, self._rules)
+
     def run(self, job, *, inherited_failures=()):
         """Create, execute, grade and archive one fresh eligible attempt."""
         identity = Job(job.case, job.model, job.effort, job.variant, job.repetition)

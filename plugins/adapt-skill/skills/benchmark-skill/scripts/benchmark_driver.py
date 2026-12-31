@@ -99,6 +99,7 @@ def prune(plan, benchmark, *, pruning_cases=(), groups=()) -> tuple[tuple[Job, d
         if risk != "high" and len(scenarios) >= minimum[risk]:
             retained.difference_update(group_keys)
 
+    prior = benchmark.pruning_failures() if pruning_cases and hasattr(benchmark, "pruning_failures") else {}
     rows = []
     failed = set()
     for (baseline, _, _), group in groupby(
@@ -118,14 +119,16 @@ def prune(plan, benchmark, *, pruning_cases=(), groups=()) -> tuple[tuple[Job, d
                 result = benchmark.run(replace(job, active=active))
                 verdicts = result.get("verdicts", {}) if result["status"] == "completed" else {}
                 row.update((key, verdicts.get(key, "unverified")) for key in active)
-            rows.append((job, row))
             if baseline and job.case in pruning_cases:
                 for key in active:
+                    if key in prior.get(job, ()):
+                        row[key] = "fail"
                     member = (job.case, key)
                     peers = related.get(member, (member,))
                     if row[key] == "fail":
                         failures.update(peers)
                     if row[key] != "pass":
                         retained.update(peers)
+            rows.append((job, row))
         failed.update(failures)
     return tuple(rows)

@@ -598,49 +598,28 @@ class Results:
             if fresh[key] == "fail" or verdicts[key] == "unverified" and fresh[key] == "pass":
                 verdicts[key] = fresh[key]
 
+    def pruning_failures(self):
+        """Keep verified baseline failures binding across fresh pruning passes."""
+        if self._review_archive or self._fill_gaps:
+            return {}
+        return fresh_pruning_failures(self._benchmark, self.rules)
+
     def write_report(self, rows=None):
         """Summarize every attempt and each unmeasured job in the current plan."""
         self._load_reuse()
         root = self._benchmark.run_dir
-        manifest = self._benchmark.manifest
-        manifest_sha256 = digest(canonical(manifest))
-        manifest_intact = _manifest_intact(root / "environment.json", manifest_sha256)
         if rows is not None:
             self._pruning_rows = dict(rows)
             self._save_reuse()
         outcomes = self._pruning_rows
         if self._archive:
             self._archive.refresh()
-        fresh = defaultdict(list)
-        damaged = set()
-        try:
-            expected = _attempt_inventory(root)
-        except (OSError, ValueError):
-            expected = set()
-            damaged.add(root / "attempts.txt")
-        missing = expected.copy()
-        for job, path, record in _attempts(root):
-            missing.discard(path)
-            if job not in self.jobs:
-                damaged.add(path)
-            else:
-                fresh[job].append((path, record))
-        damaged.update(missing)
-        fresh_cases = {job.case for job in fresh}
-        issues = dict.fromkeys(fresh_cases, None if manifest_intact else "Prepared run configuration is missing or changed")
-        if manifest_intact:
-            for case in fresh_cases:
-                try:
-                    _case_files(root, case, manifest["cases"][case])
-                except (KeyError, OSError, TypeError, ValueError) as error:
-                    issues[case] = f"Frozen case inputs are missing or changed: {error}"
+        fresh, damaged, manifest_intact = _fresh_attempts(self._benchmark, self.rules)
         records = []
         for job in self.jobs:
             skipped = {key for key, verdict in outcomes.get(job, {}).items() if verdict == "skipped"}
             fresh_rows = []
             for source, result in fresh[job]:
-                result = _fresh_result(job, result, self.rules[job.case], manifest, manifest_sha256,
-                                       source in expected, issues[job.case])
                 row = _row(root, job, source, result, "current")
                 row["verdicts"] = row["verdicts"] | dict.fromkeys(skipped, "skipped")
                 fresh_rows.append(row)
@@ -699,6 +678,57 @@ def _historical_rows(root, job, path, attempt, verdicts, skipped):
         subset = {key: verdicts[key] for key in verdicts if key in keys}
         if set(subset.values()) & _VERIFIED:
             yield _row(root, job, path, {**attempt, "status": status, "verdicts": subset}, "archive")
+
+
+def _fresh_attempts(benchmark, rules):
+    root = benchmark.run_dir
+    manifest = benchmark.manifest
+    manifest_sha256 = digest(canonical(manifest))
+    manifest_intact = _manifest_intact(root / "environment.json", manifest_sha256)
+    fresh = defaultdict(list)
+    damaged = set()
+    try:
+        expected = _attempt_inventory(root)
+    except (OSError, ValueError):
+        expected = set()
+        damaged.add(root / "attempts.txt")
+    missing = expected.copy()
+    for job, path, record in _attempts(root):
+        missing.discard(path)
+        if job not in benchmark.jobs:
+            damaged.add(path)
+        else:
+            fresh[job].append((path, record))
+    damaged.update(missing)
+    fresh_cases = {job.case for job in fresh}
+    issues = dict.fromkeys(fresh_cases, None if manifest_intact else "Prepared run configuration is missing or changed")
+    if manifest_intact:
+        for case in fresh_cases:
+            try:
+                _case_files(root, case, manifest["cases"][case])
+            except (KeyError, OSError, TypeError, ValueError) as error:
+                issues[case] = f"Frozen case inputs are missing or changed: {error}"
+    for job, attempts in fresh.items():
+        fresh[job] = [
+            (path, _fresh_result(job, record, rules[job.case], manifest, manifest_sha256,
+                                 path in expected, issues[job.case]))
+            for path, record in attempts
+        ]
+    return fresh, damaged, manifest_intact
+
+
+def fresh_pruning_failures(benchmark, rules):
+    fresh, damaged, _ = _fresh_attempts(benchmark, rules)
+    if damaged:
+        raise ValueError("Current attempt history is incomplete")
+    failures = defaultdict(set)
+    for job, attempts in fresh.items():
+        for _, attempt in attempts:
+            if attempt["status"] == "invalid" and attempt.get("gap"):
+                raise ValueError(attempt["gap"])
+            if job.variant == "baseline" and attempt["status"] == "completed":
+                failures[job].update(key for key, verdict in attempt["verdicts"].items() if verdict == "fail")
+    return failures
 
 
 def _fresh_result(job, record, rules, manifest, manifest_sha256, registered, inputs_issue):
