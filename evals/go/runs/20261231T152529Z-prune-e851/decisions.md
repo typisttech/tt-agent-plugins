@@ -44,3 +44,17 @@ Estimates use the ceiling of characters divided by four per file, consistent wit
 | | Total | 300 | 207 | 6727 | 4519 | 2208 |
 
 The first cut saved 2,325 estimated instruction tokens. After [impact testing](../20261231T153353Z-impact-1c5d/report.md) we spent 117 of those tokens on clearer routing, concrete names in Write, test-rewrite evidence, diagnostic remedies, representative workloads, sorting and planned shutdown. The table reflects that revised candidate. The [focused run](../20261231T154813Z-focus-da8a/report.md) rechecked the eight affected tasks without changing their prompts or grading criteria. No static token figure measures a complete session.
+
+## User decision after the study
+
+For future Go pruning, count distinct baseline cases per criterion on each model, with the skill disabled and a fresh session per case. Vary the scenario or fixture while testing the same behavior. Repeating a case checks consistency and adds no new case.
+
+| Guidance | Minimum distinct passes per model |
+| --- | ---: |
+| Common Go idioms | 3 |
+| Subtle language or library behavior | 5 |
+| High-risk correctness requirements | 10 plus explicit user approval for each proposed cut |
+
+Keep guidance after any verified failure pending investigation. Skips and invalid attempts do not count. Preserve explicit conventions and mandatory safeguards regardless of scores. For high-risk cuts, present the specific text, risk and evidence to the user. General delegation does not authorize removal or weakening.
+
+The original study used one baseline case per criterion. Its results do not establish these thresholds. This decision applies prospectively.
