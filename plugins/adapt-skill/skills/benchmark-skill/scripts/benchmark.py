@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import platform
 import re
 import shutil
 import stat
@@ -585,6 +586,32 @@ def _environment_evidence(env):
     }
 
 
+def _environment_digest(env, runtime):
+    # Avoid recording values or hashes of potentially secret environment overrides.
+    if env.variables:
+        return None
+    try:
+        mounts = {
+            dest: tree(source, modes=0o777) if source.is_dir() else
+            [digest(source.read_bytes()), source.stat().st_mode & 0o777]
+            for source, dest in env.mounts
+        }
+        os_release = platform.freedesktop_os_release()
+    except (OSError, ValueError):
+        return None
+    return digest(canonical({
+        "version": 1,
+        "system": [platform.system(), platform.release(), platform.machine(), os_release],
+        "runtime": runtime,
+        "mounts": mounts,
+        "paths": env.paths,
+        "writable": env.writable,
+        "limits": env.limits,
+        "capabilities": env.capabilities,
+        "probes": env.probes,
+    }))
+
+
 def _control_paths(controls, grading_inputs):
     if isinstance(controls, dict):
         return {key: _control_paths(value, grading_inputs) for key, value in controls.items()}
@@ -661,6 +688,7 @@ def _check_cases(protected, cases, files, environments, controls, variants):
                 _commands(prefix, (command,))
         evidence[case_id] = {
             **facts, **runtime[env_key], "capabilities": dict.fromkeys(env.capabilities, "pass"),
+            "reuse_sha256": _environment_digest(env, runtime[env_key]),
             "controls": _case_controls(case_id, checks, grading, rules[case_id],
                                        controls.get(case_id, {}), env),
         }
@@ -737,6 +765,7 @@ def prepare(plan):
             "prepared": utc(),
             "pairs": list(plan.pairs),
             "repetitions": dict(plan.repetitions),
+            "timeout": plan.timeout,
             "cases": cases,
             "variants": {name: installation for name, (_, installation) in variants.items()},
             "environments": evidence,
@@ -744,7 +773,8 @@ def prepare(plan):
     )
     return _Benchmark(
         planned_jobs, run_dir, cases, variants, frozenset(planned_jobs), rules, environments,
-        frozenset(protected), runtime_identity, plan.manual, plan.timeout,
+        frozenset(protected), runtime_identity,
+        {key: value["reuse_sha256"] for key, value in evidence.items()}, plan.manual, plan.timeout,
     )
 
 
@@ -781,12 +811,17 @@ class _Benchmark:
     _environments: dict
     _protected: frozenset
     _runtime_identity: tuple
+    _environment_digests: dict
     _manual: object
     _timeout: int
 
     @property
     def rules(self):
         return deepcopy(self._rules)
+
+    @property
+    def run_dir(self):
+        return self._run_dir
 
     def run(self, job):
         """Create, execute, grade and archive one fresh eligible attempt."""
@@ -811,6 +846,8 @@ class _Benchmark:
             "requested_effort": job.effort,
             "input_sha256": case["input_sha256"],
             "variant_sha256": installation["sha256"],
+            "mount_sha256": installation["mount_sha256"],
+            "environment_sha256": self._environment_digests[job.case],
             "status": "invalid",
             "start": utc(),
             "usage": None,

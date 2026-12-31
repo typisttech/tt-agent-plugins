@@ -94,6 +94,9 @@ The observable result of an **Attempt**, such as the final answer, files produce
 **Benchmark results**:
 The recorded outcomes of a **Benchmark run**, including **Verdicts** and supporting **Evidence**.
 
+**Reused result**:
+A verified **Verdict** and its supporting **Evidence** taken from an authorized, compatible **Benchmark run**. Its original **Attempt** remains the source.
+
 **Evidence**:
 An observation about a **Task outcome** relevant to a **Criterion**, such as an answer excerpt, a file difference or a test result.
 

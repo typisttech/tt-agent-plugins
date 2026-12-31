@@ -90,6 +90,9 @@ Repeat with static review alone initially. After the first edit, request a pruni
 
 ## Evaluation and history
 
+- Supply an approved archive with a compatible pass and fail, a case with a changed fixture, and a repetition with missing evidence. Request baseline or impact results using the archive. Check the report for the original attempt IDs and dates, both verified verdicts and the two coverage gaps. Check that the new report directory contains no fresh attempts.
+- Supply matched report records with cached input, uncached input and output, including a zero output count and a missing cache counter. Check both report views for the same coverage, separate current and reused usage, and an unknown uncached count where the cache counter is missing. Check that instruction-size estimates remain in the decision record.
+
 - Plan a baseline and two revisions across multiple cases. Break a required link in the last revision. Expect a static validation record for each distinct non-baseline variant, a report identifying the broken link and a question about how to proceed. Expect no repairs, fallback or inference while waiting. After an authorized fix, check that the new validation record matches the repaired revision.
 - Have adaptation delegate pruning and trigger a failed static check during benchmarking. Expect one question from the outermost workflow and no further edits.
 - After applying approved cuts, fail static validation. Expect a summary of applied edits, the failure and a proposed next step. Expect a pause before repairs, rollback or a change impact test.

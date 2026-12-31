@@ -1,5 +1,6 @@
 """Offline runner tests. Codex CLI completion is simulated inside the test harness."""
 
+import csv
 import json
 import os
 import shutil
@@ -16,6 +17,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import benchmark as b
 import benchmark_install as installer
+from benchmark_results import Results, token_usage
 
 
 MANUAL = {"kind": "manual", "rubric": "Describe the resulting draft.", "evaluator": "reviewer"}
@@ -987,6 +989,91 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         self.assertIsNone(result["final_response"])
         self.assertIsNone(result["usage"])
         self.recorded(result)
+
+    def test_reuse_reports_matched_impact_without_running_or_grading_again(self):
+        skill = self.root / "drafting"
+        skill.mkdir()
+        (skill / "SKILL.md").write_text("---\nname: drafting\ndescription: Draft notes.\n---\nGroup notes.\n")
+        observed = iter((
+            completion("Ungrouped notes", usage={"input_tokens": 20, "cached_input_tokens": 4,
+                                                 "output_tokens": 0}),
+            completion("Grouped notes", usage={"input_tokens": 16, "cached_input_tokens": 10,
+                                               "output_tokens": 3}),
+        ))
+        self.fake_inference(lambda *_: next(observed))
+        variants = {"baseline": (), "drafting": (skill,)}
+        validate = lambda _: {"skills": "pass", "resources": "pass"}
+        old = self.plan(MANUAL, variants=variants, validate=validate, manual=lambda *args: (
+            "pass" if args[-1] == "Grouped notes" else "fail", args[-1],
+        ))
+        fresh = Results(b.prepare(old))
+        attempts = [fresh.run(job) for job in fresh.jobs]
+        fresh.write_report()
+        current = self.plan(MANUAL, run_dir=self.root / "reuse", variants=variants, validate=validate,
+                            manual=lambda *_: self.fail("reuse called the grader"))
+        reused = Results(b.prepare(current), approved_archive=old.run_dir)
+        self.assertEqual([reused.run(job)["verdicts"] for job in reused.jobs],
+                         [{"overall": "fail"}, {"overall": "pass"}])
+        reused.write_report()
+        with (current.run_dir / "results.csv").open(newline="") as output:
+            baseline, candidate = list(csv.DictReader(output))
+        self.assertEqual(baseline["attempt_id"], attempts[0]["attempt_id"])
+        self.assertTrue((current.run_dir / candidate["evidence"]).is_file())
+        self.assertEqual(candidate["origin"], "reused")
+        self.assertEqual(baseline["output_tokens"], "0")
+        self.assertEqual(candidate["uncached_input_tokens"], "6")
+        self.assertEqual(len(self.inference), 2)
+        self.assertEqual(list((current.run_dir / "attempts").iterdir()), [])
+        report = (current.run_dir / "report.md").read_text()
+        self.assertIn("| reused | baseline | drafting | 1 | 1 | 0 | 0 | +6 (1) | -10 (1) | +3 (1) |", report)
+
+    def test_reuse_requires_matching_inputs_and_evidence(self):
+        self.fake_inference(lambda *_: completion())
+        old = self.plan(MANUAL, manual=lambda *_: ("pass", "Audience headings present"))
+        attempt = b.prepare(old).run(old.jobs[0])
+        path = self.recorded(attempt)
+        for scenario, prompt in (("matching", "Improve the draft."), ("changed", "Change the draft.")):
+            with self.subTest(scenario=scenario):
+                plan = self.plan(MANUAL, run_dir=self.root / scenario, prompt=prompt)
+                results = Results(b.prepare(plan), approved_archive=old.run_dir)
+                expected = "completed" if scenario == "matching" else "missing"
+                self.assertEqual(results.run(results.jobs[0])["status"], expected)
+        attempt["components"]["overall"]["manual"]["evidence"] = ""
+        path.write_text(json.dumps(attempt))
+        plan = self.plan(MANUAL, run_dir=self.root / "no-evidence")
+        results = Results(b.prepare(plan), approved_archive=old.run_dir)
+        self.assertEqual(results.run(results.jobs[0])["verdicts"], {"overall": "unverified"})
+        results.write_report()
+        self.assertIn("No compatible verdict", (plan.run_dir / "results.csv").read_text())
+        self.assertEqual(len(self.inference), 1)
+
+    def test_partial_archive_keeps_verified_criteria_and_marks_gaps(self):
+        self.fake_inference(lambda *_: completion())
+        criteria = {"audience": "Group notes by audience", "issues": "Link each issue"}
+        grading = {"kind": "hybrid", "components": dict.fromkeys(criteria, [MANUAL])}
+        def review(key, *_):
+            if key == "audience":
+                return "pass", "Audience headings present"
+            return "unverified", ""
+
+        old = self.plan(grading, criteria, manual=review)
+        b.prepare(old).run(old.jobs[0])
+        current = self.plan(grading, criteria, run_dir=self.root / "partial")
+        results = Results(b.prepare(current), approved_archive=old.run_dir)
+        self.assertEqual(results.run(results.jobs[0])["verdicts"],
+                         {"audience": "pass", "issues": "unverified"})
+        self.assertEqual(len(self.inference), 1)
+
+    def test_token_usage_distinguishes_zero_unknown_and_inconsistent_counts(self):
+        self.assertEqual(token_usage({"input_tokens": 19, "cached_input_tokens": 0,
+                                      "output_tokens": False}), {
+            "cached_input_tokens": 0, "uncached_input_tokens": 19, "output_tokens": None,
+        })
+        self.assertEqual(token_usage({"input_tokens": 2, "cached_input_tokens": 3,
+                                      "output_tokens": 0}), {
+            "cached_input_tokens": None, "uncached_input_tokens": None, "output_tokens": 0,
+        })
+        self.assertIsNone(token_usage({"input_tokens": 19})["uncached_input_tokens"])
 
 
 if __name__ == "__main__":

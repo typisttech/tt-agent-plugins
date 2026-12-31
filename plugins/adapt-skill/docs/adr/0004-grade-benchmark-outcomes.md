@@ -6,7 +6,7 @@ Compare pinned installations using identical prompts, fixtures, model configurat
 
 The runner builds each installation once per run from reviewed sources. An empty source list gives the baseline. Disable bundled skills in every generated private configuration. Use a fresh isolated home and workspace for each attempt, sharing only immutable installation files and configuration. Remove post-run installation hashing only after confirming that Codex works with these mounts and no writable path reaches the same files.
 
-Use supported `codex exec` completion signals and output. Grade the final response and resulting workspace together in the job that produced them. Keep evidence for inspection. A new evaluation requires a fresh attempt because a later workspace may have changed or belong to another installation.
+Use supported `codex exec` completion signals and output. Grade the final response and resulting workspace together in the job that produced them. Keep evidence for inspection. To grade again, use a fresh attempt. [ADR 0005](0005-reuse-verified-benchmark-results.md) covers reuse of existing verdicts.
 
 ## Consequences
 

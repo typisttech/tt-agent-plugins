@@ -62,7 +62,7 @@ Use supported `codex exec` output and completion signals. Capture the final resp
 
 Grade only this attempt's response and workspace before returning from `run(job)`. For manual review, collect the verdict and supporting evidence against the frozen rubric. Run executable graders on disposable copies in separate offline sandboxes with read-only checks. A hybrid criterion combines both components. Keep each component's evidence even when another component is unverified.
 
-Record the job identity, variant digest, attempt ID, verdicts and supporting evidence together. Never accept a saved attempt paired with a caller-selected workspace. To evaluate again, launch a fresh attempt with the selected frozen inputs. Historical comparisons belong to the benchmark skill.
+Record the job identity, variant digest, attempt ID, verdicts and supporting evidence together. To grade again, launch a fresh attempt with the selected frozen inputs. To use an existing judgment, follow the [archive reuse decision](adr/0005-reuse-verified-benchmark-results.md).
 
 ## What counts as one measurement?
 

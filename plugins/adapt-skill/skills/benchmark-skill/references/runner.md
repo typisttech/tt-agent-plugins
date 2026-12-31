@@ -8,14 +8,17 @@ Use a fresh run directory and put the skill's `scripts/` directory on the Python
 
 ```python
 import benchmark as b
+from benchmark_results import Results
 
 case = b.freeze(run_dir, "notes", "Draft release notes.", "Group by audience",
                 fixture, {"kind": "manual", "rubric": rubric, "evaluator": "human"})
 plan = b.Plan(run_dir, {"notes": case}, {"baseline": (), "docs": (plugin_dir,)},
               pairs, validate=review_sources, manual=review_answer)
 benchmark = b.prepare(plan)
-for job in benchmark.jobs:
-    result = benchmark.run(job)
+results = Results(benchmark)
+for job in results.jobs:
+    results.run(job)
+results.write_report()
 ```
 
 In the fixture JSON file, `files` maps relative paths to UTF-8 text. Optional `modes` set permissions. Apply `working_tree_changes` after the base commit, using null for deletions. Declare sample `SKILL.md` files as `skill_inputs` outside discovery directories. Keep them independent of the installations under test. The runner rejects exact copies of an installed skill’s instructions anywhere in the fixture, including its Git base.
@@ -24,7 +27,7 @@ For baseline-only runs use `{"baseline": ()}` and omit the validation callback. 
 
 Use the ordered jobs captured at preparation. To change the schedule, prepare a new run. If several variants share one source directory, its staged contents must match in all of them. The driver checks that every selected configuration has matching cases, variants and numbered repetitions. Reject duplicate jobs, missing repetitions and variant labels that refer to different sources. A retry keeps the job identity and gets a new attempt ID. Set `repetitions={"notes": 3}` on the plan to run a case three times per configuration and variant.
 
-For conditional pruning, use the [driver](../scripts/benchmark_driver.py) instead of the ordinary loop. The following example assumes a separate prepared plan with a baseline and three distinct cases with the listed criterion keys. Save the returned rows for the report, including skipped criteria and whole jobs that produced no attempt. Cases outside `pruning_cases` run in full.
+For conditional pruning, use the [driver](../scripts/benchmark_driver.py) instead of the ordinary loop. The example assumes a prepared plan with a baseline and three distinct cases with the listed criterion keys. Cases outside `pruning_cases` use all their criteria.
 
 ```python
 from benchmark_driver import prune
@@ -34,7 +37,8 @@ audience = {
     "migration": ("audience", "upgrade"),
     "hotfix": ("group", "bugfix"),
 }
-rows = prune(plan, benchmark, pruning_cases=audience, groups=[("routine", audience)])
+rows = prune(plan, results, pruning_cases=audience, groups=[("routine", audience)])
+results.write_report(rows)
 ```
 
 For each shared criterion supply its risk (`routine`, `subtle`, `high`) and a mapping from every related case ID to its (local criterion key, scenario ID) tuple. Include them all in `pruning_cases`. Assign rewordings and duplicates the same scenario ID so failures count and passes add no scenarios. Check distinctness before launch and archive the mapping. Leave protected criteria ungrouped. Follow [pruning thresholds](../../prune-skill/SKILL.md#decide-each-behavior). The driver compares ungrouped, high-risk and insufficiently tested criteria across installations. Any gap or failure retains the whole group. Only verified failures skip later baseline configurations.
@@ -67,6 +71,14 @@ grading = {"kind": "hybrid", "components": {
 
 The callback `review_answer(criterion_id, component, work, final_response)` returns a verdict and supporting evidence as a pair. Review the response and files before returning. Links inside `/work` remain usable in the grading copy. A link that escapes it leaves the component unverified. A single top-level grader uses the criterion ID `overall`. A hybrid criterion requires all its components to pass. Missing evidence leaves the criterion unverified.
 
+## Reuse a selected archive
+
+After explicit authorization, use `Results(benchmark, approved_archive=archive_dir)` in either example. Prepare the requested plan and reserve a new report directory as usual. This path reads the selected archive and records missing coverage without launching inference. Offer a separate run for gaps and wait for confirmation.
+
+The [results driver](../scripts/benchmark_results.py) verifies the archived case and grader snapshots, and matches the requested model, effort, installation, runtime fingerprint and repetition. It checks the archived component judgments and supporting evidence before accepting each verdict. Multiple eligible attempts for one repetition leave a gap. Older archives and environments without a verifiable fingerprint can still provide historical context. The runner omits a fingerprint when environment overrides may contain secrets or a dependency mount cannot be fingerprinted.
+
 ## Record results
 
-Inspect `environment.json` before launch. The host driver must keep prepared files unchanged. The runner checks the prepared Codex executables and installation metadata before launch and mounts the files read-only inside the sandbox. Concurrent host edits during execution can still affect the result. The runner saves each attempt under `attempts/` and returns its record. Use `status`, `verdicts`, `components` and the recorded job identity for the report. Failed executions retain available session and model metadata and contribute no scores. A retry creates a fresh attempt. Compare history using the archived inputs and results. Never pair an old response with a new workspace.
+Inspect `environment.json` before launch. Keep prepared files unchanged on the host. The runner checks the prepared Codex executables and installation metadata before launch and mounts the files read-only inside the sandbox. Concurrent host edits can still affect the result. The runner saves each fresh attempt under `attempts/`. A retry keeps the job identity and creates a fresh attempt.
+
+Use `write_report()` to generate both `results.csv` and `report.md` from the same records. The CSV links original attempts and records unavailable counters as blank cells. The report shows observed totals and coverage for cached input, uncached input and output, with current and reused measurements attributed to their own attempts. Inspect matched deltas alongside the gains, losses and gaps for the same variants.

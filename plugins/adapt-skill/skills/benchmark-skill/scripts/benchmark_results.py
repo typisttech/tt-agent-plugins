@@ -1,0 +1,338 @@
+"""Use an authorized archive or run fresh jobs, then report their outcomes."""
+
+import csv
+import json
+import os
+import re
+from collections import Counter, defaultdict
+from datetime import datetime
+from itertools import combinations
+from pathlib import Path
+from urllib.parse import quote
+
+from benchmark import _case_files
+from benchmark_driver import Job
+from benchmark_grading import combine
+
+
+_VERIFIED = {"pass", "fail"}
+_TOKEN_FIELDS = ("cached_input_tokens", "uncached_input_tokens", "output_tokens")
+
+
+def token_usage(usage):
+    """Preserve distinct counters, with None for unavailable measurements."""
+    usage = usage if isinstance(usage, dict) else {}
+
+    def count(key):
+        value = usage.get(key)
+        return value if type(value) is int and value >= 0 else None
+
+    total = count("input_tokens")
+    cached = count("cached_input_tokens")
+    uncached = None
+    if total is not None and cached is not None:
+        if cached <= total:
+            uncached = total - cached
+        else:
+            cached = None
+    return dict(zip(_TOKEN_FIELDS, (cached, uncached, count("output_tokens")), strict=True))
+
+
+def _read_object(path):
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"expected a regular archive file at {path}")
+    value = json.loads(path.read_bytes())
+    if not isinstance(value, dict):
+        raise ValueError(f"expected an archive object at {path}")
+    return value
+
+
+def _attempts(run_dir):
+    directory = run_dir / "attempts"
+    if directory.is_symlink() or not directory.is_dir():
+        return
+    for path in sorted(directory.glob("*.json")):
+        try:
+            record = _read_object(path)
+            if path.stem == record["attempt_id"] and re.fullmatch(r"[a-f0-9]{32}", path.stem):
+                job = Job(record["case"], record["requested_model"], record["requested_effort"],
+                          record["variant"], record["repetition"])
+                if type(job.repetition) is int and all(
+                    isinstance(value, str) for value in (job.case, job.model, job.effort, job.variant)
+                ):
+                    yield job, path, record
+        except (KeyError, OSError, TypeError, ValueError):
+            continue
+
+
+def _recorded_verdict(record, job, key, rules):
+    try:
+        parts = record["components"][key]
+        if parts.keys() != {rule["kind"] for rule in rules}:
+            return "unverified"
+        for kind, part in parts.items():
+            verdict, evidence = part["verdict"], part["evidence"]
+            if verdict not in _VERIFIED:
+                return "unverified"
+            if kind == "manual" and not (isinstance(evidence, str) and evidence.strip()):
+                return "unverified"
+            if kind == "executable" and evidence != {"case": job.case, "outcome": verdict}:
+                return "unverified"
+        verdict = combine([part["verdict"] for part in parts.values()])
+        if verdict == record["verdicts"][key]:
+            return verdict
+    except (AttributeError, KeyError, TypeError, ValueError):
+        pass
+    return "unverified"
+
+
+def _completed(record, job, case_digest, variant, environment):
+    try:
+        start, end = (datetime.fromisoformat(record[key]) for key in ("start", "end"))
+        return (
+            record["status"] == "completed" and start.utcoffset() is not None
+            and end.utcoffset() is not None and start <= end
+            and isinstance(record.get("session"), str) and bool(record["session"])
+            and record.get("actual_model", job.model) == job.model
+            and record.get("actual_effort", job.effort) == job.effort
+            and record["input_sha256"] == case_digest
+            and record["variant_sha256"] == variant["sha256"]
+            and record["mount_sha256"] == variant["mount_sha256"]
+            and record["environment_sha256"] == environment
+        )
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+class _Archive:
+    def __init__(self, path, current_dir):
+        self.path = Path(path).resolve(strict=True)
+        if self.path == current_dir:
+            raise ValueError("select a prior benchmark archive")
+        self.current_dir = current_dir
+        self.current = _read_object(current_dir / "environment.json")
+        self.attempts = defaultdict(list)
+        try:
+            self.saved = _read_object(self.path / "environment.json")
+            for job, source, record in _attempts(self.path):
+                self.attempts[job.case, job.model, job.effort, job.repetition].append(
+                    (job, source, record)
+                )
+        except (KeyError, OSError, TypeError, ValueError):
+            self.saved = {}
+
+    def matching_attempts(self, job):
+        case = self.current["cases"][job.case]
+        variant = self.current["variants"][job.variant]
+        environment = self.current["environments"][job.case].get("reuse_sha256")
+        try:
+            saved_case = self.saved["cases"][job.case]
+            if (
+                not environment or environment != self.saved["environments"][job.case]["reuse_sha256"]
+                or self.current["timeout"] != self.saved["timeout"]
+                or case["input_sha256"] != saved_case["input_sha256"]
+                or [job.model, job.effort] not in self.saved["pairs"]
+            ):
+                return []
+            for root, snapshot in ((self.path, saved_case), (self.current_dir, case)):
+                _case_files(root, job.case, snapshot)
+            matches = []
+            if job.repetition > self.saved["repetitions"].get(job.case, 1):
+                return []
+            for saved_job, source, record in self.attempts[job.case, job.model, job.effort, job.repetition]:
+                saved_variant = self.saved["variants"][saved_job.variant]
+                if saved_variant["sha256"] != variant["sha256"]:
+                    continue
+                if _completed(record, job, case["input_sha256"], saved_variant, environment):
+                    matches.append((saved_job.variant, source, record))
+            exact = [(source, record) for label, source, record in matches if label == job.variant]
+            return exact or [(source, record) for _, source, record in matches]
+        except (AttributeError, KeyError, OSError, TypeError, ValueError):
+            return []
+
+
+class Results:
+    """A benchmark driver with an opt-in, reuse-only path and one report writer."""
+
+    def __init__(self, benchmark, *, approved_archive=None):
+        self._benchmark = benchmark
+        self.jobs = benchmark.jobs
+        self.rules = benchmark.rules
+        self._archive = (
+            _Archive(approved_archive, benchmark.run_dir) if approved_archive is not None else None
+        )
+        self._reused = {}
+
+    def run(self, job):
+        if self._archive is None:
+            return self._benchmark.run(job)
+        identity = Job(job.case, job.model, job.effort, job.variant, job.repetition)
+        if identity not in self.jobs:
+            raise ValueError("job is outside the prepared plan")
+        rules = self.rules[job.case]
+        active = tuple(rules) if job.active is None else tuple(job.active)
+        if not active or len(set(active)) != len(active) or set(active) - rules.keys():
+            raise ValueError("specify unique, eligible active criteria")
+
+        matches = self._archive.matching_attempts(job)
+        candidates = [
+            (path, record, {key: _recorded_verdict(record, job, key, rules[key]) for key in active})
+            for path, record in matches
+        ]
+        verified = [(path, record, verdicts) for path, record, verdicts in candidates
+                    if set(verdicts.values()) & _VERIFIED]
+        if len(verified) != 1:
+            gap = "Multiple verified attempts for the same repetition" if verified else "No compatible verdict"
+            result = {"status": "missing", "verdicts": dict.fromkeys(active, "unverified"), "gap": gap}
+            self._reused[identity] = (None, result)
+            return result
+        path, record, verdicts = verified[0]
+        if any(source == path and other != identity for other, (source, _) in self._reused.items()):
+            result = {"status": "missing", "verdicts": dict.fromkeys(active, "unverified"),
+                      "gap": "Original attempt already used for another job"}
+            self._reused[identity] = (None, result)
+            return result
+        result = {**record, "verdicts": dict.fromkeys(rules, "skipped") | verdicts}
+        self._reused[identity] = (path, result)
+        return result
+
+    def write_report(self, rows=()):
+        """Summarize every attempt and each unmeasured job in the current plan."""
+        root = self._benchmark.run_dir
+        outcomes = dict(rows)
+        fresh = defaultdict(list)
+        for job, path, record in _attempts(root):
+            fresh[job].append((path, record))
+        records = []
+        for job in self.jobs:
+            if self._archive and job in self._reused:
+                source, result = self._reused[job]
+                records.append(_row(root, job, source, result, "reused" if source else "gap"))
+            elif fresh[job] and not self._archive:
+                for source, result in fresh[job]:
+                    records.append(_row(root, job, source, result, "current"))
+            else:
+                verdicts = outcomes.get(job, dict.fromkeys(self.rules[job.case], "unverified"))
+                skipped = all(value == "skipped" for value in verdicts.values())
+                result = {"status": "skipped" if skipped else "missing", "verdicts": verdicts}
+                records.append(_row(root, job, None, result, "plan"))
+        _write_reports(root, records, self._archive)
+
+
+def _row(root, job, source, result, origin):
+    status = result["status"]
+    verdicts = result["verdicts"]
+    if status != "completed":
+        verdicts = {key: "skipped" if value == "skipped" else "unverified"
+                    for key, value in verdicts.items()}
+    return {
+        "case": job.case, "model": job.model, "effort": job.effort, "variant": job.variant,
+        "repetition": job.repetition, "origin": origin, "status": status,
+        "attempt_id": result.get("attempt_id"), "session": result.get("session"),
+        "actual_model": result.get("actual_model"), "actual_effort": result.get("actual_effort"),
+        "start": result.get("start"), "end": result.get("end"),
+        "evidence": os.path.relpath(source, root) if source else "",
+        "note": result.get("gap", result.get("error")),
+        **token_usage(result.get("usage")), "verdicts": verdicts,
+    }
+
+
+def _label(value):
+    return str(value).replace("\n", " ").replace("\r", " ").replace("|", "&#124;")
+
+
+def _write_reports(root, records, archive):
+    with (root / "results.csv").open("w", newline="", encoding="utf-8") as output:
+        writer = csv.DictWriter(output, fieldnames=list(records[0]))
+        writer.writeheader()
+        for row in records:
+            writer.writerow({**row, "verdicts": json.dumps(row["verdicts"], sort_keys=True)})
+
+    links = ["[Frozen inputs and configuration](environment.json)", "[Attempts and verdicts](results.csv)"]
+    if (root / "cases.md").is_file():
+        links.insert(0, "[Cases and rubrics](cases.md)")
+    lines = ["# Benchmark results", "", " · ".join(links), ""]
+    if archive:
+        href = quote(os.path.relpath(archive.path, root))
+        lines += [f"Evidence reuse used the [selected archive]({href}/).", ""]
+    lines += ["## Behavioral outcomes", "",
+              "| Model | Effort | Variant | Repetition | Pass | Fail | Unverified | Skipped |",
+              "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |"]
+    quality = defaultdict(Counter)
+    statuses = Counter()
+    coverage = defaultdict(Counter)
+    usage = defaultdict(list)
+    for row in records:
+        configuration = (row["model"], row["effort"], row["variant"])
+        quality[(*configuration, row["repetition"])].update(row["verdicts"].values())
+        statuses[row["origin"], row["status"]] += 1
+        for key, verdict in row["verdicts"].items():
+            coverage[(*configuration, row["case"], key)][verdict] += 1
+        if row["attempt_id"]:
+            usage[(*configuration, row["origin"])].append(row)
+    for keys, counts in sorted(quality.items()):
+        values = (*keys, counts["pass"], counts["fail"], counts["unverified"], counts["skipped"])
+        lines.append("| " + " | ".join(map(_label, values)) + " |")
+    lines += ["", "### Job and attempt coverage", ""]
+    lines.extend(f"- {origin}, {status} — {count}" for (origin, status), count in sorted(statuses.items()))
+    for row in records:
+        if row["origin"] == "gap":
+            slot = " / ".join(_label(row[key]) for key in ("model", "effort", "variant", "case", "repetition"))
+            lines.append(f"- {slot} — {row['note']}")
+    for keys, counts in sorted(coverage.items()):
+        if counts["pass"] and counts["fail"]:
+            lines.append(f"- Mixed verdicts for {' / '.join(map(_label, keys))}")
+        if counts["pass"] + counts["fail"] < 2:
+            lines.append(f"- Fewer than two verified verdicts for {' / '.join(map(_label, keys))}")
+
+    lines += _matched_outcomes(records)
+    lines += ["", "## Measured token usage", "",
+              "Each cell shows the sum of available counts and the number of attempts with a count. "
+              "Current totals include recorded usage from invalid attempts. "
+              "Reused totals describe the original attempts.", "",
+              "| Model | Effort | Variant | Origin | Attempts | Cached input | Uncached input | Output |",
+              "| --- | --- | --- | --- | ---: | ---: | ---: | ---: |"]
+    for keys, attempts in sorted(usage.items()):
+        values = [*keys, len(attempts)]
+        for field in _TOKEN_FIELDS:
+            counts = [row[field] for row in attempts if row[field] is not None]
+            values.append(f"{sum(counts):,} ({len(counts)}/{len(attempts)})" if counts else "unknown")
+        lines.append("| " + " | ".join(map(_label, values)) + " |")
+    (root / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _matched_outcomes(records):
+    configurations = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+    for row in records:
+        if row["status"] == "completed":
+            group = configurations[row["model"], row["effort"], row["origin"]]
+            group[row["variant"]][row["case"], row["repetition"]].append(row)
+    comparisons = []
+    for configuration, variants in sorted(configurations.items()):
+        for before, after in combinations(sorted(variants, key=lambda name: (name != "baseline", name)), 2):
+            left, right = variants[before], variants[after]
+            pairs = [(left[key][0], right[key][0]) for key in left.keys() & right.keys()
+                     if len(left[key]) == len(right[key]) == 1]
+            counts = Counter()
+            for first, second in pairs:
+                for key in first["verdicts"].keys() & second["verdicts"].keys():
+                    counts[first["verdicts"][key], second["verdicts"][key]] += 1
+            gain, loss = counts["fail", "pass"], counts["pass", "fail"]
+            unchanged = counts["pass", "pass"] + counts["fail", "fail"]
+            deltas = []
+            for field in _TOKEN_FIELDS:
+                observed = [b[field] - a[field] for a, b in pairs
+                            if a[field] is not None and b[field] is not None]
+                deltas.append(f"{sum(observed):+,} ({len(observed)})" if observed else "unknown")
+            values = (*configuration, before, after, len(pairs), gain, loss, unchanged, *deltas)
+            comparisons.append("| " + " | ".join(map(_label, values)) + " |")
+    if not comparisons:
+        return []
+    return [
+        "", "## Matched variant comparisons", "",
+        "Token deltas are second variant minus first, with the number of measured pairs in parentheses. "
+        "A pair requires one completed attempt on each side for the same case and repetition.", "",
+        "| Model | Effort | Origin | First | Second | Pairs | Gains | Losses | Same | Cached Δ | Uncached Δ | Output Δ |",
+        "| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        *comparisons,
+    ]
