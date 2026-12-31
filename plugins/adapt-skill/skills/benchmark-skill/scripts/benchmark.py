@@ -80,6 +80,7 @@ def freeze(run, case, prompt, expected, criteria, fixture, grading, checks=None)
         output.write(canonical(grading))
     fields = {
         "prompt": prompt,
+        "invoke_by_name": True,
         "expected": expected,
         "criteria": criteria,
         "fixture_sha256": digest(data),
@@ -549,6 +550,18 @@ def _verify_case(run_dir, job, case):
     return fixture, rules
 
 
+def job_prompt(case, job):
+    """Use the frozen task verbatim for baselines and pre-invocation archives."""
+    task = case["prompt"]
+    if job.variant == "baseline" or not case.get("invoke_by_name"):
+        return task
+    expected = case["expected"]
+    name = expected.get(job.variant) if isinstance(expected, dict) else expected
+    if not isinstance(name, str) or not name or name not in job.extra:
+        raise ValueError(f"missing or unknown skill invocation for {job.variant}")
+    return f"${name} {task}"
+
+
 def prepare(run_dir, cases, jobs, control, hidden, *, validations=None):
     """Return launchers only after every instance and grader passes preflight."""
     run_dir = Path(run_dir)
@@ -571,7 +584,7 @@ def prepare(run_dir, cases, jobs, control, hidden, *, validations=None):
         prefix = sandbox(job.work, home=job.home, mounts=job.mounts, environment=job.environment)
         args = (
             prefix,
-            case["prompt"],
+            job_prompt(case, job),
             [*hidden, run_dir.resolve()],
             job.probes,
             control,

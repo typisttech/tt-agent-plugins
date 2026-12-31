@@ -1,6 +1,6 @@
 # Separate adaptation, pruning and benchmarking in one plugin
 
-In a [skill selection test](../../../../evals/adapt-skill/runs/20261226T004523Z-cross-842ba1/report.md), the model missed a natural pruning request but handled explicit invocations correctly. Since [skill selection relies on names](0002-names-only-skill-discovery.md), give each task its own skill in the `adapt-skill` plugin. Retire the old routing through `adapt-skill` so each workflow has one owner.
+In an [earlier benchmark](../../../../evals/adapt-skill/runs/20261226T004523Z-cross-842ba1/report.md), the model missed a natural pruning request but handled explicit invocations correctly. Since [Codex lists skills by name](0002-names-only-skill-discovery.md), give each task its own skill in the `adapt-skill` plugin. Retire the old routing through `adapt-skill` so each workflow has one owner.
 
 ## Workflow boundaries
 
@@ -12,7 +12,7 @@ Both editing workflows use [shared static validation](../../references/static-va
 
 Keep shared guidance in the plugin's `references/` directory. Keep case design and runner instructions under `skills/benchmark-skill/references/` and the runner code under `skills/benchmark-skill/scripts/`. Each skill has its own `SKILL.md`. The plugin retains its name, documentation and evaluation suite.
 
-Users can request baseline tests, skill selection tests, skill impact tests and change impact tests independently or in combination.
+Users can request baseline tests, skill impact tests and change impact tests independently or in combination.
 
 ## How the skills work together
 
@@ -22,7 +22,7 @@ Pass source instructions, preferences, scope and model configurations through th
 
 ## Verify the split
 
-Use only a change impact test for this comparison. Explicitly invoke the corresponding skill in each revision and keep the task, fixture and grading criteria identical. Compare adaptation, pruning and benchmark behavior. This test leaves automatic skill selection unmeasured.
+Use only a change impact test for this comparison. Explicitly invoke the corresponding skill in each revision and keep the task, fixture and grading criteria identical. Compare adaptation, pruning and benchmark behavior.
 
 Record each revision's exact invocation and expected activation. When the skill name changes, disclose the resulting fingerprint difference and report outcomes side by side. Reserve direct score comparisons for matching inputs and grading.
 

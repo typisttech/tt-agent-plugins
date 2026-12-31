@@ -21,8 +21,8 @@ class Planning(unittest.TestCase):
         impact = planning.CRITERIA["compare-impact-plan"]
         self.assertNotIn("c8", direct)
         self.assertEqual(set(impact) - set(direct), {"c8"})
-        self.assertEqual(len(direct), 13)
-        self.assertEqual(len(impact), 14)
+        self.assertEqual(len(direct), 11)
+        self.assertEqual(len(impact), 12)
 
     def test_fixture_completeness_applies_only_to_comparisons(self):
         for key, criteria in planning.CRITERIA.items():
@@ -81,6 +81,7 @@ class Planning(unittest.TestCase):
                     case = planning.freeze_case(b, run, key, "manual reviewer")
                     job = b.Job(key, "mock", "low", root / key, root / (key + "-home"))
                     (prepared,) = b.prepare(run, {key: case}, [job], control, [root])
+                    self.assertNotIn(planning.SKILL, prepared[2][1])
                     evidence = prepared[1]
                     self.assertEqual(evidence["visible"], control["visible"])
                     self.assertEqual(

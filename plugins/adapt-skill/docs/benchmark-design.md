@@ -18,7 +18,7 @@ The clean runtime used to establish the built-in inventory is a preflight refere
 
 ## What does each observation establish?
 
-Consider a skill that asks writers to group release notes by audience. The evaluation uses the same prompt, source notes, model configuration and grader for the baseline and adapted variants.
+Consider a skill that asks writers to group release notes by audience. The evaluation uses the same task, source notes, model configuration and grader for both variants. Only the adapted variant prefixes the task with `$team:bulletin`. The name requests the skill. A verified read or injection establishes activation.
 
 | Question | Evidence | Finding |
 | --- | --- | --- |
@@ -38,15 +38,15 @@ Suppose one release-note case tests two pruning candidates. Each has one criteri
 | Group changes by audience | Pass | Pass | Eligible to prune |
 | Disclose breaking changes | Fail | Skipped | Keep the instruction |
 
-The second job still runs because grouping remains undecided. If both criteria had failed on the first configuration, the second job would have no attempt. Only disclosure remains undecided for pruning. A skill impact test compares both criteria against a matched baseline. Skill selection and change impact tests without a baseline run independently.
+The second job still runs because grouping remains undecided. If both criteria had failed on the first configuration, the second job would have no attempt. Only disclosure remains undecided for pruning. A skill impact test compares both criteria against a matched baseline. Change impact tests run independently.
 
 ## Which evidence is missing?
 
 | Observation | Consequence |
 | --- | --- |
 | The session used a different model or saw an unexpected skill | Invalidate the attempt and exclude all its scores |
-| The skill was available but the complete trace shows no activation | Fail a required activation or pass an expected non-activation |
-| The trace cannot establish activation | Leave skill selection unverified and preserve independent behavior scores |
+| The complete trace shows no delivery of the named skill | Record failed activation and grade task outcomes independently |
+| The trace cannot establish activation | Leave activation unverified and preserve independent behavior scores |
 | A grader failed to execute | Leave the affected criterion unverified |
 | A verified answer missed a requirement | Fail that criterion |
 | Token counts are missing | Report the cost gap and keep valid scores |
