@@ -12,9 +12,9 @@ Reuse the caller's scope and configurations. If scope is open, offer any combina
 
 Use the same prompt, fixture, model configuration and graders across variants. Keep any explicit invocation in the shared case prompt. Check that installation succeeds. Leave discovery to Codex and grade only the final response and resulting workspace.
 
-## Plan and run
+## Evaluate
 
-Follow the [benchmark procedure](references/benchmark.md) for planning, isolation, grading and archiving. Use [case design](references/case-design.md) and the [runner](references/runner.md). Confirm ordered model and effort pairs separately before each run or rerun, even after adaptation or edit approval.
+Follow the [benchmark procedure](references/benchmark.md). Run fresh by default. Use a selected archive only with explicit permission. Before any live run or rerun, confirm the ordered model and effort pairs separately from reuse or edit approval.
 
 Run [static validation](../../references/static-validation.md) once per distinct frozen non-baseline variant before preflight. On failed or incomplete checks, stop all jobs including baselines and ask how to proceed. Wait for the user's decision before any repair.
 

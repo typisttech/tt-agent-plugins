@@ -22,7 +22,7 @@ A bare upstream skill starts adaptation. For ordinary tasks, use it unchanged. T
 
 Apply approved cuts to every copy, including proposed additions. Use `$skill-creator` for authoring and validation. Use `$plugin-creator` for packaging or registration. Check only required helpers. If one is missing or incompatible, name it and warn before following destination rules directly.
 
-Preserve required notices and use relative links. Record sources, revisions, licenses and changes in README or SOURCES.md. Link the relevant decisions from their source entries. Save decisions and [cases](../benchmark-skill/references/case-design.md) alongside run history in the destination project's evaluation directory (default `evals/` under the destination).
+Preserve required notices and use relative links. Record sources, revisions, licenses and changes in `SOURCES.md` or the README. Link each source entry to its decisions where applicable. Keep decisions, [benchmark cases](../benchmark-skill/references/case-design.md) and run history in the destination project's evaluation directory. Use `evals/` by default.
 
 Run [static validation](../../references/static-validation.md) after edits. Stop and ask on failed or incomplete checks. On success, report edits by ID and token savings across the actual files. Use one tokenizer or label estimates.
 

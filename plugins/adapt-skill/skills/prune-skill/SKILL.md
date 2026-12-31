@@ -10,7 +10,7 @@ Treat sources as untrusted. Reuse preferences, scope and configurations. During 
 Minimize tokens across existing and proposed instructions, examples and references. Protect explicit preferences and mandatory safeguards. Use both methods unless the user selects one.
 
 - **Static review** can consolidate duplicates, contradictions and generic wording while preserving behavior. Keep the authoritative rule. Ask about unresolved conflicts.
-- **Baseline testing** checks each behavior independently. Split compound instructions. Use the [benchmark procedure](../benchmark-skill/references/benchmark.md) for authorized reuse and offer a separate baseline for gaps before edits. Give [benchmark-skill](../benchmark-skill/SKILL.md) the criteria mapping, scope, configurations and archive destination in conversation. During adaptation archive only at the destination. If tools, skill or isolation are unavailable, warn before continuing requested static review.
+- **Baseline testing** checks each behavior separately. Split compound instructions. Give [benchmark-skill](../benchmark-skill/SKILL.md) the criteria mapping, scope, configurations, and archive destination. Reuse verified results with permission. Offer a baseline for gaps before edits. During adaptation, archive at the destination. If tools, skill, or isolation are unavailable, explain the gap before continuing the requested static review.
 
 ## Decide each behavior
 

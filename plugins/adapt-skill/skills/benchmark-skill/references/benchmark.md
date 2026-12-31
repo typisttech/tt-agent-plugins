@@ -1,16 +1,18 @@
-## Confirm the benchmark plan
+# Benchmark procedure
 
-Summarize coverage, untestable instructions, model configurations in order and estimated job count before launch. Offer case inspection and edits without requiring detailed review. List available model IDs and supported efforts for unresolved choices. Offer the selected model configurations and dated previous settings as options. Ask the user to confirm every model and reasoning effort pair in execution order before each live run, including reruns. Wait for confirmation.
+## Choose the evidence source
 
-Run matched jobs for every selected installation and model configuration. Use sequential elimination only for explicit pruning cases. After the first verified failure, skip that criterion on later baseline jobs. Continue independent criteria. Resolve all baselines before running other variants. Skip jobs with no remaining criteria.
+Plan a fresh run by default. When the user authorizes reuse from a selected archive, follow the [archive reuse steps](runner.md#reuse-a-selected-archive). List any gaps before offering a fresh run.
+
+For a fresh rerun, offer the archived inputs or the current suite if the choice is unclear. Use the selected inputs. Verify archived inputs against their recorded hashes. Identify missing or reconstructed inputs, including unpinned graders.
+
+## Plan the evaluation
 
 Design [realistic tasks and graders](case-design.md) before running. Map each meaningful instruction to at least one criterion. Group independent criteria in realistic tasks and reuse compatible cases and graders across test types. Keep domain-specific cases, fixtures, capability requirements and grading logic with the evaluated project.
 
-For reruns, offer the archived inputs or the current suite if the choice is unclear. Treat history as reference material. Verify selected inputs against their recorded hashes before execution. Disclose missing or reconstructed inputs, including unpinned graders. Leave older runs intact. Never silently substitute current cases.
+Pin revisions or content hashes before editing. Review third-party code. Use identical disposable fixtures without secrets or external side effects.
 
-Run fresh unless the user authorizes reuse from a selected archive. Verify matching configurations, task inputs, fixtures, criteria, graders, installations and runtime conditions with the [results driver](runner.md#reuse-a-selected-archive). Cite the original attempts and timestamps. List gaps and offer a separately confirmed fresh run.
-
-Pin revisions or content hashes before editing. Review third-party code. Use fresh sessions and identical disposable fixtures without secrets or external side effects.
+Before a live run or rerun, show the coverage, untestable instructions, ordered model configurations, and estimated job count. Offer case inspection and edits. For open choices, list supported models and efforts. Include selected settings and dated prior settings among the options. Wait for confirmation of each model and effort pair in execution order.
 
 ## Validate the frozen variants
 
@@ -24,11 +26,11 @@ Follow the [runner instructions](runner.md). Freeze the selected cases and grade
 
 Run controls once per distinct executable grader setup. Require an explicit verdict for the requested ID. Exercise a known passing input, an unknown ID and a known failing input where available. Record gaps. Block launch if controls fail.
 
-## Run eligible jobs on demand
+## Run live jobs
 
-The driver validates matching jobs and repetition counts and follows the confirmed order. Pruning supplies the active criteria. Record skips without preparing a job when no criteria remain.
+Run matched jobs for each selected installation and model configuration. The driver validates job counts and follows the confirmed order. For explicit pruning cases, finish the baselines before any other variant. After the first verified failure, skip that criterion on later baseline jobs and continue the other criteria. Record a skipped job when no criteria remain.
 
-For each attempt create a private home and a fresh fixture. Mount the generated configuration and prepared installation read-only. Keep the host profile and grading files hidden. A job-specific setup failure invalidates the attempt. Exclude invalid attempts from comparisons and pruning decisions.
+For each attempt, start a fresh session with a private home and a fresh fixture. Mount the generated configuration and prepared installation read-only. Keep the host profile and grading files hidden. A job-specific setup failure invalidates the attempt. Exclude invalid attempts from comparisons and pruning decisions.
 
 Use the same prompt across installations. Grade the final response and workspace immediately, including when Codex fails to discover an installed skill. A silent grader success, missing tool, timeout, crash or mismatched case ID leaves that criterion unverified. Record missing usage as a cost gap. Never rescore an archived attempt.
 
@@ -44,7 +46,7 @@ Use the project’s evaluation directory, defaulting to `evals/` at the plugin o
 - `fixtures/` — Save each clean starting workspace as data, including local instructions, build inputs and pending changes. Use relative paths and preserve file modes when relevant. Include setup steps and seeds. Exclude credentials, private traces and unrelated files. Mark unavailable inputs and rerun limitations explicitly.
 - `checks/<id>/` — Freeze the case's grader, dependencies, configuration and rubric. Keep answers and checks outside the model's filesystem during inference.
 - `environment.json` — Preserve the benchmark plan, including the confirmed configuration order, pinned revisions or content hashes, Codex and tool versions, requested model/effort pairs and any actual settings reported by the CLI, UTC times, installation and isolation evidence, and per-case hashes.
-- `attempts/<attempt_id>.json` — Keep every fresh attempt including failures. Keep reused results linked to their original attempt files.
-- `results.csv` and `report.md` — Generate these together with the [results driver](runner.md#record-results). Review behavioral verdicts alongside cached input, uncached input and output counts. Keep instruction-size estimates in the adaptation or pruning record. Report relevant limits and link the benchmark report in the response. Leave pruning decisions to the pruning workflow.
+- `attempts/<attempt_id>.json` — Keep every fresh attempt, including failures.
+- `results.csv` and `report.md` — [Generate both reports](runner.md#write-the-report). Review verdicts and measured usage together. Keep instruction-size estimates in the adaptation or pruning record. Report limits and link `report.md` in the response. Leave pruning decisions to the pruning workflow.
 
 Automatically compare compatible historical runs without extra inference. Check model configurations, pinned installations and the runner’s per-case fingerprints. Compare stable IDs, prompts, criteria, fixture hashes and grader hashes separately. Compare scores directly only for matching task inputs, grading and runtime conditions. Mark missing fingerprints as unknown. Treat cases outside a partial run as untested.

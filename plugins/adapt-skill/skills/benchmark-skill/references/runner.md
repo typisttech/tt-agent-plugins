@@ -54,7 +54,7 @@ Use an empty source list for the baseline. For other variants, supply pinned sta
 
 ## Configure checks and grading
 
-Use `environments={case_id: b.Environment(...)}` for required tools. Supply named `capabilities` as command argument lists. Each runs on a fresh fixture, independent of runtime probes and other capabilities. Put required files in the fixture. Add diagnostic version probes for required tools called indirectly, for example by a shell command or grader.
+Use `environments={case_id: b.Environment(...)}` for required tools. Supply named `capabilities` as argument lists. Each capability check starts from a fresh fixture. Put required files in the fixture. Add version probes for tools that shell commands or graders call indirectly.
 
 Mount reviewed toolchains read-only with `mounts=((source, "/deps/tools"),)` and add binary directories to `paths`. Keep dependencies separate from host profiles, the archive, selected sources, graders and control fixtures. Keep sockets, devices and other special files out of dependency mounts. All hard links to a dependency file must stay inside its mount. The runner pins resolved dependency paths during preparation. Keep their contents fixed throughout the run. The sandbox clears inherited settings. Use proxy-managed authentication and keep credentials out of fixtures, diagnostics and archives.
 
@@ -73,12 +73,17 @@ The callback `review_answer(criterion_id, component, work, final_response)` retu
 
 ## Reuse a selected archive
 
-After explicit authorization, use `Results(benchmark, approved_archive=archive_dir)` in either example. Prepare the requested plan and reserve a new report directory as usual. This path reads the selected archive and records missing coverage without launching inference. Offer a separate run for gaps and wait for confirmation.
+1. Get explicit permission to use a specific archive.
+2. Reserve a new report directory and prepare the requested plan.
+3. Use `Results(benchmark, approved_archive=archive_dir)` in the [ordinary or pruning example](#prepare-the-run). Call `write_report()` after the archive checks.
+4. Review the report for the original attempt links, timestamps and gaps. Get separate confirmation before any live run for gaps.
 
-The [results driver](../scripts/benchmark_results.py) verifies the archived case and grader snapshots, and matches the requested model, effort, installation, runtime fingerprint and repetition. The runtime fingerprint includes the executables and output of declared capability checks and version probes on the case fixture. The attempt checksum binds the archived response and supporting component evidence to the verdicts. Multiple eligible attempts for one repetition leave a gap, including attempts under different labels for the same installation. Archives without the required records can still provide historical context.
+The [results driver](../scripts/benchmark_results.py) checks the case and grader snapshots against their hashes. Reuse requires matching model, effort, installation, runtime fingerprint, and repetition. The fingerprint covers the executables and output of capability checks and version probes on the case fixture. The attempt checksum covers the original response, evidence, and verdicts.
 
-## Record results
+Multiple eligible attempts for one repetition leave a gap. Labels for the same installation do not resolve that gap. Use incomplete archives for historical context.
 
-Inspect `environment.json` before launch. Keep prepared files unchanged on the host. The runner checks the prepared Codex executables and installation metadata before launch and mounts the files read-only inside the sandbox. Concurrent host edits can still affect the result. The runner saves each fresh attempt under `attempts/`. A retry keeps the job identity and creates a fresh attempt.
+## Write the report
 
-Use `write_report()` to generate both `results.csv` and `report.md` from the same records. The CSV links original attempts and records unavailable counters as blank cells. The report shows observed totals and coverage for cached input, uncached input and output, with current and reused measurements attributed to their own attempts. Inspect matched deltas alongside the gains, losses and gaps for the same variants.
+For live jobs, inspect `environment.json` before launch and keep the prepared files fixed. The runner checks the Codex executables and installation before launch, then mounts them read-only. Each fresh attempt has a record under `attempts/`. A retry keeps the job identity and gets a new attempt ID.
+
+Use `write_report()` to generate `results.csv` and `report.md`. The CSV links each original attempt and leaves unavailable counts blank. The report shows cached input, uncached input, and output totals for fresh and reused attempts. Compare token deltas with gains, losses, and gaps for the same variants.
