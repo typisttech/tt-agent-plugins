@@ -14,6 +14,8 @@ A bare upstream skill starts adaptation. For ordinary tasks, use it unchanged. T
 
 ## Prune before editing
 
+Before baseline testing, [plan the budget and any refinement runs](../benchmark-skill/references/benchmark.md). Reserve any requested full comparison for the final candidate.
+
 1. Follow [prune-skill](../prune-skill/SKILL.md) in this conversation for recommendations only. Pass upstream and destination guidance, proposed additions, preferences and target configurations. If unavailable, warn and preserve all behavior. Only consolidate obvious duplicates.
 2. Propose and finish a separate pruning baseline before editing unless the user declines or authorizes one matching original archive. For a late baseline request, revisit the draft through this step before comparing revisions.
 3. Review every keep, shorten and remove decision in the interview. Require explicit user approval by ID for each eligible high-risk cut, even under delegation. For other cuts offer all, selected IDs or none and wait unless delegated.

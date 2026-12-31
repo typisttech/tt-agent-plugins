@@ -4,7 +4,7 @@ Import [benchmark.py](../scripts/benchmark.py) from a host-side Python driver. K
 
 ## Prepare the run
 
-Use a fresh run directory and put the skill's `scripts/` directory on the Python import path. Supply the confirmed model and effort pairs in order. This example uses manual review.
+If preparation and history lookup fit the remaining time, prepare the full agreed request even with zero launches left. Otherwise stop and ask before preparation. Use a fresh run directory and put the skill's `scripts/` directory on the Python import path. Supply the confirmed model and effort pairs in order. This example uses manual review.
 
 ```python
 import benchmark as b
@@ -35,6 +35,27 @@ offers = history(benchmark)
 Each offer maps an original run ID to its completion record digest. Check the original report for times. After the user authorizes one ID, call `history(benchmark, approved=(run_id, offers[run_id]))`. This checks the offers again and returns the original attempts keyed by job. On conflict or a changed selection, stop and offer a fresh run.
 
 Reuse requires the exact ordered plan, prompts, fixtures, criteria, grading definitions, controls, installations and runtime evidence. Match file and directory permissions for graders and installations. Require one completed attempt per job and verified evidence for every criterion. Match requested model and effort exactly. Missing actual settings stay unknown. Reject contradictory settings. Accept frozen manual and hybrid verdicts under the same rules as executable verdicts. Never call a grader on historical answers.
+
+## Select whole case groups
+
+Only for fresh execution, apply the [planner](../scripts/benchmark_budget.py) after checking history for the full request. If the user authorizes reuse, return the original results here without selecting cases or charging launches.
+
+For a bounded fresh run, use the full plan as the draft. List each case once in priority order. Give each group a duration estimate in whole seconds for all its jobs. If only one limit applies, use the full draft cost plus reserves for the other dimension. This example assumes a request for three cases.
+
+```python
+from benchmark_budget import Budget, launches, select_cases
+
+selected = select_cases(
+    plan, [(("rename", "conflict"), 180), (("format",), 60)],
+    remaining=Budget(24, 900), final=Budget(12, 480), investigation=Budget(4, 180),
+)
+```
+
+The planner skips groups that exceed either allowance and tries the next group. An empty selection stops fresh execution. If all cases fit, keep the prepared plan. For a subset, show omissions and wait for separate confirmation of the reduced scope. Freeze and prepare a new plan in a new directory. Preserve case order and repetitions. Check its jobs against the selected jobs in the full plan. Recheck time and obtain live approval before launch.
+
+## Run fresh jobs
+
+After `fresh`, count `launches(attempts)` once. Keep the running balance outside the archive.
 
 For a separately approved fresh run, call `attempts = fresh(plan, benchmark)` once. For conditional pruning, use the following call instead. The example assumes a baseline and three distinct cases.
 
