@@ -2,7 +2,7 @@
 
 ## Choose the evidence source
 
-Plan a fresh run by default. When the user authorizes reuse from a selected archive, follow the [archive reuse steps](runner.md#reuse-a-selected-archive). List any gaps before offering a fresh run.
+Plan a fresh run by default. When the user authorizes reuse from a selected archive, follow the [archive reuse steps](runner.md#reuse-a-selected-archive). List the gaps and confirm any live jobs to fill them.
 
 For a fresh rerun, offer the archived inputs or the current suite if the choice is unclear. Use the selected inputs. Verify archived inputs against their recorded hashes. Identify missing or reconstructed inputs, including unpinned graders.
 
@@ -47,6 +47,7 @@ Use the project’s evaluation directory, defaulting to `evals/` at the plugin o
 - `checks/<id>/` — Freeze the case's grader, dependencies, configuration and rubric. Keep answers and checks outside the model's filesystem during inference.
 - `environment.json` — Preserve the benchmark plan, including the confirmed configuration order, pinned revisions or content hashes, Codex and tool versions, requested model/effort pairs and any actual settings reported by the CLI, UTC times, installation and isolation evidence, and per-case hashes.
 - `attempts.txt` and `attempts/<attempt_id>.json` — Keep the attempt inventory and each fresh attempt record, including failures. The inventory identifies attempts whose records are missing.
+- `reuse.json` — Keep the authorized archive selections and the reviewed gaps. Use the same prepared benchmark to fill approved gaps and report both sources.
 - `results.csv` and `report.md` — [Generate both reports](runner.md#write-the-report). Review verdicts and measured usage together. Keep instruction-size estimates in the adaptation or pruning record. Report limits and link `report.md` in the response. Leave pruning decisions to the pruning workflow.
 
 Automatically compare compatible historical runs without extra inference. Check model configurations, pinned installations and the runner’s per-case fingerprints. Compare stable IDs, prompts, criteria, fixture hashes and grader hashes separately. Compare scores directly only for matching task inputs, grading and runtime conditions. Mark missing fingerprints as unknown. Treat cases outside a partial run as untested.

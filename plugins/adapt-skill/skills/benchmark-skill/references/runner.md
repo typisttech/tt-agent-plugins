@@ -75,8 +75,10 @@ The callback `review_answer(criterion_id, component, work, final_response)` retu
 
 1. Get explicit permission to use a specific archive.
 2. Reserve a new report directory and prepare the requested plan.
-3. Use `Results(benchmark, approved_archive=archive_dir)` in the [ordinary or pruning example](#prepare-the-run). Call `write_report()` after the archive checks.
-4. Review the report for the original attempt links, timestamps and gaps. Get separate confirmation before any live run for gaps.
+3. Use `Results(benchmark, approved_archive=archive_dir)` in the [ordinary or pruning example](#prepare-the-run). The driver saves the selections in `reuse.json`. Call `write_report()` after the archive checks.
+4. Review the original attempt links, timestamps, and coverage gaps. Get separate confirmation before filling those gaps with live jobs.
+
+After confirmation, keep the same prepared benchmark and create `Results(benchmark, fill_gaps=True)`. For an ordinary evaluation, call `run(job)` for the planned jobs. For pruning, call `prune(plan, results, pruning_cases=..., groups=...)` with the original mapping. The driver rechecks saved evidence and runs the approved criteria that still lack verified outcomes. A verified historical failure still blocks a cut. Call `write_report()` with the pruning rows when applicable. A new `Results(benchmark)` can also regenerate the report with both sources.
 
 The [results driver](../scripts/benchmark_results.py) checks the case and grader snapshots against their hashes. Reuse requires matching model, effort, installation, runtime fingerprint, and repetition. The fingerprint covers the executables and output of capability checks and version probes on the case fixture. The attempt checksum covers the original response, evidence, and verdicts.
 
@@ -86,4 +88,6 @@ Multiple eligible attempts for one repetition leave a gap. The report lists thei
 
 For live jobs, inspect `environment.json` before launch and keep the prepared files fixed. The runner checks the Codex executables and installation before launch, then mounts them read-only. It rechecks fingerprinted dependencies before execution and around grading. Each fresh attempt has a record under `attempts/`. A retry keeps the job identity and gets a new attempt ID.
 
-Use `write_report()` to generate `results.csv` and `report.md`. The driver checks the frozen inputs and run configuration before publishing verdicts. The CSV links original attempts and leaves unavailable counts blank. The report shows cached input, uncached input, and output totals for fresh and reused attempts. Comparisons put the baseline first and follow the plan order for other variants. For mixed comparisons, the report identifies each side's origin.
+Use `write_report()` to generate `results.csv` and `report.md`. The driver checks the frozen inputs and run configuration before publishing verdicts. The CSV links original attempts and leaves unavailable counts blank. The report shows cached input, uncached input, and output totals for fresh and reused attempts.
+
+Comparisons put the baseline first and follow the plan order for other variants. Match each criterion with one verified verdict per variant and show both origins when they differ. Report token deltas only when one completed attempt on each side supplies the comparison.

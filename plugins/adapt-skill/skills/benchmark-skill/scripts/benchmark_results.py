@@ -4,8 +4,10 @@ import csv
 import json
 import os
 import re
+import tempfile
 from collections import Counter, defaultdict
 from copy import deepcopy
+from dataclasses import asdict, replace
 from datetime import datetime
 from itertools import combinations
 from pathlib import Path
@@ -155,7 +157,7 @@ def _completed(record, job):
 
 class _Archive:
     def __init__(self, path, benchmark):
-        self.path = Path(path).resolve(strict=True)
+        self.path = Path(path).resolve()
         if self.path == benchmark.run_dir:
             raise ValueError("select a prior benchmark archive")
         self.current_dir = benchmark.run_dir
@@ -256,48 +258,175 @@ class _Archive:
 
 
 class Results:
-    """A benchmark driver with an opt-in, reuse-only path and one report writer."""
+    """Run fresh jobs, review an archive, or fill approved gaps in a reviewed plan."""
 
-    def __init__(self, benchmark, *, approved_archive=None):
+    def __init__(self, benchmark, *, approved_archive=None, fill_gaps=False):
+        if approved_archive is not None and fill_gaps:
+            raise ValueError("review the archive before approving live gap filling")
         self._benchmark = benchmark
         self.jobs = benchmark.jobs
         self.rules = benchmark.rules
-        self._archive = (
-            _Archive(approved_archive, benchmark) if approved_archive is not None else None
-        )
+        self._reuse_path = benchmark.run_dir / "reuse.json"
+        self._review_archive = approved_archive is not None
+        self._fill_gaps = fill_gaps
+        self._archive = _Archive(approved_archive, benchmark) if self._review_archive else None
         self._reused = {}
+        self._eligible_gaps = {}
+        self._load_reuse()
+        if fill_gaps and not self._reused:
+            raise ValueError("review and save the archive selections before filling gaps")
+
+    def _load_reuse(self):
+        if not (self._reuse_path.exists() or self._reuse_path.is_symlink()):
+            return
+        state = _read_object(self._reuse_path)
+        if state["run_id"] != self._benchmark.manifest["run_id"]:
+            raise ValueError("reuse selections belong to a different benchmark run")
+        archive = (self._benchmark.run_dir / state["archive"]).resolve()
+        if self._archive is None:
+            self._archive = _Archive(archive, self._benchmark)
+        elif self._archive.path != archive:
+            raise ValueError("use a new run directory to select a different archive")
+        reused = {}
+        for entry in state["selections"]:
+            job = Job(**entry["job"])
+            if job not in self.jobs:
+                raise ValueError("reuse selection is outside the prepared plan")
+            active = tuple(entry["active"])
+            gaps = tuple(entry["gaps"])
+            result = self._unverified(job, active, entry["gap"])
+            if not set(gaps) <= set(active):
+                raise ValueError("reuse gap is outside the reviewed criteria")
+            attempt_id, checksum = entry["attempt_id"], entry["checksum"]
+            if attempt_id is not None:
+                if not re.fullmatch(r"[a-f0-9]{32}", attempt_id) or not re.fullmatch(r"[a-f0-9]{64}", checksum):
+                    raise ValueError("invalid original attempt identity in reuse selection")
+                source = archive / "attempts" / (attempt_id + ".json")
+            else:
+                source = None
+            reused[job] = (source, result, checksum)
+            self._eligible_gaps[job] = gaps
+        self._reused = reused
+
+    def _remember(self, job, source, result, gaps, checksum=None):
+        self._load_reuse()
+        self._reused[job] = (source, result, checksum)
+        self._eligible_gaps[job] = tuple(gaps)
+        root = self._benchmark.run_dir
+        state = {
+            "run_id": self._benchmark.manifest["run_id"],
+            "archive": os.path.relpath(self._archive.path, root),
+            "selections": [
+                {"job": asdict(identity), "active": self._active(value["verdicts"]),
+                 "gaps": self._eligible_gaps[identity],
+                 "attempt_id": path.stem if path else None, "checksum": sha, "gap": value.get("gap")}
+                for identity, (path, value, sha) in self._reused.items()
+            ],
+        }
+        pending = tempfile.NamedTemporaryFile(dir=root, delete=False)
+        try:
+            with pending:
+                pending.write(canonical(state) + b"\n")
+            os.replace(pending.name, self._reuse_path)
+        finally:
+            Path(pending.name).unlink(missing_ok=True)
+
+    @staticmethod
+    def _active(verdicts):
+        return tuple(key for key, verdict in verdicts.items() if verdict != "skipped")
+
+    def _unverified(self, job, active, gap=None):
+        if not active or len(set(active)) != len(active) or set(active) - self.rules[job.case].keys():
+            raise ValueError("specify unique, eligible active criteria")
+        return {"status": "missing", "gap": gap,
+                "verdicts": dict.fromkeys(self.rules[job.case], "skipped") | dict.fromkeys(active, "unverified")}
 
     def run(self, job):
-        if self._archive is None:
+        if not self._review_archive and not self._fill_gaps:
             return self._benchmark.run(job)
         identity = Job(job.case, job.model, job.effort, job.variant, job.repetition)
         if identity not in self.jobs:
             raise ValueError("job is outside the prepared plan")
         rules = self.rules[job.case]
         active = tuple(rules) if job.active is None else tuple(job.active)
-        if not active or len(set(active)) != len(active) or set(active) - rules.keys():
-            raise ValueError("specify unique, eligible active criteria")
-        planned = dict.fromkeys(rules, "skipped") | dict.fromkeys(active, "unverified")
+        planned = self._unverified(job, active)
+        if self._fill_gaps:
+            return self._run_gaps(identity, planned)
 
         verified, issue = self._archive.verified_attempts(job, rules, active)
         if len(verified) != 1:
-            gap = issue or ("Multiple verified attempts for the same repetition" if verified else "No compatible verdict")
-            result = {"status": "missing", "verdicts": planned, "gap": gap}
-            self._reused[identity] = (None, result, None)
-            return deepcopy(result)
+            planned["gap"] = issue or ("Multiple verified attempts for the same repetition"
+                                       if verified else "No compatible verdict")
+            graded = {key for _, _, verdicts in verified for key, verdict in verdicts.items() if verdict in _VERIFIED}
+            self._remember(identity, None, planned, (key for key in active if key not in graded))
+            return deepcopy(planned)
         path, record, verdicts = verified[0]
         if any(source == path and other != identity for other, (source, _, _) in self._reused.items()):
-            result = {"status": "missing", "verdicts": planned,
-                      "gap": "Original attempt already used for another job"}
-            self._reused[identity] = (None, result, None)
-            return deepcopy(result)
-        result = {**record, "verdicts": planned | verdicts}
+            planned["gap"] = "Original attempt already used for another job"
+            self._remember(identity, None, planned, active)
+            return deepcopy(planned)
+        result = {**record, "verdicts": planned["verdicts"] | verdicts}
         del result["attempt_sha256"]
-        self._reused[identity] = (path, result, record["attempt_sha256"])
+        self._remember(identity, path, planned, (key for key in active if verdicts[key] == "unverified"),
+                       record["attempt_sha256"])
         return deepcopy(result)
+
+    def _checked_reuse(self, job):
+        source, result, checksum = self._reused[job]
+        active = self._active(result["verdicts"])
+        verified, issue = self._archive.verified_attempts(job, self.rules[job.case], active)
+        if source and len(verified) == 1:
+            path, attempt, verdicts = verified[0]
+            if (path, attempt["attempt_sha256"]) == (source, checksum):
+                return source, {**attempt, "verdicts": result["verdicts"] | verdicts}, verified
+        if len(verified) > 1:
+            issue = "Multiple verified attempts for the same repetition"
+        elif source and not issue:
+            issue = "Original attempt or its inputs are missing or changed"
+        return None, {**result, "gap": issue or result["gap"]}, verified
+
+    def _run_gaps(self, job, planned):
+        if job not in self._reused:
+            return {**planned, "gap": "Job was outside the archive review"}
+        active = self._active(planned["verdicts"])
+        approved = set(self._eligible_gaps[job])
+        _, selected, historical = self._checked_reuse(job)
+        verdicts = planned["verdicts"]
+        for key in active:
+            if selected["verdicts"][key] in _VERIFIED:
+                verdicts[key] = selected["verdicts"][key]
+            if any(previous.get(key) == "fail" for _, _, previous in historical):
+                verdicts[key] = "fail"
+
+        root = self._benchmark.run_dir
+        manifest = self._benchmark.manifest
+        manifest_sha256 = digest(canonical(manifest))
+        if not _manifest_intact(root / "environment.json", manifest_sha256):
+            raise ValueError("prepared run configuration is missing or changed")
+        _case_files(root, job.case, manifest["cases"][job.case])
+        registered = _attempt_inventory(root)
+        for attempted, path, record in _attempts(root):
+            if attempted != job:
+                continue
+            previous = _fresh_result(job, record, self.rules[job.case], manifest, manifest_sha256, path in registered, None)
+            if previous["status"] == "completed":
+                self._combine_gap_verdicts(verdicts, previous["verdicts"], active)
+        gaps = tuple(key for key in active if key in approved and verdicts[key] == "unverified")
+        if gaps:
+            result = self._benchmark.run(replace(job, active=gaps))
+            if result["status"] == "completed":
+                self._combine_gap_verdicts(verdicts, result["verdicts"], active)
+        return {**planned, "status": "completed" if set(verdicts.values()) & _VERIFIED else "missing"}
+
+    @staticmethod
+    def _combine_gap_verdicts(verdicts, fresh, active):
+        for key in active:
+            if fresh[key] == "fail" or verdicts[key] == "unverified" and fresh[key] == "pass":
+                verdicts[key] = fresh[key]
 
     def write_report(self, rows=()):
         """Summarize every attempt and each unmeasured job in the current plan."""
+        self._load_reuse()
         root = self._benchmark.run_dir
         manifest = self._benchmark.manifest
         manifest_sha256 = digest(canonical(manifest))
@@ -337,23 +466,12 @@ class Results:
                 fresh_rows.append(_row(root, job, source, result, "current"))
             records.extend(fresh_rows)
             if self._archive and job in self._reused:
-                source, result, checksum = self._reused[job]
-                active = tuple(key for key, verdict in result["verdicts"].items() if verdict != "skipped")
-                verified, issue = self._archive.verified_attempts(job, self.rules[job.case], active)
+                source, result, verified = self._checked_reuse(job)
                 conflicting = len(verified) > 1
-                if source:
-                    if len(verified) != 1 or (verified[0][0], verified[0][1]["attempt_sha256"]) != (source, checksum):
-                        gap = issue or ("Multiple verified attempts for the same repetition" if conflicting
-                                        else "Original attempt or its inputs are missing or changed")
-                        source = None
-                        result = {**result, "status": "missing", "usage": None, "gap": gap}
-                elif issue:
-                    result = {**result, "gap": issue}
                 if conflicting:
                     for path, attempt, verdicts in verified:
                         historic = {**attempt, "verdicts": verdicts}
                         records.append(_row(root, job, path, historic, "archive"))
-                    result = {**result, "gap": "Multiple verified attempts for the same repetition"}
                 elif not source and _covers_gap(fresh_rows, result["verdicts"]):
                     result = {**result, "status": "resolved", "gap": f"Fresh result covers archive gap. {result['gap']}"}
                 records.append(_row(root, job, source, result, "reused" if source else "gap"))
@@ -450,6 +568,14 @@ def _write_reports(root, records, archive, variant_order, manifest_intact):
     if archive:
         href = quote(os.path.relpath(archive.path, root))
         lines += [f"Evidence reuse used the [selected archive]({href}/).", ""]
+        evidence = [row for row in records if row["origin"] in {"reused", "archive"} and row["evidence"]]
+        if evidence:
+            lines += ["## Archive provenance", ""]
+            for row in evidence:
+                slot = " / ".join(_label(row[key]) for key in ("case", "variant", "repetition"))
+                link = quote(row["evidence"])
+                lines.append(f"- {slot} · [{row['attempt_id']}]({link}) · {row['start']} to {row['end']}")
+            lines.append("")
     lines += ["## Behavioral outcomes", "",
               "| Model | Effort | Variant | Origin | Repetition | Pass | Fail | Unverified | Skipped |",
               "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |"]
@@ -515,9 +641,13 @@ def _matched_outcomes(records, variant_order):
             left, right = variants[before], variants[after]
             by_origin = defaultdict(list)
             for key in left.keys() & right.keys():
-                if len(left[key]) == len(right[key]) == 1:
-                    first, second = left[key][0], right[key][0]
-                    by_origin[first["origin"], second["origin"]].append((first, second))
+                left_attempts, right_attempts = left[key], right[key]
+                matches = _match_criteria(left_attempts, right_attempts)
+                # Usage measures the whole attempt, so split evidence has no
+                # attempt-level delta.
+                usage = (left_attempts[0], right_attempts[0]) if len(left_attempts) == len(right_attempts) == 1 else None
+                for origins, verdicts in matches.items():
+                    by_origin[origins].append((verdicts, usage))
             for (first_origin, second_origin), pairs in sorted(by_origin.items()):
                 origin = first_origin if first_origin == second_origin else f"{first_origin} to {second_origin}"
                 values = (*configuration, origin, before, after, *_compare_pairs(pairs))
@@ -527,7 +657,8 @@ def _matched_outcomes(records, variant_order):
     return [
         "", "## Matched variant comparisons", "",
         "Token deltas are second variant minus first, with the number of measured pairs in parentheses. "
-        "A pair requires one completed attempt on each side for the same case and repetition. "
+        "Each case and repetition contributes criteria with one verified verdict per variant. "
+        "Token deltas require one completed attempt per variant. "
         "Mixed comparisons identify the origin of each side in order.", "",
         "| Model | Effort | Origin | First | Second | Pairs | Gains | Losses | Same | Cached Δ | Uncached Δ | Output Δ |",
         "| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
@@ -535,15 +666,35 @@ def _matched_outcomes(records, variant_order):
     ]
 
 
+def _match_criteria(first_attempts, second_attempts):
+    def observations(attempts):
+        found = defaultdict(list)
+        for attempt in attempts:
+            for key, verdict in attempt["verdicts"].items():
+                if verdict in _VERIFIED:
+                    found[key].append((attempt["origin"], verdict))
+        return found
+
+    left, right = observations(first_attempts), observations(second_attempts)
+    matches = defaultdict(Counter)
+    for key in left.keys() & right.keys():
+        if len(left[key]) == len(right[key]) == 1:
+            (first_origin, first), = left[key]
+            (second_origin, second), = right[key]
+            matches[first_origin, second_origin][first, second] += 1
+    return matches
+
+
 def _compare_pairs(pairs):
     counts = Counter()
-    for first, second in pairs:
-        for key in first["verdicts"].keys() & second["verdicts"].keys():
-            counts[first["verdicts"][key], second["verdicts"][key]] += 1
+    for verdicts, _ in pairs:
+        counts.update(verdicts)
     gain, loss = counts["fail", "pass"], counts["pass", "fail"]
     unchanged = counts["pass", "pass"] + counts["fail", "fail"]
+    usage_pairs = [usage for _, usage in pairs if usage is not None]
     deltas = []
     for field in _TOKEN_FIELDS:
-        observed = [b[field] - a[field] for a, b in pairs if a[field] is not None and b[field] is not None]
+        observed = [after[field] - before[field] for before, after in usage_pairs
+                    if before[field] is not None and after[field] is not None]
         deltas.append(f"{sum(observed):+,} ({len(observed)})" if observed else "unknown")
     return len(pairs), gain, loss, unchanged, *deltas

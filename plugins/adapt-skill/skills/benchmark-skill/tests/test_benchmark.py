@@ -17,6 +17,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import benchmark as b
 import benchmark_install as installer
+from benchmark_driver import prune
 from benchmark_results import Results, token_usage
 
 
@@ -1560,6 +1561,87 @@ printf '{"case":"sample","outcome":"%s"}' "$result"
         report = (current.run_dir / "report.md").read_text()
         self.assertIn("Mixed verdicts for mock / low / baseline / sample / overall", report)
         self.assertNotIn("Fewer than two verified verdicts", report)
+
+    def test_fill_gaps_reopens_saved_selections_and_matches_each_criterion(self):
+        skill = self.root / "drafting"
+        skill.mkdir()
+        (skill / "SKILL.md").write_text("---\nname: drafting\ndescription: Draft notes.\n---\nGroup notes.\n")
+        criteria = {"audience": "Group notes by audience", "issues": "Link each issue"}
+        grading = {"kind": "hybrid", "components": dict.fromkeys(criteria, [MANUAL])}
+        responses = iter(("archive baseline", "fresh baseline", "fresh candidate"))
+        self.fake_inference(lambda *_: completion(next(responses), usage={"output_tokens": 4}))
+        graded = []
+
+        def review(key, _, work, response):
+            graded.append((response, key))
+            if response == "archive baseline":
+                return ("fail", "Audience headings absent") if key == "audience" else ("unverified", "")
+            return "pass", "Requirement met"
+
+        old = self.plan(grading, criteria, manual=review)
+        archived = b.prepare(old).run(old.jobs[0])
+        current = self.plan(grading, criteria, run_dir=self.root / "current", manual=review,
+                            variants={"baseline": (), "drafting": (skill,)},
+                            validate=lambda _: {"skills": "pass", "resources": "pass"})
+        benchmark = b.prepare(current)
+        results = Results(benchmark, approved_archive=old.run_dir)
+        baseline, candidate = current.jobs
+        self.assertEqual(results.run(baseline)["verdicts"], {"audience": "fail", "issues": "unverified"})
+        self.assertEqual(results.run(candidate)["status"], "missing")
+        results.write_report()
+        continuation = Results(benchmark, fill_gaps=True)
+        self.assertEqual(continuation.run(baseline)["verdicts"], {"audience": "fail", "issues": "pass"})
+        self.assertEqual(continuation.run(candidate)["verdicts"], {"audience": "pass", "issues": "pass"})
+        self.assertEqual(Results(benchmark, fill_gaps=True).run(baseline)["verdicts"],
+                         {"audience": "fail", "issues": "pass"})
+        self.assertEqual(len(self.inference), 3)
+        self.assertNotIn(("fresh baseline", "audience"), graded)
+        Results(benchmark).write_report()
+        report = (current.run_dir / "report.md").read_text()
+        self.assertIn("| reused to current | baseline | drafting | 1 | 1 | 0 | 0 | unknown | unknown | unknown |", report)
+        self.assertIn("| current | baseline | drafting | 1 | 0 | 0 | 1 | unknown | unknown | unknown |", report)
+        self.assertIn(f"[{archived['attempt_id']}](../run/attempts/{archived['attempt_id']}.json)", report)
+        self.assertIn(f"{archived['start']} to {archived['end']}", report)
+        with (current.run_dir / "results.csv").open(newline="") as output:
+            row, = [row for row in csv.DictReader(output) if row["origin"] == "reused"]
+        self.assertEqual(json.loads(row["verdicts"]), {"audience": "fail", "issues": "unverified"})
+
+    def test_pruning_fills_only_reviewed_gaps_and_keeps_archived_failure(self):
+        criteria = {"audience": "Group notes by audience", "issues": "Link each issue"}
+        grading = {"kind": "hybrid", "components": dict.fromkeys(criteria, [MANUAL])}
+        observed = iter(("first archive", "second archive", "fresh gap"))
+        self.fake_inference(lambda *_: completion(next(observed)))
+        graded = []
+
+        def review(key, _, work, response):
+            graded.append((response, key))
+            if response == "first archive":
+                return ("fail", "Audience headings absent") if key == "audience" else ("unverified", "")
+            return "pass", "Requirement met"
+
+        pairs = (("mock", "low"), ("mock", "medium"))
+        old = self.plan(grading, criteria, pairs=pairs, manual=review)
+        archive = b.prepare(old)
+        for job in archive.jobs:
+            archive.run(job)
+        current = self.plan(grading, criteria, run_dir=self.root / "current", pairs=pairs, manual=review)
+        benchmark = b.prepare(current)
+        scope = {"pruning_cases": ("sample",), "groups": [("routine", {"sample": ("audience", "draft")})]}
+        results = Results(benchmark, approved_archive=old.run_dir)
+        results.write_report(prune(current, results, **scope))
+        continuation = Results(benchmark, fill_gaps=True)
+        rows = dict(prune(current, continuation, **scope))
+        first, second = current.jobs
+        self.assertEqual(rows[first], {"audience": "fail", "issues": "pass"})
+        self.assertEqual(rows[second], {"audience": "skipped", "issues": "pass"})
+        self.assertEqual(len(self.inference), 3)
+        self.assertNotIn(("fresh gap", "audience"), graded)
+        Results(benchmark).write_report(rows.items())
+        with (current.run_dir / "results.csv").open(newline="") as output:
+            historical = {row["effort"]: json.loads(row["verdicts"]) for row in csv.DictReader(output)
+                          if row["origin"] == "reused"}
+        self.assertEqual(historical["low"]["audience"], "fail")
+        self.assertEqual(historical["medium"]["audience"], "skipped")
 
     def test_token_usage_distinguishes_zero_unknown_and_inconsistent_counts(self):
         self.assertEqual(token_usage({"input_tokens": 19, "cached_input_tokens": 0,
